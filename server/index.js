@@ -99,6 +99,17 @@ export function createApp() {
   const clientDist = path.join(rootDir, 'client', 'dist');
   app.use(express.static(clientDist));
 
+  // Ensure JSON parse or payload-too-large errors return clean JSON
+  app.use((err, _req, res, next) => {
+    if (err?.type === 'entity.too.large') {
+      return res.status(413).json({ error: 'Uploaded image payload is too large.', code: 'IMAGE_TOO_LARGE' });
+    }
+    if (err instanceof SyntaxError && err.status === 400) {
+      return res.status(400).json({ error: 'Invalid JSON request body.', code: 'BAD_JSON' });
+    }
+    return next(err);
+  });
+
   return app;
 }
 

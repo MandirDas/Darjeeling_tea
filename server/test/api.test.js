@@ -116,3 +116,36 @@ test('HTTP endpoints /api/teas, /api/recommend, and /api/scan work in DEMO_MODE'
     }
   }
 });
+
+test('POST /api/scan rejects missing image or invalid mimeType when DEMO_MODE is false', async () => {
+  const prevDemo = process.env.DEMO_MODE;
+  process.env.DEMO_MODE = 'false';
+
+  const app = createApp();
+  const server = app.listen(0);
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const missingRes = await fetch(`${baseUrl}/api/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    assert.equal(missingRes.status, 400);
+
+    const badMimeRes = await fetch(`${baseUrl}/api/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageBase64: 'ZmFrZQ==', mimeType: 'application/pdf' }),
+    });
+    assert.equal(badMimeRes.status, 400);
+  } finally {
+    server.close();
+    if (prevDemo === undefined) {
+      delete process.env.DEMO_MODE;
+    } else {
+      process.env.DEMO_MODE = prevDemo;
+    }
+  }
+});

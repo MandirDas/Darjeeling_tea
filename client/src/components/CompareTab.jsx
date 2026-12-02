@@ -67,6 +67,15 @@ export default function CompareTab({ teas }) {
     return r ? `${r}/5` : 'Not available';
   };
 
+  const formatBrewGuide = (tea) => {
+    const parts = [
+      !isUnverified(tea.brew_temp_c) ? `${tea.brew_temp_c}°C` : null,
+      !isUnverified(tea.brew_time_min) ? `${tea.brew_time_min} min` : null,
+      !isUnverified(tea.grams_per_cup) ? `${tea.grams_per_cup} g` : null,
+    ].filter(Boolean);
+    return parts.length > 0 ? parts.join(' · ') : 'Not available';
+  };
+
   return (
     <section className="card">
       <h2 className="card-title">First vs Second Flush</h2>
@@ -140,8 +149,8 @@ export default function CompareTab({ teas }) {
           />
           <CompareRow
             label="Brew Guide"
-            leftVal={`${formatValue(first.brew_temp_c, '°C')} · ${formatValue(first.brew_time_min, ' min')} · ${formatValue(first.grams_per_cup, ' g')}`}
-            rightVal={`${formatValue(second.brew_temp_c, '°C')} · ${formatValue(second.brew_time_min, ' min')} · ${formatValue(second.grams_per_cup, ' g')}`}
+            leftVal={formatBrewGuide(first)}
+            rightVal={formatBrewGuide(second)}
           />
         </div>
       )}
