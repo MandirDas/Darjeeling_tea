@@ -1,0 +1,23 @@
+:root {
+  --bg-cream: #faf6ee;
+  --surface: #ffffff;
+  --tea-green: #1f4d36;
+  --tea-green-dark: #153726;
+  --tea-amber: #c77b28;
+  --tea-amber-soft: #f6e7cf;
+  --text-main: #1f241f;
+  --text-muted: #5b635b;
+  --border: #e2dacb;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg-cream);
+  color: var(--text-main);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
