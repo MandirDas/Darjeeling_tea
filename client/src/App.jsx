@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import CompareTab from './components/CompareTab.jsx';
 import RecommendTab from './components/RecommendTab.jsx';
 import ScanTab from './components/ScanTab.jsx';
 
@@ -81,12 +82,7 @@ export default function App() {
 
         {activeTab === 'scan' && <ScanTab teas={teas} demoMode={demoMode} />}
         {activeTab === 'recommend' && <RecommendTab />}
-        {activeTab === 'compare' && (
-          <section className="card">
-            <h2 className="card-title">First vs Second Flush</h2>
-            <p className="card-subtitle">Coming next...</p>
-          </section>
-        )}
+        {activeTab === 'compare' && <CompareTab teas={teas} />}
       </main>
     </div>
   );
