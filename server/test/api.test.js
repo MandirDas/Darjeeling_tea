@@ -1,0 +1,118 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { extractPacketWithGemini } from '../lib/gemini.js';
+import { createApp } from '../index.js';
+
+test('extractPacketWithGemini returns cached sample in demoMode without calling fetch', async () => {
+  let called = false;
+  const result = await extractPacketWithGemini({
+    imageBase64: '',
+    mimeType: 'image/jpeg',
+    demoMode: true,
+    fetchImpl: async () => {
+      called = true;
+      throw new Error('Should not be called');
+    },
+  });
+
+  assert.equal(called, false);
+  assert.equal(result.demo, true);
+  assert.equal(result.extraction.estate, "Margaret's Hope");
+  assert.equal(result.extraction.flush, 'first');
+});
+
+test('extractPacketWithGemini parses strict JSON from mocked Gemini response', async () => {
+  const mockResponse = {
+    ok: true,
+    json: async () => ({
+      candidates: [
+        {
+          content: {
+            parts: [
+              {
+                text: JSON.stringify({
+                  estate: 'Castleton',
+                  flush: 'autumn',
+                  grade: 'TGFOP',
+                  tea_type: 'Black Tea',
+                  visible_text: 'Castleton Autumnal TGFOP',
+                  confidence: 0.87,
+                }),
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  };
+
+  const result = await extractPacketWithGemini({
+    imageBase64: 'ZmFrZQ==',
+    mimeType: 'image/jpeg',
+    apiKey: 'test-key',
+    demoMode: false,
+    fetchImpl: async () => mockResponse,
+  });
+
+  assert.equal(result.demo, false);
+  assert.equal(result.extraction.estate, 'Castleton');
+  assert.equal(result.extraction.flush, 'autumn');
+  assert.equal(result.extraction.confidence, 0.87);
+});
+
+test('extractPacketWithGemini throws MISSING_API_KEY when key is unset', async () => {
+  await assert.rejects(
+    () =>
+      extractPacketWithGemini({
+        imageBase64: 'ZmFrZQ==',
+        mimeType: 'image/jpeg',
+        apiKey: '',
+        demoMode: false,
+      }),
+    (err) => err.code === 'MISSING_API_KEY' && err.status === 500
+  );
+});
+
+test('HTTP endpoints /api/teas, /api/recommend, and /api/scan work in DEMO_MODE', async () => {
+  const prevDemo = process.env.DEMO_MODE;
+  process.env.DEMO_MODE = 'true';
+
+  const app = createApp();
+  const server = app.listen(0);
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const teasRes = await fetch(`${baseUrl}/api/teas`);
+    assert.equal(teasRes.status, 200);
+    const teasBody = await teasRes.json();
+    assert.equal(teasBody.teas.length, 3);
+
+    const recRes = await fetch(`${baseUrl}/api/recommend`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ strength: 'mild', time: 'morning', milk: 'no' }),
+    });
+    assert.equal(recRes.status, 200);
+    const recBody = await recRes.json();
+    assert.equal(recBody.recommendations.length, 3);
+
+    const scanRes = await fetch(`${baseUrl}/api/scan`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageBase64: 'ZmFrZQ==', mimeType: 'image/jpeg' }),
+    });
+    assert.equal(scanRes.status, 200);
+    const scanBody = await scanRes.json();
+    assert.equal(scanBody.demo, true);
+    assert.equal(scanBody.matchType, 'exact');
+    assert.equal(scanBody.tea.flush, 'first');
+  } finally {
+    server.close();
+    if (prevDemo === undefined) {
+      delete process.env.DEMO_MODE;
+    } else {
+      process.env.DEMO_MODE = prevDemo;
+    }
+  }
+});
