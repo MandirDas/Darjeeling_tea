@@ -3,6 +3,33 @@ import { formatFlush } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
 import TeaResultCard, { AuthenticityCues } from './TeaResultCard.jsx';
 
+const SAMPLE_PACKETS = [
+  {
+    id: 'makaibari',
+    label: 'Makaibari 1st',
+    src: '/samples/makaibari-first-flush.png',
+    mimeType: 'image/png',
+  },
+  {
+    id: 'castleton',
+    label: 'Castleton Moonlight',
+    src: '/samples/castleton-moonlight.jpg',
+    mimeType: 'image/jpeg',
+  },
+  {
+    id: 'happy-valley',
+    label: 'Happy Valley 2nd',
+    src: '/samples/happy-valley-second-flush.png',
+    mimeType: 'image/png',
+  },
+  {
+    id: 'badamtam',
+    label: 'Badamtam White',
+    src: '/samples/badamtam-white.jpg',
+    mimeType: 'image/jpeg',
+  },
+];
+
 export default function ScanTab({ teas, demoMode }) {
   const frontInputRef = useRef(null);
   const backInputRef = useRef(null);
@@ -95,6 +122,29 @@ export default function ScanTab({ teas, demoMode }) {
     setFrontImage(null);
     setBackImage(null);
     await submitScanPayload({ images: [] });
+  }
+
+  async function handleSampleTap(sample) {
+    if (loading) return;
+    setError('');
+    setScanResult(null);
+    setManualTea(null);
+    setBackImage(null);
+
+    try {
+      const res = await fetch(sample.src);
+      if (!res.ok) throw new Error('Could not load sample packet image.');
+      const blob = await res.blob();
+      const file = new File([blob], `${sample.id}.jpg`, { type: sample.mimeType });
+      const compressed = await compressImage(file);
+      setFrontImage(compressed);
+      await submitScanPayload({
+        images: [{ imageBase64: compressed.base64, mimeType: compressed.mimeType }],
+      });
+    } catch (err) {
+      setError(err.message || 'Could not scan sample packet.');
+      setShowManual(true);
+    }
   }
 
   function handleEstateChange(estate) {
@@ -191,6 +241,24 @@ export default function ScanTab({ teas, demoMode }) {
               Run Demo Scan (Offline Sample)
             </button>
           )}
+        </div>
+
+        <div className="sample-strip">
+          <span className="field-label">No tea pack handy? Tap a sample packet to scan:</span>
+          <div className="sample-grid">
+            {SAMPLE_PACKETS.map((sample) => (
+              <button
+                key={sample.id}
+                type="button"
+                className="sample-thumb-btn"
+                disabled={loading}
+                onClick={() => handleSampleTap(sample)}
+              >
+                <img src={sample.src} alt={sample.label} className="sample-thumb-img" />
+                <span className="sample-thumb-label">{sample.label}</span>
+              </button>
+            ))}
+          </div>
         </div>
 
         {(frontImage || backImage) && (

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatFlush, formatList, formatValue, isUnverified, toRating } from '../utils/format.js';
+import BrewTimer from './BrewTimer.jsx';
 import TeaChatBox from './TeaChatBox.jsx';
 
 const LANGUAGES = ['English', 'Hindi', 'Bengali', 'Nepali'];
@@ -245,6 +246,7 @@ export default function TeaResultCard({
               <strong>{isUnverified(tea.grams_per_cup) ? naLabel : `${tea.grams_per_cup} g`}</strong>
             </div>
           </div>
+          <BrewTimer brewTimeMin={tea.brew_time_min} />
         </section>
 
         <section className="story-box">
