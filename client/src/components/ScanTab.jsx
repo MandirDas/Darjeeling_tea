@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { stopSpeech } from '../lib/speech.js';
 import { formatFlush, getTeaKey } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
 import { MiniRailwayLoader } from './TeaInfographics.jsx';
@@ -58,6 +59,7 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
   );
 
   async function submitScanPayload(payload) {
+    stopSpeech();
     setLoading(true);
     setError('');
     setManualTea(null);
@@ -91,6 +93,7 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
     const file = event.target.files?.[0];
     if (!file) return;
 
+    stopSpeech();
     setError('');
     setScanResult(null);
     setManualTea(null);
@@ -133,6 +136,7 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
 
   async function handleSampleTap(sample) {
     if (loading) return;
+    stopSpeech();
     setError('');
     setScanResult(null);
     setManualTea(null);
@@ -180,6 +184,7 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
   const activeTea = manualTea || (scanResult?.matchType === 'exact' ? scanResult.tea : null);
 
   function handleScanAnother() {
+    stopSpeech();
     setScanResult(null);
     setManualTea(null);
     setFrontImage(null);

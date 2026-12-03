@@ -1,4 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import {
+  buildSpeechScript,
+  findMatchingVoice,
+  isSpeechSupported,
+  resolveSpeechLang,
+  stopSpeech,
+} from '../lib/speech.js';
 import { loadBookmarks } from '../utils/bookmarks.js';
 import {
   formatFlush,
@@ -184,8 +191,12 @@ export default function TeaResultCard({
   const [imgHidden, setImgHidden] = useState(false);
   const [darkCard, setDarkCard] = useState(false);
   const [bookmarkTick, setBookmarkTick] = useState(0);
+  const [voices, setVoices] = useState([]);
+  const [speaking, setSpeaking] = useState(false);
   const clientCacheRef = useRef(new Map());
   const revealTimerRef = useRef(null);
+  const utteranceRef = useRef(null);
+  const voiceTipId = useId();
 
   const propTeaKey = useMemo(() => getTeaKey(tea), [tea]);
   const rowKey = useMemo(() => getTeaKey(activeTea), [activeTea]);
@@ -225,6 +236,9 @@ export default function TeaResultCard({
   }, [activeTea]);
 
   useEffect(() => {
+    stopSpeech();
+    utteranceRef.current = null;
+    setSpeaking(false);
     setLanguage('English');
     setTranslated(null);
     setTranslateError('');
@@ -233,8 +247,35 @@ export default function TeaResultCard({
     setImgHidden(false);
     return () => {
       if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+      stopSpeech();
     };
   }, [rowKey]);
+
+  useEffect(() => {
+    if (!isSpeechSupported()) return undefined;
+    const synth = window.speechSynthesis;
+    const syncVoices = () => {
+      try {
+        setVoices(synth.getVoices() || []);
+      } catch {
+        setVoices([]);
+      }
+    };
+    syncVoices();
+    if (typeof synth.addEventListener === 'function') {
+      synth.addEventListener('voiceschanged', syncVoices);
+      return () => {
+        synth.removeEventListener('voiceschanged', syncVoices);
+      };
+    }
+    return undefined;
+  }, []);
+
+  useEffect(() => {
+    stopSpeech();
+    utteranceRef.current = null;
+    setSpeaking(false);
+  }, [language]);
 
   function triggerRevealWave() {
     if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
@@ -284,6 +325,12 @@ export default function TeaResultCard({
     }
   }
 
+  const matchingVoice = useMemo(
+    () => findMatchingVoice(voices, language),
+    [voices, language]
+  );
+  const voiceAvailable = Boolean(isSpeechSupported() && matchingVoice);
+
   if (!activeTea || !baseFields) return null;
 
   const activeFields = language !== 'English' && translated ? translated : baseFields;
@@ -299,11 +346,51 @@ export default function TeaResultCard({
     : String(activeTea.milk_recommended).toLowerCase() === 'yes';
 
   function handleSelectSuggestedTea(nextTea) {
+    stopSpeech();
+    setSpeaking(false);
     if (onSelectTea) {
       onSelectTea(nextTea);
     } else {
       setOverrideTea(nextTea);
     }
+  }
+
+  function handleToggleListen() {
+    if (speaking) {
+      stopSpeech();
+      utteranceRef.current = null;
+      setSpeaking(false);
+      return;
+    }
+    if (!voiceAvailable || !isSpeechSupported()) return;
+
+    const localized = language !== 'English' ? translated : null;
+    const script = buildSpeechScript(activeTea, language, localized);
+    if (!script) return;
+
+    stopSpeech();
+    const { code } = resolveSpeechLang(language);
+    const utterance = new SpeechSynthesisUtterance(script);
+    utterance.lang = code;
+    utterance.voice = matchingVoice;
+    utterance.rate = 0.96;
+
+    utterance.onend = () => {
+      if (utteranceRef.current === utterance) {
+        utteranceRef.current = null;
+        setSpeaking(false);
+      }
+    };
+    utterance.onerror = () => {
+      if (utteranceRef.current === utterance) {
+        utteranceRef.current = null;
+        setSpeaking(false);
+      }
+    };
+
+    utteranceRef.current = utterance;
+    setSpeaking(true);
+    window.speechSynthesis.speak(utterance);
   }
 
   return (
@@ -410,6 +497,48 @@ export default function TeaResultCard({
               {!overrideTea && sourceLabel && <span className="confidence-badge">{sourceLabel}</span>}
               {!overrideTea && demo && <span className="demo-pill">Demo</span>}
             </div>
+          </div>
+
+          <div className="hero-utility-bar">
+            <button
+              type="button"
+              className={`utility-action-btn listen-btn ${speaking ? 'speaking' : ''}`}
+              aria-pressed={speaking}
+              aria-label={
+                speaking
+                  ? `Stop reading ${formatValue(activeTea.estate)} details aloud`
+                  : `Listen to ${formatValue(activeTea.estate)} summary in ${language}`
+              }
+              aria-describedby={!voiceAvailable ? voiceTipId : undefined}
+              disabled={!voiceAvailable}
+              title={
+                !voiceAvailable
+                  ? 'Voice not available for this language on your device'
+                  : speaking
+                    ? 'Stop reading aloud'
+                    : `Listen in ${language}`
+              }
+              onClick={handleToggleListen}
+            >
+              {speaking ? (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="6" width="12" height="12" rx="2" />
+                </svg>
+              ) : (
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                  <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                  <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+                </svg>
+              )}
+              <span>{speaking ? 'Stop' : 'Listen'}</span>
+            </button>
+
+            {!voiceAvailable && (
+              <span id={voiceTipId} className="voice-unavailable-tip">
+                Voice not available for this language on your device
+              </span>
+            )}
           </div>
 
           {hasPhoto && (

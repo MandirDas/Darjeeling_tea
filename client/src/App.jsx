@@ -4,6 +4,7 @@ import DiscoverTab from './components/DiscoverTab.jsx';
 import RecommendTab from './components/RecommendTab.jsx';
 import SavedTab from './components/SavedTab.jsx';
 import ScanTab from './components/ScanTab.jsx';
+import { stopSpeech } from './lib/speech.js';
 import { loadBookmarks, persistBookmarks, toggleBookmarkKey } from './utils/bookmarks.js';
 
 function NavIcon({ id }) {
@@ -79,6 +80,10 @@ export default function App() {
       return next;
     });
   }
+
+  useEffect(() => {
+    stopSpeech();
+  }, [activeTab]);
 
   useEffect(() => {
     let active = true;
