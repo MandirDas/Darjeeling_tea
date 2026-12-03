@@ -345,3 +345,86 @@ test('extractPacketWithGemini returns sanitized authenticity cues', async () => 
   assert.equal(result.extraction.certification_number_text, 'CTM-1234');
   assert.match(result.extraction.notes, /Darjeeling GI emblem/);
 });
+
+test('translateTeaFields translates via Gemini JSON mode, preserves cache, and supports DEMO_MODE', async () => {
+  const { translateTeaFields, clearTranslationCache } = await import('../lib/gemini.js');
+  clearTranslationCache();
+
+  const sampleFields = {
+    tea_type: 'Black Tea',
+    flush_label: 'First Flush (Spring)',
+    flavor_notes: ['peach', 'floral'],
+    aroma: 'Not available',
+    liquor_color: 'light gold',
+    best_time_of_day: 'Not available',
+    milk_guidance: 'No milk (best plain)',
+    estate_story: 'Harvested in spring.',
+    not_available_label: 'Not available',
+  };
+
+  let fetchCalls = 0;
+  const mockFetch = async () => {
+    fetchCalls += 1;
+    return {
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    tea_type: 'काली चाय',
+                    flush_label: 'फर्स्ट फ्लश (वसंत)',
+                    flavor_notes: ['आड़ू', 'फूलों जैसा'],
+                    aroma: 'उपलब्ध नहीं',
+                    liquor_color: 'हल्का सुनहरा',
+                    best_time_of_day: 'उपलब्ध नहीं',
+                    milk_guidance: 'बिना दूध के',
+                    estate_story: 'वसंत में तोड़ी गई।',
+                    not_available_label: 'उपलब्ध नहीं',
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    };
+  };
+
+  const first = await translateTeaFields({
+    rowKey: 'Makaibari|first|test',
+    fields: sampleFields,
+    targetLanguage: 'Hindi',
+    apiKey: 'test-key',
+    demoMode: false,
+    fetchImpl: mockFetch,
+    log: () => {},
+  });
+  assert.equal(first.cached, false);
+  assert.equal(first.translated.tea_type, 'काली चाय');
+  assert.equal(fetchCalls, 1);
+
+  const second = await translateTeaFields({
+    rowKey: 'Makaibari|first|test',
+    fields: sampleFields,
+    targetLanguage: 'Hindi',
+    apiKey: 'test-key',
+    demoMode: false,
+    fetchImpl: mockFetch,
+    log: () => {},
+  });
+  assert.equal(second.cached, true);
+  assert.equal(fetchCalls, 1);
+
+  const demo = await translateTeaFields({
+    rowKey: 'Makaibari|first|demo',
+    fields: sampleFields,
+    targetLanguage: 'Bengali',
+    demoMode: true,
+    log: () => {},
+  });
+  assert.equal(demo.demo, true);
+  assert.match(demo.translated.tea_type, /বাংলা ডেমো/);
+});

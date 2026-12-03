@@ -142,32 +142,16 @@ function normalizeImagesInput({ images, imageBase64, mimeType }) {
   return [];
 }
 
-async function callGeminiVisionOnce({
-  images,
+async function callGeminiOnce({
   apiKey,
   model,
+  body,
   timeoutMs,
   fetchImpl,
+  expectJson = false,
 }) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const startedAt = Date.now();
-
-  const parts = [
-    { text: EXTRACTION_PROMPT },
-    ...images.map((img) => ({
-      inlineData: {
-        mimeType: img.mimeType,
-        data: img.imageBase64,
-      },
-    })),
-  ];
-
-  const generationConfig = {
-    temperature: 0.1,
-    responseMimeType: 'application/json',
-    responseSchema: EXTRACTION_SCHEMA,
-    ...(supportsThinkingLevel(model) ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
-  };
 
   let response;
   try {
@@ -178,15 +162,12 @@ async function callGeminiVisionOnce({
         'x-goog-api-key': apiKey,
       },
       signal: AbortSignal.timeout(timeoutMs),
-      body: JSON.stringify({
-        contents: [{ parts }],
-        generationConfig,
-      }),
+      body: JSON.stringify(body),
     });
   } catch (error) {
     const elapsedMs = Date.now() - startedAt;
     if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
-      const err = new Error('Gemini vision request timed out. Please try again or pick your tea manually.');
+      const err = new Error('Gemini request timed out. Please try again.');
       err.code = 'TIMEOUT';
       err.status = 504;
       err.retryable = true;
@@ -208,7 +189,7 @@ async function callGeminiVisionOnce({
     const isBusy = response.status === 503 || response.status === 429;
     const err = new Error(
       isBusy
-        ? `Gemini is temporarily busy (${response.status}). Please retry in a moment or pick your tea manually.`
+        ? `Gemini is temporarily busy (${response.status}). Please retry in a moment.`
         : `Gemini API returned status ${response.status}.`
     );
     err.code = isBusy ? 'GEMINI_UNAVAILABLE' : 'GEMINI_API_ERROR';
@@ -231,9 +212,12 @@ async function callGeminiVisionOnce({
     throw err;
   }
 
-  let parsed;
+  if (!expectJson) {
+    return { text: text.trim(), elapsedMs };
+  }
+
   try {
-    parsed = JSON.parse(text);
+    return { parsed: JSON.parse(text), elapsedMs };
   } catch {
     const err = new Error('Gemini returned invalid JSON.');
     err.code = 'INVALID_JSON';
@@ -242,8 +226,62 @@ async function callGeminiVisionOnce({
     err.elapsedMs = elapsedMs;
     throw err;
   }
+}
 
-  return { extraction: sanitizeExtraction(parsed), elapsedMs };
+/**
+ * Shared retry + model-fallback runner for Gemini generateContent requests.
+ */
+async function callGeminiWithFallback({
+  label,
+  apiKey,
+  models,
+  buildBody,
+  timeoutMs = 12000,
+  retryDelayMs = 400,
+  fetchImpl = fetch,
+  log = console.log,
+  expectJson = false,
+}) {
+  if (!apiKey || apiKey === 'your_gemini_api_key_here') {
+    const err = new Error('GEMINI_API_KEY is not configured on the server.');
+    err.code = 'MISSING_API_KEY';
+    err.status = 500;
+    throw err;
+  }
+
+  const uniqueModels = [...new Set(models.filter(Boolean))];
+  const attempts = uniqueModels.length === 1 ? [uniqueModels[0], uniqueModels[0]] : uniqueModels;
+
+  let lastError = null;
+  for (let i = 0; i < attempts.length; i += 1) {
+    const currentModel = attempts[i];
+    const perAttemptTimeout = Math.max(4000, Math.min(timeoutMs, 10000));
+    try {
+      log(`[${label}] attempt ${i + 1}/${attempts.length} model=${currentModel}`);
+      const res = await callGeminiOnce({
+        apiKey,
+        model: currentModel,
+        body: buildBody(currentModel),
+        timeoutMs: perAttemptTimeout,
+        fetchImpl,
+        expectJson,
+      });
+      return { ...res, modelUsed: currentModel };
+    } catch (error) {
+      lastError = error;
+      log(
+        `[${label}] failed model=${currentModel} code=${error.code} status=${error.upstreamStatus || error.status} elapsed=${error.elapsedMs || 0}ms detail=${JSON.stringify(error.detail || error.message)}`
+      );
+      if (!error.retryable || i === attempts.length - 1) {
+        break;
+      }
+      if (retryDelayMs > 0) {
+        await sleep(retryDelayMs);
+      }
+    }
+  }
+
+  throw lastError;
 }
 
 /**
@@ -271,52 +309,42 @@ export async function extractPacketWithGemini({
     return { extraction: { ...DEMO_EXTRACTION }, demo: true, modelUsed: 'demo' };
   }
 
-  if (!apiKey || apiKey === 'your_gemini_api_key_here') {
-    const err = new Error('GEMINI_API_KEY is not configured on the server.');
-    err.code = 'MISSING_API_KEY';
-    err.status = 500;
-    throw err;
-  }
-
   const normalizedImages = normalizeImagesInput({ images, imageBase64, mimeType });
-  const candidateModels = [...new Set([model, ...fallbackModels].filter(Boolean))];
-  // If only one model is configured, retry it once on transient errors
-  const attempts = candidateModels.length === 1 ? [candidateModels[0], candidateModels[0]] : candidateModels;
+  const parts = [
+    { text: EXTRACTION_PROMPT },
+    ...normalizedImages.map((img) => ({
+      inlineData: {
+        mimeType: img.mimeType,
+        data: img.imageBase64,
+      },
+    })),
+  ];
 
-  let lastError = null;
-  for (let i = 0; i < attempts.length; i += 1) {
-    const currentModel = attempts[i];
-    const perAttemptTimeout = Math.max(4000, Math.min(timeoutMs, 10000));
-    try {
-      log(
-        `[gemini] attempt ${i + 1}/${attempts.length} model=${currentModel} imageCount=${normalizedImages.length}`
-      );
-      const { extraction, elapsedMs } = await callGeminiVisionOnce({
-        images: normalizedImages,
-        apiKey,
-        model: currentModel,
-        timeoutMs: perAttemptTimeout,
-        fetchImpl,
-      });
-      log(
-        `[gemini] success model=${currentModel} elapsed=${elapsedMs}ms estate=${JSON.stringify(extraction.estate)} flush=${extraction.flush} confidence=${extraction.confidence}`
-      );
-      return { extraction, demo: false, modelUsed: currentModel };
-    } catch (error) {
-      lastError = error;
-      log(
-        `[gemini] failed model=${currentModel} code=${error.code} status=${error.upstreamStatus || error.status} elapsed=${error.elapsedMs || 0}ms detail=${JSON.stringify(error.detail || error.message)}`
-      );
-      if (!error.retryable || i === attempts.length - 1) {
-        break;
-      }
-      if (retryDelayMs > 0) {
-        await sleep(retryDelayMs);
-      }
-    }
-  }
+  const { parsed, elapsedMs, modelUsed } = await callGeminiWithFallback({
+    label: 'gemini',
+    apiKey,
+    models: [model, ...fallbackModels],
+    timeoutMs,
+    retryDelayMs,
+    fetchImpl,
+    log,
+    expectJson: true,
+    buildBody: (currentModel) => ({
+      contents: [{ parts }],
+      generationConfig: {
+        temperature: 0.1,
+        responseMimeType: 'application/json',
+        responseSchema: EXTRACTION_SCHEMA,
+        ...(supportsThinkingLevel(currentModel) ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
+      },
+    }),
+  });
 
-  throw lastError;
+  const extraction = sanitizeExtraction(parsed);
+  log(
+    `[gemini] success model=${modelUsed} elapsed=${elapsedMs}ms imageCount=${normalizedImages.length} estate=${JSON.stringify(extraction.estate)} flush=${extraction.flush} confidence=${extraction.confidence}`
+  );
+  return { extraction, demo: false, modelUsed };
 }
 
 /**
@@ -399,4 +427,155 @@ export async function verifyGeminiApiKey({
     totalModels: modelNames.length,
     rawReply: text,
   };
+}
+
+export const SUPPORTED_LANGUAGES = new Set(['English', 'Hindi', 'Bengali', 'Nepali']);
+
+const TRANSLATION_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    tea_type: { type: 'STRING' },
+    flush_label: { type: 'STRING' },
+    flavor_notes: { type: 'ARRAY', items: { type: 'STRING' } },
+    aroma: { type: 'STRING' },
+    liquor_color: { type: 'STRING' },
+    best_time_of_day: { type: 'STRING' },
+    milk_guidance: { type: 'STRING' },
+    estate_story: { type: 'STRING' },
+    not_available_label: { type: 'STRING' },
+  },
+  required: [
+    'tea_type',
+    'flush_label',
+    'flavor_notes',
+    'aroma',
+    'liquor_color',
+    'best_time_of_day',
+    'milk_guidance',
+    'estate_story',
+    'not_available_label',
+  ],
+};
+
+const translationCache = new Map();
+const MAX_TRANSLATION_CACHE = 200;
+
+export function clearTranslationCache() {
+  translationCache.clear();
+}
+
+function buildDemoTranslation(fields, targetLanguage) {
+  const tags = {
+    Hindi: { prefix: '[हिन्दी डेमो]', na: 'उपलब्ध नहीं' },
+    Bengali: { prefix: '[বাংলা ডেমো]', na: 'তথ্য নেই' },
+    Nepali: { prefix: '[नेपाली डेमो]', na: 'उपलब्ध छैन' },
+  };
+  const t = tags[targetLanguage] || { prefix: `[${targetLanguage}]`, na: 'Not available' };
+  const mark = (v) => (v === 'Not available' ? t.na : `${t.prefix} ${v}`);
+  return {
+    tea_type: mark(fields.tea_type),
+    flush_label: mark(fields.flush_label),
+    flavor_notes: (fields.flavor_notes || []).map((n) => mark(n)),
+    aroma: mark(fields.aroma),
+    liquor_color: mark(fields.liquor_color),
+    best_time_of_day: mark(fields.best_time_of_day),
+    milk_guidance: mark(fields.milk_guidance),
+    estate_story: mark(fields.estate_story),
+    not_available_label: t.na,
+  };
+}
+
+/**
+ * Translate a tea row's display fields into English, Hindi, Bengali, or Nepali using Gemini JSON mode.
+ * Caches results in memory per (row, language).
+ */
+export async function translateTeaFields({
+  rowKey,
+  fields,
+  targetLanguage,
+  apiKey = process.env.GEMINI_API_KEY,
+  model = process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite',
+  fallbackModels = ['gemini-3.8-flash', 'gemini-3.1-flash-lite'],
+  demoMode = process.env.DEMO_MODE === 'true',
+  timeoutMs = 10000,
+  retryDelayMs = 300,
+  fetchImpl = fetch,
+  log = console.log,
+  cache = translationCache,
+}) {
+  if (!SUPPORTED_LANGUAGES.has(targetLanguage)) {
+    const err = new Error('Unsupported language. Choose English, Hindi, Bengali, or Nepali.');
+    err.code = 'UNSUPPORTED_LANGUAGE';
+    err.status = 400;
+    throw err;
+  }
+
+  if (targetLanguage === 'English') {
+    return { language: 'English', translated: fields, cached: true, demo: false };
+  }
+
+  const cacheKey = `${rowKey}::${targetLanguage}`;
+  if (cache.has(cacheKey)) {
+    log(`[translate] cache hit key=${cacheKey}`);
+    return { language: targetLanguage, translated: cache.get(cacheKey), cached: true, demo: demoMode };
+  }
+
+  if (demoMode) {
+    const demoTranslated = buildDemoTranslation(fields, targetLanguage);
+    cache.set(cacheKey, demoTranslated);
+    return { language: targetLanguage, translated: demoTranslated, cached: false, demo: true };
+  }
+
+  const prompt = [
+    `Translate ONLY the provided tea display fields into ${targetLanguage}.`,
+    'Strict rules:',
+    '- Translate ONLY; do NOT add, remove, or change any facts.',
+    '- Keep numbers, units, measurements, tea grades, and URLs completely unchanged.',
+    '- Translate "Not available" naturally into the target language for not_available_label and any field equal to "Not available".',
+    '',
+    JSON.stringify(fields),
+  ].join('\n');
+
+  const { parsed, elapsedMs, modelUsed } = await callGeminiWithFallback({
+    label: 'translate',
+    apiKey,
+    models: [model, ...fallbackModels],
+    timeoutMs,
+    retryDelayMs,
+    fetchImpl,
+    log,
+    expectJson: true,
+    buildBody: (currentModel) => ({
+      contents: [{ parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.1,
+        responseMimeType: 'application/json',
+        responseSchema: TRANSLATION_SCHEMA,
+        ...(supportsThinkingLevel(currentModel) ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
+      },
+    }),
+  });
+
+  const translated = {
+    tea_type: typeof parsed?.tea_type === 'string' ? parsed.tea_type : fields.tea_type,
+    flush_label: typeof parsed?.flush_label === 'string' ? parsed.flush_label : fields.flush_label,
+    flavor_notes: Array.isArray(parsed?.flavor_notes) ? parsed.flavor_notes.map(String) : fields.flavor_notes,
+    aroma: typeof parsed?.aroma === 'string' ? parsed.aroma : fields.aroma,
+    liquor_color: typeof parsed?.liquor_color === 'string' ? parsed.liquor_color : fields.liquor_color,
+    best_time_of_day:
+      typeof parsed?.best_time_of_day === 'string' ? parsed.best_time_of_day : fields.best_time_of_day,
+    milk_guidance: typeof parsed?.milk_guidance === 'string' ? parsed.milk_guidance : fields.milk_guidance,
+    estate_story: typeof parsed?.estate_story === 'string' ? parsed.estate_story : fields.estate_story,
+    not_available_label:
+      typeof parsed?.not_available_label === 'string' ? parsed.not_available_label : 'Not available',
+  };
+
+  if (cache.size >= MAX_TRANSLATION_CACHE) {
+    const oldestKey = cache.keys().next().value;
+    cache.delete(oldestKey);
+  }
+  cache.set(cacheKey, translated);
+  log(`[translate] success lang=${targetLanguage} model=${modelUsed} elapsed=${elapsedMs}ms`);
+
+  return { language: targetLanguage, translated, cached: false, demo: false, modelUsed };
 }

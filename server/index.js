@@ -2,7 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
-import { extractPacketWithGemini } from './lib/gemini.js';
+import { extractPacketWithGemini, SUPPORTED_LANGUAGES, translateTeaFields } from './lib/gemini.js';
 import { loadTeas, matchTea, recommendTeas } from './lib/teas.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -138,6 +138,43 @@ export function createApp() {
       return res.status(status).json({
         error: error.message || 'Scan failed.',
         code: error.code || 'SCAN_FAILED',
+      });
+    }
+  });
+
+  app.post('/api/translate', async (req, res) => {
+    const { fields, targetLanguage, rowKey } = req.body || {};
+    const demoMode = process.env.DEMO_MODE === 'true';
+
+    if (!fields || typeof fields !== 'object') {
+      return res.status(400).json({ error: 'Missing tea display fields to translate.', code: 'MISSING_FIELDS' });
+    }
+    if (!SUPPORTED_LANGUAGES.has(targetLanguage)) {
+      return res.status(400).json({
+        error: 'Unsupported language. Choose English, Hindi, Bengali, or Nepali.',
+        code: 'UNSUPPORTED_LANGUAGE',
+      });
+    }
+
+    const safeKey =
+      typeof rowKey === 'string' && rowKey.trim()
+        ? rowKey.trim()
+        : JSON.stringify(fields).slice(0, 120);
+
+    try {
+      const result = await translateTeaFields({
+        rowKey: safeKey,
+        fields,
+        targetLanguage,
+        demoMode,
+      });
+      return res.json(result);
+    } catch (error) {
+      const status = error.status || 500;
+      console.error(`[translate] error status=${status} code=${error.code || 'TRANSLATE_FAILED'} message=${error.message}`);
+      return res.status(status).json({
+        error: error.message || 'Translation failed.',
+        code: error.code || 'TRANSLATE_FAILED',
       });
     }
   });
