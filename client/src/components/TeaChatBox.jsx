@@ -31,40 +31,58 @@ function ChatVisualCard({ card }) {
     const hasTemp = !isUnverified(card.brew_temp_c);
     const hasTime = !isUnverified(card.brew_time_min);
     const hasGrams = !isUnverified(card.grams_per_cup);
+    const hasAnyMetric = hasTemp || hasTime || hasGrams;
     const milkPlain = String(card.milk_recommended || '').toLowerCase() === 'no';
+    const milkBadge = milkPlain
+      ? 'Best Plain'
+      : isUnverified(card.milk_recommended)
+        ? 'Serve Plain'
+        : 'Takes Milk';
 
     return (
       <div className="chat-visual-card chat-visual-brew" aria-label="Brewing infographic summary">
         <div className="chat-vc-head">
           <img src={iconCupImg} alt="" className="chat-vc-head-icon" aria-hidden="true" />
           <span className="chat-vc-title">Steep Ritual</span>
-          <span className="chat-vc-sub">
-            {milkPlain ? 'Best Plain' : isUnverified(card.milk_recommended) ? 'Standard Prep' : 'Takes Milk'}
-          </span>
+          <span className="chat-vc-sub">{milkBadge}</span>
         </div>
 
-        <div className="chat-brew-metrics">
-          <div className={`chat-brew-cell ${!hasTemp ? 'is-na' : ''}`}>
-            <img src={iconTempImg} alt="" className="chat-brew-icon" aria-hidden="true" />
-            <strong>{hasTemp ? `${card.brew_temp_c}°C` : 'Unverified'}</strong>
-            <span>Temp</span>
+        {hasAnyMetric ? (
+          <div className="chat-brew-metrics">
+            <div className={`chat-brew-cell ${!hasTemp ? 'is-na' : ''}`}>
+              <img src={iconTempImg} alt="" className="chat-brew-icon" aria-hidden="true" />
+              <strong>{hasTemp ? `${card.brew_temp_c}°C` : '—'}</strong>
+              <span>Temp</span>
+            </div>
+            <div className={`chat-brew-cell ${!hasTime ? 'is-na' : ''}`}>
+              <img src={iconTimeImg} alt="" className="chat-brew-icon" aria-hidden="true" />
+              <strong>{hasTime ? `${card.brew_time_min}m` : '—'}</strong>
+              <span>Steep</span>
+            </div>
+            <div className={`chat-brew-cell ${!hasGrams ? 'is-na' : ''}`}>
+              <img src={iconLeafImg} alt="" className="chat-brew-icon" aria-hidden="true" />
+              <strong>{hasGrams ? `${card.grams_per_cup}g` : '—'}</strong>
+              <span>Leaf</span>
+            </div>
           </div>
-          <div className={`chat-brew-cell ${!hasTime ? 'is-na' : ''}`}>
-            <img src={iconTimeImg} alt="" className="chat-brew-icon" aria-hidden="true" />
-            <strong>{hasTime ? `${card.brew_time_min}m` : 'Unverified'}</strong>
-            <span>Steep</span>
+        ) : (
+          <div className="chat-brew-unlisted">
+            <img
+              src={brewRitualImg}
+              alt="Traditional Darjeeling tea infusion illustration"
+              className="chat-brew-unlisted-art"
+            />
+            <div className="chat-brew-unlisted-copy">
+              <strong>Pack brew specs unlisted</strong>
+              <span>Follow packet label or use general flush guidance below</span>
+            </div>
           </div>
-          <div className={`chat-brew-cell ${!hasGrams ? 'is-na' : ''}`}>
-            <img src={iconLeafImg} alt="" className="chat-brew-icon" aria-hidden="true" />
-            <strong>{hasGrams ? `${card.grams_per_cup}g` : 'Unverified'}</strong>
-            <span>Leaf</span>
-          </div>
-        </div>
+        )}
 
         <div className="chat-ritual-flow" aria-hidden="true">
           <span className="ritual-step">1. Warm cup</span>
           <span className="ritual-arrow">&rarr;</span>
-          <span className="ritual-step">2. Steep {hasTime ? `${card.brew_time_min}m` : 'leaves'}</span>
+          <span className="ritual-step">2. Steep {hasTime ? `${card.brew_time_min}m` : 'gently'}</span>
           <span className="ritual-arrow">&rarr;</span>
           <span className="ritual-step">3. Strain &amp; sip</span>
         </div>
@@ -103,29 +121,35 @@ function ChatVisualCard({ card }) {
   }
 
   if (card.type === 'taste') {
-    const swatch = getLiquorSwatchColor(card.liquor_color);
+    const hasLiquor = !isUnverified(card.liquor_color);
+    const swatch = hasLiquor ? getLiquorSwatchColor(card.liquor_color) : null;
     const strength = toRating(card.strength_1to5);
     const flavors = formatList(card.flavor_notes).slice(0, 3);
+    if (!hasLiquor && !strength && flavors.length === 0) return null;
 
     return (
       <div className="chat-visual-card chat-visual-taste" aria-label="Tasting visual card">
-        <div className="chat-taste-top">
-          <div className="chat-taste-liquor">
-            <span
-              className="liquor-swatch"
-              style={{ backgroundColor: swatch || '#e4ddd0' }}
-              aria-hidden="true"
-            />
-            <span>{isUnverified(card.liquor_color) ? 'Liquor unlisted' : card.liquor_color}</span>
+        {(hasLiquor || strength) && (
+          <div className="chat-taste-top">
+            {hasLiquor && (
+              <div className="chat-taste-liquor">
+                <span
+                  className="liquor-swatch"
+                  style={{ backgroundColor: swatch || '#e4ddd0' }}
+                  aria-hidden="true"
+                />
+                <span>{card.liquor_color}</span>
+              </div>
+            )}
+            {strength && (
+              <div className="chat-strength-pips" aria-label={`Strength ${strength} of 5`}>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <span key={n} className={`c-pip ${n <= strength ? 'on' : ''}`} />
+                ))}
+              </div>
+            )}
           </div>
-          {strength && (
-            <div className="chat-strength-pips" aria-label={`Strength ${strength} of 5`}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <span key={n} className={`c-pip ${n <= strength ? 'on' : ''}`} />
-              ))}
-            </div>
-          )}
-        </div>
+        )}
         {flavors.length > 0 && (
           <div className="chat-vc-pills">
             {flavors.map((f) => (

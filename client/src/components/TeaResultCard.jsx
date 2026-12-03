@@ -21,6 +21,7 @@ import BrewTimer from './BrewTimer.jsx';
 import SeasonBadge from './SeasonBadge.jsx';
 import ShareCardModal from './ShareCardModal.jsx';
 import TeaChatBox from './TeaChatBox.jsx';
+import teaSprigImg from '../assets/share/tea-sprig.png';
 import {
   BrewingInfographicGrid,
   DarjeelingRailwayBanner,
@@ -54,38 +55,32 @@ export function AuthenticityCues({ cues }) {
         <span className="cues-stamp-tag" aria-hidden="true">GI INSPECT</span>
       </div>
 
-      <div className="cues-seals-grid">
-        <div className="cue-seal-card">
+      <div className="cues-ledger">
+        <div className="cue-ledger-row">
           <SealVector kind="gi" status={cues.darjeeling_logo_visible} />
-          <div className="cue-seal-meta">
-            <span className="field-label">Darjeeling GI Logo</span>
-            <span className={`cue-pill ${logo.cls}`}>
-              <span aria-hidden="true">{logo.symbol}</span> {logo.label}
-            </span>
-          </div>
+          <span className="field-label">Darjeeling GI Logo</span>
+          <span className={`cue-pill ${logo.cls}`}>
+            <span aria-hidden="true">{logo.symbol}</span> {logo.label}
+          </span>
         </div>
 
-        <div className="cue-seal-card">
+        <div className="cue-ledger-row">
           <SealVector kind="board" status={cues.tea_board_mark_visible} />
-          <div className="cue-seal-meta">
-            <span className="field-label">Tea Board Mark</span>
-            <span className={`cue-pill ${board.cls}`}>
-              <span aria-hidden="true">{board.symbol}</span> {board.label}
-            </span>
-          </div>
+          <span className="field-label">Tea Board Mark</span>
+          <span className={`cue-pill ${board.cls}`}>
+            <span aria-hidden="true">{board.symbol}</span> {board.label}
+          </span>
         </div>
 
-        <div className="cue-cert-ribbon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+        <div className="cue-ledger-row cue-ledger-cert">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="cue-cert-icon" aria-hidden="true">
             <rect x="3" y="5" width="18" height="14" rx="2" />
             <path d="M7 10h10M7 14h6" />
           </svg>
-          <div className="cue-cert-text">
-            <span className="field-label">Certification Number</span>
-            <span className="field-value">
-              {cues.certification_number_text || 'Not seen / unclear'}
-            </span>
-          </div>
+          <span className="field-label">Certification Number</span>
+          <span className="cue-cert-val">
+            {cues.certification_number_text || 'Not seen / unclear'}
+          </span>
         </div>
       </div>
 
@@ -344,9 +339,6 @@ export default function TeaResultCard({
   const hasPhoto = !isUnverified(activeTea.image_url) && !imgHidden;
   const swatchColor = getLiquorSwatchColor(activeTea.liquor_color);
   const confMeta = !overrideTea && confidence !== null ? getConfidenceMeta(confidence) : null;
-  const isMilkRecommended = isUnverified(activeTea.milk_recommended)
-    ? null
-    : String(activeTea.milk_recommended).toLowerCase() === 'yes';
 
   function handleSelectSuggestedTea(nextTea) {
     stopSpeech();
@@ -465,10 +457,20 @@ export default function TeaResultCard({
           />
         </div>
 
-        {/* Identity + Photo + Tasting Notes Header */}
+        {/* Identity + Asymmetric Media Thumbnail + Editorial Tasting Line */}
         <div className="result-hero-block cascade-item" style={{ '--cascade-i': 1 }}>
-          <div className="result-header">
-            <div className="result-title-block">
+          <div className="result-hero-split">
+            <div className="result-hero-main">
+              <div className="result-hero-meta-row">
+                {confMeta && (
+                  <span className={`confidence-badge ${confMeta.tier}`}>
+                    <span aria-hidden="true">{confMeta.symbol}</span> {confMeta.label}
+                  </span>
+                )}
+                {!overrideTea && sourceLabel && <span className="confidence-badge">{sourceLabel}</span>}
+                {!overrideTea && demo && <span className="demo-pill">Demo</span>}
+              </div>
+
               <h2 className="estate-title">{formatValue(activeTea.estate)}</h2>
               <p className="tea-subtitle">
                 {activeFields.tea_type}
@@ -476,30 +478,24 @@ export default function TeaResultCard({
               </p>
               <SeasonBadge flush={activeTea.flush} />
             </div>
-            <div className="badge-stack">
-              {onToggleBookmark && (
-                <button
-                  type="button"
-                  className={`bookmark-btn ${effectiveIsSaved ? 'saved' : ''}`}
-                  aria-pressed={effectiveIsSaved}
-                  aria-label={effectiveIsSaved ? 'Remove bookmark' : 'Save tea bookmark'}
-                  onClick={() => {
-                    onToggleBookmark(activeTea);
-                    setBookmarkTick((t) => t + 1);
-                  }}
-                >
-                  <span aria-hidden="true">{effectiveIsSaved ? '♥' : '♡'}</span>{' '}
-                  {effectiveIsSaved ? 'Saved' : 'Save'}
-                </button>
-              )}
-              {confMeta && (
-                <span className={`confidence-badge ${confMeta.tier}`}>
-                  <span aria-hidden="true">{confMeta.symbol}</span> {confMeta.label}
-                </span>
-              )}
-              {!overrideTea && sourceLabel && <span className="confidence-badge">{sourceLabel}</span>}
-              {!overrideTea && demo && <span className="demo-pill">Demo</span>}
-            </div>
+
+            {hasPhoto ? (
+              <div className="result-hero-media">
+                <div className="result-photo-mini">
+                  <img
+                    src={activeTea.image_url}
+                    alt={`${activeTea.estate} ${activeTea.flush} packet`}
+                    className="result-photo"
+                    loading="lazy"
+                    onError={() => setImgHidden(true)}
+                  />
+                </div>
+              </div>
+            ) : (
+              <div className="result-hero-media result-hero-botanical" aria-hidden="true">
+                <img src={teaSprigImg} alt="" className="result-hero-sprig" />
+              </div>
+            )}
           </div>
 
           <div className="hero-utility-bar">
@@ -553,6 +549,22 @@ export default function TeaResultCard({
               <span>Share</span>
             </button>
 
+            {onToggleBookmark && (
+              <button
+                type="button"
+                className={`utility-action-btn bookmark-btn ${effectiveIsSaved ? 'saved' : ''}`}
+                aria-pressed={effectiveIsSaved}
+                aria-label={effectiveIsSaved ? 'Remove bookmark' : 'Save tea bookmark'}
+                onClick={() => {
+                  onToggleBookmark(activeTea);
+                  setBookmarkTick((t) => t + 1);
+                }}
+              >
+                <span aria-hidden="true">{effectiveIsSaved ? '♥' : '♡'}</span>
+                <span>{effectiveIsSaved ? 'Saved' : 'Save'}</span>
+              </button>
+            )}
+
             {!voiceAvailable && (
               <span id={voiceTipId} className="voice-unavailable-tip">
                 Voice not available for this language on your device
@@ -560,45 +572,40 @@ export default function TeaResultCard({
             )}
           </div>
 
-          {hasPhoto && (
-            <div className="result-photo-stage">
-              <div className="photo-pedestal-ring" aria-hidden="true" />
-              <img
-                src={activeTea.image_url}
-                alt={`${activeTea.estate} ${activeTea.flush} packet`}
-                className="result-photo"
-                loading="lazy"
-                onError={() => setImgHidden(true)}
-              />
-            </div>
-          )}
+          {(() => {
+            const cleanFlavors = (activeFields.flavor_notes || []).filter(
+              (f) => f && f !== 'Not available' && f !== naLabel
+            );
+            const cleanGoals = (activeFields.best_for || []).filter(
+              (b) => b && b !== 'Not available' && b !== naLabel
+            );
+            if (!grades.length && !cleanFlavors.length && !cleanGoals.length) return null;
 
-          {(grades.length > 0 ||
-            activeFields.flavor_notes[0] !== naLabel ||
-            (activeFields.best_for && activeFields.best_for[0] !== naLabel)) && (
-            <div className="result-chips-row">
-              {grades.map((g) => (
-                <span key={`grade-${g}`} className="chip-badge chip-grade">
-                  Grade: {g}
-                </span>
-              ))}
-              {activeFields.flavor_notes
-                .filter((f) => f && f !== 'Not available' && f !== naLabel)
-                .map((f) => (
-                  <span key={`flavor-${f}`} className="chip-badge chip-flavor">
-                    <span className="chip-dot-leaf" aria-hidden="true" />
-                    {f}
-                  </span>
-                ))}
-              {(activeFields.best_for || [])
-                .filter((b) => b && b !== 'Not available' && b !== naLabel)
-                .map((b) => (
-                  <span key={`bestfor-${b}`} className="chip-badge chip-goal">
-                    ★ Best for: {b}
-                  </span>
-                ))}
-            </div>
-          )}
+            return (
+              <div className="result-notes-editorial">
+                {cleanFlavors.length > 0 && (
+                  <div className="flavor-line-block">
+                    <span className="flavor-line-kicker">Flavour Notes</span>
+                    <p className="flavor-line-text">{cleanFlavors.join(', ')}</p>
+                  </div>
+                )}
+                {(grades.length > 0 || cleanGoals.length > 0) && (
+                  <div className="result-chips-row">
+                    {grades.map((g) => (
+                      <span key={`grade-${g}`} className="chip-badge chip-grade">
+                        {g}
+                      </span>
+                    ))}
+                    {cleanGoals.map((b) => (
+                      <span key={`bestfor-${b}`} className="chip-badge chip-goal">
+                        ★ Best for: {b}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })()}
         </div>
 
         {/* Cup Liquor & Sensory Vector Infographic */}
@@ -606,7 +613,6 @@ export default function TeaResultCard({
           <TeaCupInfographic
             activeFields={activeFields}
             swatchColor={swatchColor}
-            isMilkRecommended={isMilkRecommended}
             milkRaw={activeTea.milk_recommended}
             naLabel={naLabel}
             dark={darkCard}
@@ -672,9 +678,9 @@ export default function TeaResultCard({
         </footer>
       </article>
 
-      {showFeedback && !overrideTea && <FeedbackSheet tea={activeTea} />}
-
       <TeaChatBox tea={activeTea} onSelectTea={handleSelectSuggestedTea} />
+
+      {showFeedback && !overrideTea && <FeedbackSheet tea={activeTea} />}
 
       {shareOpen && <ShareCardModal tea={activeTea} onClose={() => setShareOpen(false)} />}
     </div>

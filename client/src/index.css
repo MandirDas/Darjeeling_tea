@@ -3760,3 +3760,607 @@ h3,
   color: var(--tea-green);
   margin-top: 0.15rem;
 }
+
+/* =========================================================
+   Result Card v3 — Aesthetic Typography, Topography & Infographics
+   ========================================================= */
+
+.dhr-hero-banner {
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  min-height: 112px;
+  background: linear-gradient(180deg, #ecf2ec 0%, #f6f3ea 100%);
+  border: 1px solid rgba(25, 55, 39, 0.12);
+}
+
+.dhr-backdrop-peaks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  opacity: 0.72;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dhr-backdrop-hill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 58%;
+  object-fit: cover;
+  object-position: bottom center;
+  opacity: 0.8;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dhr-hero-svg {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 116px;
+}
+
+.dhr-banner-overlay {
+  z-index: 3;
+}
+
+/* Asymmetric Hero Split */
+.result-hero-block {
+  border-bottom: 1px solid rgba(25, 55, 39, 0.09);
+  padding-bottom: 0.95rem;
+  margin-bottom: 0.95rem;
+}
+
+.result-hero-split {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.85rem;
+}
+
+.result-hero-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.result-hero-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.result-hero-main .estate-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 6.2vw, 2.15rem);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.25rem;
+}
+
+.result-hero-media {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.result-photo-mini {
+  width: 86px;
+  height: 112px;
+  border-radius: 12px;
+  background: radial-gradient(circle at 50% 44%, #faf8f1 0%, #eae5d6 100%);
+  border: 1px solid rgba(25, 55, 39, 0.14);
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(24, 48, 36, 0.07);
+}
+
+.result-photo-mini .result-photo {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.result-hero-botanical {
+  width: 74px;
+  opacity: 0.82;
+  pointer-events: none;
+}
+
+.result-hero-sprig {
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.result-notes-editorial {
+  margin-top: 0.8rem;
+  padding-top: 0.72rem;
+  border-top: 1px solid rgba(25, 55, 39, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.flavor-line-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.flavor-line-kicker {
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.flavor-line-text {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1.06rem;
+  line-height: 1.32;
+  color: var(--tea-green);
+}
+
+/* Sensory & Compact Empty Strips */
+.sensory-infographic-card {
+  background: #faf8f2;
+  border: 1px solid rgba(25, 55, 39, 0.1);
+  border-radius: 14px;
+}
+
+.sensory-footnote {
+  margin: 0.45rem 0 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.sensory-compact-empty,
+.taste-compact-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.68rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(242, 246, 239, 0.78);
+  border: 1px solid rgba(25, 55, 39, 0.09);
+  margin: 0.85rem 0;
+}
+
+.taste-compact-empty {
+  justify-content: space-between;
+}
+
+.sensory-compact-empty > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.compact-empty-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+/* Taste Panel & Segmented Bars */
+.taste-infographic-panel {
+  background: #faf8f2;
+  border: 1px solid rgba(25, 55, 39, 0.1);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+}
+
+.taste-infographic-panel.bars-only {
+  grid-template-columns: 1fr;
+}
+
+.share-style-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.share-style-bar-row .rating-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.score-pill-track {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  height: 9px;
+}
+
+.score-pill-seg {
+  border-radius: 999px;
+  background: #e7e1d1;
+  height: 100%;
+  transition: background-color 0.25s ease;
+}
+
+.score-pill-seg.filled {
+  background: linear-gradient(90deg, #d79120, #e8a42e);
+}
+
+/* Brewing Guide v3 */
+.brew-box {
+  background: #f2f6ee;
+  border: 1px solid rgba(25, 55, 39, 0.11);
+  border-radius: 14px;
+  padding: 0.95rem 1rem;
+  margin: 0.95rem 0;
+}
+
+.brew-head-icon-img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.brew-panel-inner {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(25, 55, 39, 0.08);
+  border-radius: 12px;
+  padding: 0.72rem 0.3rem;
+  margin-top: 0.65rem;
+}
+
+.brew-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.2rem;
+  padding: 0.15rem 0.3rem;
+  position: relative;
+}
+
+.brew-col:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 14%;
+  bottom: 14%;
+  width: 1px;
+  background: rgba(25, 55, 39, 0.11);
+}
+
+.brew-col.is-muted {
+  opacity: 0.58;
+}
+
+.brew-asset-icon {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  margin-bottom: 0.1rem;
+}
+
+.brew-col strong {
+  font-family: var(--font-display);
+  font-size: 1.06rem;
+  color: var(--tea-green);
+  line-height: 1.15;
+}
+
+.brew-col strong.brew-na-val {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.brew-col .field-label {
+  font-size: 0.66rem;
+  letter-spacing: 0.04em;
+}
+
+.brew-box-unlisted {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.brew-unlisted-art {
+  width: 70px;
+  height: 80px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.brew-unlisted-meta {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.brew-unverified-note-left {
+  margin: 0.1rem 0 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+/* Elevation Profile & Scenic Strip */
+.altitude-chart-wrap {
+  overflow: hidden;
+  border-radius: 12px;
+  background: #f7faf4;
+  border: 1px solid rgba(25, 55, 39, 0.09);
+  padding: 0.35rem 0.25rem 0.2rem;
+}
+
+.altitude-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.origin-scenic-strip {
+  margin: 0.45rem 0 0.7rem;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #eef4ee 0%, #f8f6ef 100%);
+  border: 1px solid rgba(25, 55, 39, 0.09);
+}
+
+.origin-scenic-img {
+  display: block;
+  width: 100%;
+  height: 70px;
+  object-fit: cover;
+  object-position: center 44%;
+  opacity: 0.92;
+}
+
+/* Flattened Authenticity Ledger */
+.stamp-cues-card {
+  background: rgba(249, 247, 241, 0.78);
+  border: 1px solid rgba(25, 55, 39, 0.1);
+  border-radius: 14px;
+  padding: 0.9rem 1rem;
+}
+
+.cues-ledger {
+  display: flex;
+  flex-direction: column;
+}
+
+.cue-ledger-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid rgba(25, 55, 39, 0.08);
+}
+
+.cue-ledger-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0.25rem;
+}
+
+.cue-ledger-row .field-label {
+  flex: 1;
+  font-size: 0.76rem;
+  letter-spacing: 0.04em;
+  color: var(--text-main);
+}
+
+.cue-seal-img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.cue-cert-icon {
+  width: 34px;
+  color: var(--tea-green);
+  flex-shrink: 0;
+  opacity: 0.72;
+}
+
+.cue-cert-val {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+/* Visual Chat Brew Unlisted Banner */
+.chat-brew-unlisted {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.32rem 0.2rem 0.45rem;
+}
+
+.chat-brew-unlisted-art {
+  width: 56px;
+  height: 64px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.chat-brew-unlisted-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  min-width: 0;
+}
+
+.chat-brew-unlisted-copy strong {
+  font-size: 0.86rem;
+  color: var(--tea-green);
+}
+
+.chat-brew-unlisted-copy span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+/* Dark Mode Parity for v3 Result Card */
+.result-card-dark .dhr-hero-banner {
+  background: linear-gradient(180deg, #13281f 0%, #193227 100%);
+  border-color: #2c5141;
+}
+
+.result-card-dark .dhr-backdrop-peaks {
+  opacity: 0.42;
+}
+
+.result-card-dark .dhr-backdrop-hill {
+  opacity: 0.5;
+}
+
+.result-card-dark .result-hero-block,
+.result-card-dark .result-notes-editorial {
+  border-color: #294c3d;
+}
+
+.result-card-dark .result-photo-mini {
+  background: radial-gradient(circle at 50% 44%, #244235 0%, #172e24 100%);
+  border-color: #325b49;
+}
+
+.result-card-dark .flavor-line-text {
+  color: #f3ecda;
+}
+
+.result-card-dark .sensory-compact-empty,
+.result-card-dark .taste-compact-empty,
+.result-card-dark .origin-scenic-strip {
+  background: #172f25;
+  border-color: #2b5040;
+}
+
+.result-card-dark .sensory-footnote,
+.result-card-dark .brew-unverified-note-left,
+.result-card-dark .cue-cert-val {
+  color: #a9c1b2;
+}
+
+.result-card-dark .score-pill-seg {
+  background: #234235;
+}
+
+.result-card-dark .brew-panel-inner {
+  background: #142820;
+  border-color: #2d5443;
+}
+
+.result-card-dark .brew-col:not(:last-child)::after {
+  background: #2c5141;
+}
+
+.result-card-dark .brew-col strong {
+  color: #f5efe0;
+}
+
+.result-card-dark .brew-asset-icon,
+.result-card-dark .brew-head-icon-img,
+.result-card-dark .compact-empty-icon {
+  background: rgba(244, 239, 226, 0.9);
+  border-radius: 7px;
+  padding: 2px;
+}
+
+.result-card-dark .stamp-cues-card {
+  background: #172e24;
+  border-color: #2c5141;
+}
+
+.result-card-dark .cue-ledger-row {
+  border-color: #284b3c;
+}
+
+.result-card-dark .cue-ledger-row .field-label {
+  color: #f0eadc;
+}
+
+.result-card-dark .cue-cert-icon {
+  color: #b7d2c1;
+}
+
+.result-card-dark .brew-box {
+  background: #162d23;
+  border-color: #2b5040;
+}
+
+.result-card-dark .utility-action-btn.bookmark-btn {
+  margin-top: 0;
+}
+
+.utility-action-btn.bookmark-btn {
+  margin-top: 0;
+}
+
+.utility-action-btn.bookmark-btn.saved {
+  background: var(--tea-green);
+  border-color: var(--tea-green);
+  color: #ffffff;
+}
+
+.result-card-dark .utility-action-btn.bookmark-btn.saved {
+  background: #3a7557;
+  border-color: #559c77;
+  color: #ffffff;
+}
+
+@media (max-width: 480px) {
+  .result-hero-split {
+    gap: 0.65rem;
+  }
+
+  .result-photo-mini {
+    width: 78px;
+    height: 102px;
+  }
+
+  .brew-panel-inner {
+    padding: 0.65rem 0.2rem;
+  }
+
+  .brew-col strong {
+    font-size: 0.96rem;
+  }
+
+  .brew-box-unlisted {
+    gap: 0.65rem;
+  }
+
+  .brew-unlisted-art {
+    width: 60px;
+    height: 70px;
+  }
+}

@@ -600,12 +600,12 @@ const CHAT_SYSTEM_PROMPT = [
   'Follow these rules strictly:',
   '1. For facts about this tea or alternative recommendations, use ONLY the provided matched tea JSON row, the provided verified catalog summary, and the user memory (quiz taste preferences & saved teas). Never invent facts or unlisted teas.',
   '2. If a requested attribute in the tea JSON row is "UNVERIFIED" or empty, honestly say it is not verified in the catalog for this tea.',
-  '3. For general questions (such as food pairings, serving ideas, or general tea tips), answer briefly and start your reply with the exact prefix "General suggestion:".',
+  '3. For general questions (such as food pairings, serving ideas, or general tea tips — or general flush brewing guidance after stating lot brew specs are unverified), keep tips concise and prefix them with the exact phrase "General suggestion:".',
   '4. If the question is unrelated to tea, politely decline in one short sentence.',
   '5. Maximum 2–3 concise sentences total—never write walls of text.',
   '6. Reply ONLY as a compact JSON object (no markdown fences) with shape:',
   '   {"intent":"brew"|"pairing"|"taste"|"origin"|"recommend"|"general","reply":"<text>","highlights":["<2-4 short 2-5 word visual chip tags grounded in the data or general tip>"]}',
-  '   Choose intent="brew" for brewing/temp/steep/milk prep, "pairing" for food/serving, "taste" for flavor/aroma/strength/caffeine, "origin" for estate/altitude/harvest/season, "recommend" for alternatives/fit, and "general" for anything else or declines (use highlights=[] when declining).',
+  '   Choose intent="brew" for brewing/temp/steep/milk prep, "pairing" for food/serving, "taste" for flavor/aroma/strength/caffeine, "origin" for estate/altitude/harvest/season, "recommend" for alternatives/fit, and "general" for anything else or declines (use highlights=[] when declining). Always produce 2-4 crisp infographic chip tags in highlights whenever answering about tea so the UI stays visual.',
 ].join('\n');
 
 function detectChatIntent(question, suggestedTeas = []) {
@@ -831,13 +831,28 @@ function buildDemoChatReply(tea, question, suggestedTeas, memory, intent) {
       ? `Brew guide: ${tea.brew_temp_c}°C for ${tea.brew_time_min} min.`
       : 'Specific brew time/temperature is not verified in the catalog.';
   if (intent === 'brew') {
+    const flushLower = String(tea.flush || '').toLowerCase();
+    const isLightFlush = flushLower === 'first' || String(tea.tea_type || '').toLowerCase().includes('white');
+    if (tea.brew_temp_c !== 'UNVERIFIED' || tea.brew_time_min !== 'UNVERIFIED') {
+      return {
+        intent: 'brew',
+        reply: `${tea.estate} (${tea.flush} flush): ${brewLine}`,
+        highlights: [
+          tea.brew_temp_c !== 'UNVERIFIED' ? `${tea.brew_temp_c}°C water` : 'Check temp on tin',
+          tea.brew_time_min !== 'UNVERIFIED' ? `${tea.brew_time_min} min steep` : 'Check steep time',
+          tea.grams_per_cup !== 'UNVERIFIED' ? `${tea.grams_per_cup}g leaf / cup` : 'Loose leaf',
+        ],
+      };
+    }
+    const generalBrewTip = isLightFlush
+      ? 'General suggestion: Darjeeling first flush and delicate teas usually shine at ~85–90°C for 2.5–3 min plain.'
+      : 'General suggestion: Darjeeling second or autumn flush teas usually brew well around ~90–95°C for 3–4 min.';
     return {
       intent: 'brew',
-      reply: `${tea.estate} (${tea.flush} flush): ${brewLine}`,
-      highlights:
-        tea.brew_temp_c !== 'UNVERIFIED'
-          ? [`${tea.brew_temp_c}°C water`, `${tea.brew_time_min} min steep`]
-          : ['Check packet label'],
+      reply: `${tea.estate} (${tea.flush} flush): ${brewLine} ${generalBrewTip}`,
+      highlights: isLightFlush
+        ? ['~85–90°C gentle water', '2.5–3 min steep', 'Enjoy plain']
+        : ['~90–95°C hot water', '3–4 min steep', 'Whole leaf'],
     };
   }
   return {
