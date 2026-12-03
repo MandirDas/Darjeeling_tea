@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import scanHeroImg from '../assets/brand/scan-hero.png';
 import { stopSpeech } from '../lib/speech.js';
 import { formatFlush, getTeaKey } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
@@ -273,16 +274,16 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
             <span className="vf-corner vf-bl" aria-hidden="true" />
             <span className="vf-corner vf-br" aria-hidden="true" />
 
-            <div className="vf-icon" aria-hidden="true">
-              <svg width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
-            </div>
-            <h2 className="card-title">Scan a tea packet</h2>
-            <p className="vf-hint">
-              Frame the front or back label. Facts are matched only against our verified Darjeeling catalog.
-            </p>
+            <img
+              src={scanHeroImg}
+              alt="Darjeeling tea caddy and fresh tea leaves"
+              className="vf-hero-art"
+            />
+            <h2 className="card-title vf-title">Scan a Tea Packet</h2>
+            <span className="vf-verified-chip">
+              <span className="vf-verified-dot" aria-hidden="true" />
+              Grounded Catalog · {teas.length || 30} Lots
+            </span>
           </div>
         ) : (
           <div className="preview-grid">
@@ -331,11 +332,15 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
             disabled={loading}
             onClick={() => cameraInputRef.current?.click()}
           >
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ marginRight: '0.45rem' }}>
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
             {loading
-              ? 'Reading the label...'
+              ? 'Reading label...'
               : frontImage
                 ? 'Retake Front Photo'
-                : 'Scan a tea packet'}
+                : 'Scan Tea Label'}
           </button>
 
           <div className="photo-slot-grid">
@@ -345,7 +350,7 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
               disabled={loading}
               onClick={() => galleryInputRef.current?.click()}
             >
-              Upload from gallery
+              Gallery
             </button>
 
             <button
@@ -354,7 +359,7 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
               disabled={loading}
               onClick={() => backInputRef.current?.click()}
             >
-              {backImage ? 'Replace Back Photo' : '+ Back photo (optional)'}
+              {backImage ? 'Replace Back' : '+ Back Side'}
             </button>
           </div>
 

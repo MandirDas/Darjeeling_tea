@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import chiyaLogo from './assets/brand/chiya-logo.png';
 import CompareTab from './components/CompareTab.jsx';
 import DiscoverTab from './components/DiscoverTab.jsx';
 import RecommendTab from './components/RecommendTab.jsx';
@@ -116,22 +117,22 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="app-header">
+        <svg className="header-topo-bg" viewBox="0 0 600 110" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-20 82 Q90 36 210 68 T430 42 T620 68" fill="none" stroke="rgba(250,245,233,0.12)" strokeWidth="1.2" />
+          <path d="M-20 96 Q120 48 250 82 T490 52 T620 84" fill="none" stroke="rgba(217,142,4,0.18)" strokeWidth="1" />
+          <path d="M180 112 Q310 58 430 88 T620 56" fill="none" stroke="rgba(250,245,233,0.08)" strokeWidth="1" />
+        </svg>
         <div className="header-inner">
           <div className="brand-lockup">
-            <span className="brand-leaf" aria-hidden="true">
-              <svg width="22" height="22" fill="none" stroke="#D98E04" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
-                <path d="M11 20A7 7 0 0 1 4 13C4 6 12 3 20 3c0 8-3 17-9 17z" />
-                <path d="M4 20c3-3 7-7 13-13" />
-              </svg>
-            </span>
+            <img src={chiyaLogo} alt="Chiya logo" className="brand-logo-img" />
             <div>
-              <h1 className="app-title">Darjeeling Tea AI</h1>
-              <p className="app-tagline">Ghum Festival 2026 · Verified Tea Guide</p>
+              <h1 className="app-title">Chiya</h1>
+              <p className="app-tagline">Darjeeling Tea Atlas · Ghum &apos;26</p>
             </div>
           </div>
           <div className="header-badges">
             {demoMode && <span className="demo-pill">DEMO</span>}
-            {teas.length > 0 && <span className="catalog-pill">{teas.length} teas</span>}
+            {teas.length > 0 && <span className="catalog-pill">{teas.length} lots</span>}
           </div>
         </div>
       </header>

@@ -705,6 +705,49 @@ test('chatAboutTea returns catalog-grounded suggestedTeas and uses memory in DEM
   assert.match(sentPrompt, /Verified catalog summary/);
   assert.equal(liveRec.usedMemory, true);
   assert.equal(liveRec.suggestedTeas.length, 2);
+
+  // Structured JSON Gemini reply produces visualCard + highlights for brew questions
+  const brewRes = await chatAboutTea({
+    tea: makaibari,
+    question: 'How should I brew this tea?',
+    apiKey: 'test-key',
+    demoMode: false,
+    log: () => {},
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    intent: 'brew',
+                    reply: 'Steep Makaibari carefully; exact brew specs are unverified in the catalog.',
+                    highlights: ['Check pack label', 'Light gentle cup'],
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    }),
+  });
+  assert.equal(brewRes.intent, 'brew');
+  assert.equal(brewRes.visualCard.type, 'brew');
+  assert.equal(brewRes.visualCard.estate, 'Makaibari');
+  assert.deepEqual(brewRes.highlights, ['Check pack label', 'Light gentle cup']);
+
+  // Off-topic DEMO question returns clean reply with null visualCard
+  const offTopic = await chatAboutTea({
+    tea: makaibari,
+    question: 'What is the weather in Delhi?',
+    demoMode: true,
+    log: () => {},
+  });
+  assert.equal(offTopic.intent, 'general');
+  assert.equal(offTopic.visualCard, null);
 });
 
 test('Express default export in server/index.js handles /api/health and /api/teas for Vercel', async () => {

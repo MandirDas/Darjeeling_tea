@@ -1,9 +1,12 @@
 import { useMemo, useState } from 'react';
+import himalayaPeaksImg from '../assets/share/himalaya-peaks.png';
+import teaSprigImg from '../assets/share/tea-sprig.png';
 import { buildEstateGroups } from '../utils/discover.js';
 import {
   formatFlush,
   formatList,
   formatValue,
+  getLiquorSwatchColor,
   getTeaKey,
   isUnverified,
   toRating,
@@ -12,29 +15,29 @@ import SeasonBadge from './SeasonBadge.jsx';
 import TeaResultCard from './TeaResultCard.jsx';
 
 const FLUSH_FILTERS = [
-  { id: 'all', label: 'All Flushes' },
+  { id: 'all', label: 'All' },
   { id: 'first', label: 'First' },
   { id: 'second', label: 'Second' },
   { id: 'autumn', label: 'Autumn' },
 ];
 
 const STRENGTH_FILTERS = [
-  { id: 'all', label: 'All Strengths' },
+  { id: 'all', label: 'All' },
   { id: 'mild', label: 'Mild (1–2)' },
   { id: 'medium', label: 'Medium (3)' },
   { id: 'bold', label: 'Bold (4–5)' },
 ];
 
 function EstateThumb({ src, alt }) {
-  const [hidden, setHidden] = useState(false);
-  if (isUnverified(src) || hidden) return null;
+  const [fallback, setFallback] = useState(false);
+  const useFallback = isUnverified(src) || fallback;
   return (
     <img
-      src={src}
-      alt={alt}
-      className="discover-thumb"
+      src={useFallback ? teaSprigImg : src}
+      alt={useFallback ? `${alt} illustration` : alt}
+      className={`discover-thumb ${useFallback ? 'is-botanical' : ''}`}
       loading="lazy"
-      onError={() => setHidden(true)}
+      onError={() => setFallback(true)}
     />
   );
 }
@@ -67,12 +70,12 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
           className="btn btn-secondary back-btn"
           onClick={() => setSelectedTea(null)}
         >
-          &larr; Back to {selectedEstateName || 'Estates'}
+          &larr; Back to {selectedEstateName || 'Gardens'}
         </button>
 
         <TeaResultCard
           tea={selectedTea}
-          sourceLabel="Estate Guide"
+          sourceLabel="Garden Atlas"
           isSaved={savedSet.has(getTeaKey(selectedTea))}
           onToggleBookmark={onToggleBookmark}
           onSelectTea={(nextTea) => {
@@ -92,17 +95,20 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
           className="btn btn-secondary back-btn"
           onClick={() => setSelectedEstateName('')}
         >
-          &larr; All Tea Estates
+          &larr; All Tea Gardens
         </button>
 
-        <section className="card">
+        <section className="card discover-detail-card">
+          <div className="atlas-detail-horizon" aria-hidden="true">
+            <img src={himalayaPeaksImg} alt="" className="atlas-peaks-img" />
+          </div>
+
           <div className="discover-head">
             <EstateThumb src={activeEstateGroup.imageUrl} alt={`${activeEstateGroup.estate} packet`} />
             <div className="discover-head-info">
               <h2 className="estate-title">{activeEstateGroup.estate}</h2>
-              <p className="elevation-tag">
-                Elevation:{' '}
-                {activeEstateGroup.elevation ? `${activeEstateGroup.elevation} m` : 'Not available'}
+              <p className="elevation-pill-badge inline-elev">
+                {activeEstateGroup.elevation ? `${activeEstateGroup.elevation} m ASL` : 'Elevation unlisted'}
               </p>
               <div className="chip-row estate-flushes">
                 {activeEstateGroup.flushes.map((f) => (
@@ -115,10 +121,11 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
           </div>
 
           <div className="story-box estate-detail-story">
-            <h3 className="section-heading">Estate Story</h3>
-            <p className="story-text">
-              {activeEstateGroup.story || 'Verified estate history not available yet.'}
-            </p>
+            <blockquote className="estate-story-quote">
+              <p className="story-text">
+                {activeEstateGroup.story || 'Verified estate history not available yet.'}
+              </p>
+            </blockquote>
             {activeEstateGroup.mapUrl && (
               <div className="map-link-row">
                 <a
@@ -134,12 +141,13 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
           </div>
 
           <div className="discover-variants">
-            <h3 className="section-heading">Available Harvests ({activeEstateGroup.rows.length})</h3>
+            <h3 className="section-heading">Harvest Lots ({activeEstateGroup.rows.length})</h3>
             {activeEstateGroup.rows.map((row, idx) => {
               const rowKey = getTeaKey(row);
               const isSaved = savedSet.has(rowKey);
               const flavors = formatList(row.flavor_notes);
               const strength = toRating(row.strength_1to5);
+              const swatch = getLiquorSwatchColor(row.liquor_color);
               return (
                 <div key={`${rowKey}-${idx}`} className="variant-row">
                   <button
@@ -147,13 +155,39 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
                     className="variant-open-btn"
                     onClick={() => setSelectedTea(row)}
                   >
-                    <span className="variant-title">
-                      {formatFlush(row.flush)} · {formatValue(row.tea_type)}
-                      {strength ? ` · Strength ${strength}/5` : ''}
+                    <span className="variant-title-line">
+                      {swatch && (
+                        <span
+                          className="liquor-swatch"
+                          style={{ backgroundColor: swatch }}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="variant-title">
+                        {formatFlush(row.flush)} · {formatValue(row.tea_type)}
+                      </span>
                     </span>
-                    <span className="variant-meta">
-                      {flavors.length > 0 ? flavors.slice(0, 4).join(', ') : 'View tasting & brew details'}
-                    </span>
+                    <div className="variant-visual-stats">
+                      {strength && (
+                        <span className="mini-stat-chip">
+                          <span className="mini-stat-dots" aria-hidden="true">
+                            {[1, 2, 3, 4, 5].map((n) => (
+                              <span key={n} className={`c-pip ${n <= strength ? 'on' : ''}`} />
+                            ))}
+                          </span>
+                          {strength}/5
+                        </span>
+                      )}
+                      {!isUnverified(row.brew_temp_c) && (
+                        <span className="mini-stat-chip">{row.brew_temp_c}°C</span>
+                      )}
+                      {!isUnverified(row.brew_time_min) && (
+                        <span className="mini-stat-chip">{row.brew_time_min}m</span>
+                      )}
+                    </div>
+                    {flavors.length > 0 && (
+                      <span className="variant-meta">{flavors.slice(0, 3).join(', ')}</span>
+                    )}
                     <SeasonBadge flush={row.flush} compact />
                   </button>
                   <button
@@ -194,22 +228,28 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
 
   return (
     <div className="tab-stack">
-      <section className="card">
-        <h2 className="card-title">Discover Tea Estates</h2>
-        <p className="card-subtitle">
-          Explore Darjeeling gardens, elevations, and stories. Tap any estate to view its flushes and map.
-        </p>
+      <section className="card atlas-header-card">
+        <div className="atlas-header-peaks" aria-hidden="true">
+          <img src={himalayaPeaksImg} alt="" className="atlas-peaks-bg" />
+        </div>
+        <div className="atlas-head-row">
+          <div>
+            <h2 className="card-title">Garden Atlas</h2>
+            <p className="card-subtitle compact-sub">Filter Darjeeling estates by harvest or body</p>
+          </div>
+          <span className="atlas-count-pill">{estateGroups.length} estates</span>
+        </div>
 
         <input
           type="search"
           className="discover-search"
-          placeholder="Search estate, flavor (e.g. muscatel), or story..."
+          placeholder="Search estate, muscatel, peach..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
 
         <div className="filter-group">
-          <span className="field-label">Flush</span>
+          <span className="field-label">Harvest Flush</span>
           <div className="chip-row discover-filters" role="group" aria-label="Filter by flush">
             {FLUSH_FILTERS.map((f) => (
               <button
@@ -225,7 +265,7 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
         </div>
 
         <div className="filter-group">
-          <span className="field-label">Strength</span>
+          <span className="field-label">Body &amp; Strength</span>
           <div className="chip-row discover-filters" role="group" aria-label="Filter by strength">
             {STRENGTH_FILTERS.map((s) => (
               <button
@@ -258,8 +298,8 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
               <div className="discover-head-info">
                 <div className="story-header">
                   <h3 className="estate-title">{group.estate}</h3>
-                  <span className="elevation-tag">
-                    {group.elevation ? `${group.elevation} m` : 'Elevation N/A'}
+                  <span className="elevation-pill-badge">
+                    {group.elevation ? `${group.elevation} m` : 'Elev. N/A'}
                   </span>
                 </div>
                 <div className="chip-row estate-flushes">

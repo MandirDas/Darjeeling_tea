@@ -596,14 +596,155 @@ export async function translateTeaFields({
 }
 
 const CHAT_SYSTEM_PROMPT = [
-  'You are a concise, grounded Darjeeling tea guide helping a tourist.',
+  'You are Chiya Guide, a concise, grounded Darjeeling tea expert helping a visitor.',
   'Follow these rules strictly:',
   '1. For facts about this tea or alternative recommendations, use ONLY the provided matched tea JSON row, the provided verified catalog summary, and the user memory (quiz taste preferences & saved teas). Never invent facts or unlisted teas.',
   '2. If a requested attribute in the tea JSON row is "UNVERIFIED" or empty, honestly say it is not verified in the catalog for this tea.',
   '3. For general questions (such as food pairings, serving ideas, or general tea tips), answer briefly and start your reply with the exact prefix "General suggestion:".',
   '4. If the question is unrelated to tea, politely decline in one short sentence.',
-  '5. Maximum 3 sentences total.',
+  '5. Maximum 2–3 concise sentences total—never write walls of text.',
+  '6. Reply ONLY as a compact JSON object (no markdown fences) with shape:',
+  '   {"intent":"brew"|"pairing"|"taste"|"origin"|"recommend"|"general","reply":"<text>","highlights":["<2-4 short 2-5 word visual chip tags grounded in the data or general tip>"]}',
+  '   Choose intent="brew" for brewing/temp/steep/milk prep, "pairing" for food/serving, "taste" for flavor/aroma/strength/caffeine, "origin" for estate/altitude/harvest/season, "recommend" for alternatives/fit, and "general" for anything else or declines (use highlights=[] when declining).',
 ].join('\n');
+
+function detectChatIntent(question, suggestedTeas = []) {
+  const q = String(question || '').toLowerCase();
+  if (/\b(weather|code|python|crypto|politics|cricket|movie|math|sports|stock)\b/i.test(q)) {
+    return 'general';
+  }
+  if (
+    suggestedTeas.length > 0 ||
+    /\b(recommend|suggest|alternative|stronger|bolder|milder|lighter|other|instead|fit|match|quiz)\b/i.test(q)
+  ) {
+    return 'recommend';
+  }
+  if (/\b(brew|steep|temp|temperature|water|time|grams|boil|make|prepare|kettle|infuse|cup|milk)\b/i.test(q)) {
+    return 'brew';
+  }
+  if (/\b(pair|pairing|pairings|food|eat|snack|biscuit|dessert|serve|serving|cold|iced|sweet|cake|scone)\b/i.test(q)) {
+    return 'pairing';
+  }
+  if (/\b(flavor|flavour|taste|aroma|strength|astringency|liquor|colour|color|caffeine|notes)\b/i.test(q)) {
+    return 'taste';
+  }
+  if (/\b(origin|estate|elevation|altitude|story|history|flush|harvest|season|where|ghum|kurseong)\b/i.test(q)) {
+    return 'origin';
+  }
+  return 'general';
+}
+
+function parseStructuredChatReply(rawText, fallbackIntent) {
+  const clean = String(rawText || '').trim();
+  const unfenced = clean
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  if (unfenced.startsWith('{') && unfenced.endsWith('}')) {
+    try {
+      const parsed = JSON.parse(unfenced);
+      if (parsed && typeof parsed.reply === 'string' && parsed.reply.trim()) {
+        const validIntents = new Set(['brew', 'pairing', 'taste', 'origin', 'recommend', 'general']);
+        const intent = validIntents.has(parsed.intent) ? parsed.intent : fallbackIntent;
+        const highlights = Array.isArray(parsed.highlights)
+          ? parsed.highlights
+              .map((h) => String(h || '').trim())
+              .filter(Boolean)
+              .slice(0, 4)
+          : [];
+        return {
+          intent,
+          reply: parsed.reply.trim(),
+          highlights,
+        };
+      }
+    } catch {
+      // Fall back safely to plain-text parsing
+    }
+  }
+
+  return {
+    intent: fallbackIntent,
+    reply: clean,
+    highlights: [],
+  };
+}
+
+function buildChatVisualCard({ intent, tea, suggestedTeas = [], highlights = [] }) {
+  if (!tea || typeof tea !== 'object') return null;
+
+  const isMissing = (v) =>
+    v === null ||
+    v === undefined ||
+    String(v).trim() === '' ||
+    String(v).trim().toUpperCase() === 'UNVERIFIED';
+
+  const cleanList = (arr) =>
+    Array.isArray(arr) ? arr.filter((x) => !isMissing(x)) : [];
+
+  if (intent === 'brew') {
+    return {
+      type: 'brew',
+      estate: tea.estate,
+      flush: tea.flush,
+      brew_temp_c: tea.brew_temp_c,
+      brew_time_min: tea.brew_time_min,
+      grams_per_cup: tea.grams_per_cup,
+      milk_recommended: tea.milk_recommended,
+      highlights,
+    };
+  }
+
+  if (intent === 'pairing') {
+    return {
+      type: 'pairing',
+      estate: tea.estate,
+      flush: tea.flush,
+      tea_type: tea.tea_type,
+      milk_recommended: tea.milk_recommended,
+      best_time_of_day: tea.best_time_of_day,
+      best_for: cleanList(tea.best_for),
+      highlights,
+    };
+  }
+
+  if (intent === 'taste') {
+    return {
+      type: 'taste',
+      estate: tea.estate,
+      flush: tea.flush,
+      liquor_color: tea.liquor_color,
+      aroma: tea.aroma,
+      strength_1to5: tea.strength_1to5,
+      astringency_1to5: tea.astringency_1to5,
+      caffeine_level: tea.caffeine_level,
+      flavor_notes: cleanList(tea.flavor_notes),
+      highlights,
+    };
+  }
+
+  if (intent === 'origin') {
+    return {
+      type: 'origin',
+      estate: tea.estate,
+      flush: tea.flush,
+      elevation_m: tea.elevation_m,
+      best_for: cleanList(tea.best_for),
+      highlights,
+    };
+  }
+
+  if (intent === 'recommend' && suggestedTeas.length > 0) {
+    return {
+      type: 'recommend',
+      estate: tea.estate,
+      highlights,
+    };
+  }
+
+  return null;
+}
 
 function compactCatalogEntry(t) {
   return {
@@ -653,20 +794,32 @@ function pickSuggestedTeas(tea, question, catalog, memory) {
     .map((r) => r.tea);
 }
 
-function buildDemoChatReply(tea, question, suggestedTeas, memory) {
+function buildDemoChatReply(tea, question, suggestedTeas, memory, intent) {
   const q = String(question || '').toLowerCase();
-  if (/(pair|food|eat|snack|biscuit|dessert|serve|cold|iced)/i.test(q)) {
-    return `General suggestion: Pair ${tea.estate} (${tea.flush} flush) with light shortbread, scones, or plain pastries so its aroma stands out.`;
+  if (/\b(weather|code|python|crypto|politics|cricket|movie|math|sports|stock)\b/i.test(q)) {
+    return {
+      intent: 'general',
+      reply: 'I can only answer questions about this Darjeeling tea and general tea serving tips.',
+      highlights: [],
+    };
   }
-  if (/(weather|code|python|crypto|politics|cricket|movie|math)/i.test(q)) {
-    return 'I can only answer questions about this Darjeeling tea and general tea serving tips.';
+  if (intent === 'pairing' || /\b(pair|pairing|pairings|food|eat|snack|biscuit|dessert|serve|serving|cold|iced)\b/i.test(q)) {
+    return {
+      intent: 'pairing',
+      reply: `General suggestion: Pair ${tea.estate} (${tea.flush} flush) with light shortbread, scones, or plain pastries so its aroma shines.`,
+      highlights: ['Light shortbread', 'Almond biscotti', 'Serve warm plain'],
+    };
   }
   if (suggestedTeas.length > 0) {
     const names = suggestedTeas.map((s) => `${s.estate} (${s.flush} flush)`).join(' or ');
     const prefHint = memory?.tasteProfile?.strength
       ? ` Based on your ${memory.tasteProfile.strength} quiz preference,`
       : '';
-    return `${prefHint ? prefHint.trim() : 'From our verified catalog,'} try ${names} for a great comparison with ${tea.estate}.`;
+    return {
+      intent: 'recommend',
+      reply: `${prefHint ? prefHint.trim() : 'From our verified catalog,'} try ${names} to compare with ${tea.estate}.`,
+      highlights: suggestedTeas.map((s) => `${s.estate} · ${s.flush}`),
+    };
   }
   const flavors = Array.isArray(tea.flavor_notes)
     ? tea.flavor_notes.filter((f) => String(f).toUpperCase() !== 'UNVERIFIED')
@@ -677,7 +830,21 @@ function buildDemoChatReply(tea, question, suggestedTeas, memory) {
     tea.brew_temp_c !== 'UNVERIFIED' || tea.brew_time_min !== 'UNVERIFIED'
       ? `Brew guide: ${tea.brew_temp_c}°C for ${tea.brew_time_min} min.`
       : 'Specific brew time/temperature is not verified in the catalog.';
-  return `${tea.estate} (${tea.flush} flush, ${tea.tea_type}): ${flavorLine} ${brewLine}`;
+  if (intent === 'brew') {
+    return {
+      intent: 'brew',
+      reply: `${tea.estate} (${tea.flush} flush): ${brewLine}`,
+      highlights:
+        tea.brew_temp_c !== 'UNVERIFIED'
+          ? [`${tea.brew_temp_c}°C water`, `${tea.brew_time_min} min steep`]
+          : ['Check packet label'],
+    };
+  }
+  return {
+    intent: intent || 'taste',
+    reply: `${tea.estate} (${tea.flush} flush, ${tea.tea_type}): ${flavorLine} ${brewLine}`,
+    highlights: flavors.slice(0, 3),
+  };
 }
 
 /**
@@ -719,11 +886,22 @@ export async function chatAboutTea({
     savedTeas: Array.isArray(memory?.savedTeas) ? memory.savedTeas.slice(0, 10) : [],
   };
   const usedMemory = Boolean(safeMemory.tasteProfile || safeMemory.savedTeas.length > 0);
+  const fallbackIntent = detectChatIntent(cleanQuestion, suggestedTeas);
 
   if (demoMode) {
+    const demoStructured = buildDemoChatReply(tea, cleanQuestion, suggestedTeas, safeMemory, fallbackIntent);
+    const visualCard = buildChatVisualCard({
+      intent: demoStructured.intent,
+      tea,
+      suggestedTeas,
+      highlights: demoStructured.highlights,
+    });
     log(`[chat] DEMO_MODE=true estate=${JSON.stringify(tea.estate)} suggestions=${suggestedTeas.length}`);
     return {
-      reply: buildDemoChatReply(tea, cleanQuestion, suggestedTeas, safeMemory),
+      reply: demoStructured.reply,
+      intent: demoStructured.intent,
+      highlights: demoStructured.highlights,
+      visualCard,
       suggestedTeas,
       usedMemory,
       demo: true,
@@ -778,12 +956,29 @@ export async function chatAboutTea({
       contents,
       generationConfig: {
         temperature: 0.2,
-        maxOutputTokens: 250,
+        maxOutputTokens: 320,
         ...(supportsThinkingLevel(currentModel) ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
       },
     }),
   });
 
+  const structured = parseStructuredChatReply(text, fallbackIntent);
+  const visualCard = buildChatVisualCard({
+    intent: structured.intent,
+    tea,
+    suggestedTeas,
+    highlights: structured.highlights,
+  });
+
   log(`[chat] success model=${modelUsed} elapsed=${elapsedMs}ms estate=${JSON.stringify(tea.estate)}`);
-  return { reply: text, suggestedTeas, usedMemory, demo: false, modelUsed };
+  return {
+    reply: structured.reply,
+    intent: structured.intent,
+    highlights: structured.highlights,
+    visualCard,
+    suggestedTeas,
+    usedMemory,
+    demo: false,
+    modelUsed,
+  };
 }

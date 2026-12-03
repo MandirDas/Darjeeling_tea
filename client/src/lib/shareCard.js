@@ -1,7 +1,8 @@
 import { formatFlush, formatList, formatValue, isUnverified, toRating } from '../utils/format.js';
 import { getSeasonStatus, resolveSeasonDate } from './season.js';
 
-export const APP_NAME = 'Darjeeling Tea AI';
+export const APP_NAME = 'Chiya';
+export const APP_SUBTITLE = 'Darjeeling Tea Atlas · Ghum Festival 2026';
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;
 
@@ -482,6 +483,8 @@ export async function renderTeaCardPng(
     ctx.shadowColor = 'rgba(0, 0, 0, 0.25)';
     ctx.shadowBlur = 14;
     ctx.shadowOffsetY = 4;
+    drawRoundedRect(ctx, 68, 48, 84, 84, 22);
+    ctx.clip();
     ctx.drawImage(logoImg, 68, 48, 84, 84);
     ctx.restore();
   } else {
@@ -491,11 +494,11 @@ export async function renderTeaCardPng(
   }
 
   ctx.fillStyle = '#FAF5E9';
-  ctx.font = `700 44px ${serifFont}`;
+  ctx.font = `700 48px ${serifFont}`;
   ctx.fillText(APP_NAME, 174, 91);
   ctx.fillStyle = '#C9DACE';
-  ctx.font = `500 23px ${sansFont}`;
-  ctx.fillText('Ghum Festival · Grounded Tasting Card', 174, 127);
+  ctx.font = `500 22px ${sansFont}`;
+  ctx.fillText('Darjeeling Tea Atlas · Ghum Festival 2026', 174, 127);
 
   // 2. Elevated Cream Heritage Card (Sculpted Shoulder)
   const cardX = 52;
@@ -838,7 +841,7 @@ export async function renderTeaCardPng(
   ctx.stroke();
 
   // Middle festival text strictly bounded between div1X and qrZoneDivX
-  const festText = 'Darjeeling Tea AI · Ghum Festival 2026';
+  const festText = `${APP_NAME} · Darjeeling Tea Atlas`;
   const festStartX = div1X + 16;
   const maxFestW = Math.max(120, qrZoneDivX - 16 - festStartX);
   let festFontSize = 19;

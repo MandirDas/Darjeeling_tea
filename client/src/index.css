@@ -57,20 +57,34 @@ h3,
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  padding-bottom: 84px;
+  padding-bottom: 88px;
+  background-color: var(--bg-cream);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='220' viewBox='0 0 320 220'%3E%3Cpath d='M-20 42 Q60 12 150 48 T340 34' fill='none' stroke='%231f4d3a' stroke-opacity='0.045' stroke-width='1.1'/%3E%3Cpath d='M-20 96 Q85 62 180 102 T340 84' fill='none' stroke='%231f4d3a' stroke-opacity='0.038' stroke-width='1.1'/%3E%3Cpath d='M-20 156 Q95 124 205 162 T340 144' fill='none' stroke='%23d98e04' stroke-opacity='0.055' stroke-width='1'/%3E%3Cpath d='M-20 202 Q70 176 165 206 T340 192' fill='none' stroke='%231f4d3a' stroke-opacity='0.035' stroke-width='1.1'/%3E%3C/svg%3E");
+  background-size: 320px 220px;
 }
 
 .app-header {
-  background: var(--tea-green);
-  color: #faf5e9;
-  padding: 0.9rem 1rem;
   position: sticky;
   top: 0;
   z-index: 20;
-  box-shadow: 0 3px 12px rgba(18, 42, 31, 0.16);
+  overflow: hidden;
+  background: linear-gradient(180deg, #183e2f 0%, #1f4d3a 100%);
+  color: #faf5e9;
+  padding: 0.78rem 1rem;
+  box-shadow: 0 4px 16px rgba(18, 42, 31, 0.18);
+}
+
+.header-topo-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 .header-inner {
+  position: relative;
+  z-index: 1;
   max-width: 560px;
   margin: 0 auto;
   display: flex;
@@ -82,30 +96,31 @@ h3,
 .brand-lockup {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.7rem;
 }
 
-.brand-leaf {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+.brand-logo-img {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  object-fit: cover;
+  border: 1.5px solid rgba(217, 142, 4, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
   flex-shrink: 0;
 }
 
 .app-title {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.38rem;
   font-weight: 700;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
 .app-tagline {
-  margin: 0;
-  font-size: 0.78rem;
+  margin: 0.08rem 0 0;
+  font-size: 0.76rem;
+  letter-spacing: 0.015em;
   color: #cfe0d3;
 }
 
@@ -3170,4 +3185,578 @@ h3,
 
 .rec-view-btn {
   flex: 1;
+}
+
+/* ================================
+   Chiya Aesthetic Typography, Illustrations & Infographics
+   ================================ */
+
+h1,
+h2,
+h3,
+.estate-title,
+.rec-estate,
+.card-title {
+  letter-spacing: -0.02em;
+  font-feature-settings: 'kern' 1, 'liga' 1;
+}
+
+.elevation-pill-badge,
+.catalog-pill,
+.atlas-count-pill,
+.compare-score-num,
+.mini-stat-chip {
+  font-variant-numeric: tabular-nums;
+}
+
+.compact-sub {
+  margin-bottom: 0;
+}
+
+.atlas-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+  margin-bottom: 0.7rem;
+}
+
+.atlas-head-row .card-title {
+  margin-bottom: 0.15rem;
+}
+
+.atlas-count-pill {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: var(--surface-sage);
+  border: 1px solid var(--sage-border);
+  color: var(--tea-green);
+  white-space: nowrap;
+}
+
+/* Scan Viewfinder Watercolor Hero */
+.viewfinder-frame {
+  padding: 1.25rem 1rem;
+  gap: 0.4rem;
+  background: radial-gradient(circle at 50% 42%, #faf7ef 0%, #eef4ee 100%);
+}
+
+.vf-hero-art {
+  width: 100%;
+  max-width: 215px;
+  height: auto;
+  max-height: 155px;
+  object-fit: contain;
+  margin-bottom: 0.15rem;
+}
+
+.vf-title {
+  margin: 0;
+  font-size: 1.28rem;
+}
+
+.vf-verified-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--sage-border);
+  color: var(--tea-green);
+}
+
+.vf-verified-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #1f7a4c;
+}
+
+/* Discover Atlas Horizon & Fallback Thumbnails */
+.atlas-header-card,
+.discover-detail-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.atlas-header-peaks {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 68%;
+  max-height: 72px;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+.atlas-peaks-bg,
+.atlas-peaks-img {
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: cover;
+}
+
+.atlas-detail-horizon {
+  margin: -0.5rem -0.5rem 0.6rem;
+  max-height: 64px;
+  overflow: hidden;
+  opacity: 0.3;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 40%, rgba(0, 0, 0, 0) 100%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 40%, rgba(0, 0, 0, 0) 100%);
+}
+
+.discover-thumb.is-botanical {
+  padding: 0.35rem;
+  background: radial-gradient(circle at 50% 45%, #faf6eb 0%, #e7efe7 100%);
+}
+
+.inline-elev {
+  display: inline-block;
+  margin: 0.25rem 0 0;
+}
+
+.variant-title-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.variant-visual-stats,
+.pick-infographic-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.mini-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.16rem 0.52rem;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  color: var(--tea-green);
+}
+
+.mini-stat-dots,
+.chat-strength-pips {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+}
+
+.c-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #dfd8c7;
+}
+
+.c-pip.on {
+  background: var(--tea-amber);
+}
+
+/* Visual Quiz Option Cards & Pick Meta */
+.quiz-option-btn {
+  min-height: 68px;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.78rem 0.9rem;
+}
+
+.quiz-opt-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--surface-sage);
+  border: 1px solid var(--sage-border);
+  color: var(--tea-green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quiz-option-btn.selected .quiz-opt-icon,
+.quiz-option-btn:hover .quiz-opt-icon {
+  background: var(--tea-green);
+  color: #faf5e9;
+  border-color: var(--tea-green);
+}
+
+.quiz-opt-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.rec-visual-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.42rem;
+}
+
+/* Compare Tab Visual Bars & Brew Pills */
+.compare-score-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.compare-bar-track {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+}
+
+.compare-bar-seg {
+  height: 8px;
+  border-radius: 3px;
+  background: #e1dacb;
+}
+
+.compare-bar-seg.on {
+  background: var(--tea-amber);
+}
+
+.compare-score-num {
+  font-size: 0.8rem;
+  color: var(--tea-green);
+}
+
+.compare-brew-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.compare-brew-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid var(--sage-border);
+  color: var(--tea-green);
+}
+
+.compare-mini-icon {
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
+}
+
+/* Saved Empty State Illustration */
+.empty-state-box {
+  background: radial-gradient(circle at 50% 30%, #fbf7ec 0%, var(--surface-sage) 100%);
+  padding: 1.35rem 1rem;
+}
+
+.empty-state-art {
+  width: 100%;
+  max-width: 158px;
+  height: auto;
+  margin: 0 auto 0.55rem;
+  display: block;
+}
+
+.empty-state-box .btn {
+  margin-top: 0.85rem;
+}
+
+/* Chiya Concierge Chat Infographic Cards */
+.chat-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.chat-head-thumb {
+  width: 42px;
+  height: 46px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border);
+  padding: 0.2rem;
+  flex-shrink: 0;
+}
+
+.chat-head .section-heading {
+  margin-bottom: 0.1rem;
+}
+
+.memory-pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+  margin-bottom: 0.65rem;
+}
+
+.memory-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--tea-amber);
+}
+
+.memory-label {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.memory-chip {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.12rem 0.48rem;
+  border-radius: 999px;
+  background: var(--surface-sage);
+  border: 1px solid var(--sage-border);
+  color: var(--tea-green);
+}
+
+.chat-q-chip {
+  min-height: 36px;
+  padding: 0.28rem 0.72rem;
+  font-size: 0.8rem;
+}
+
+.chat-visual-card {
+  margin: 0.35rem 0 0.55rem;
+  padding: 0.65rem;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid var(--sage-border);
+}
+
+.chat-vc-head {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  margin-bottom: 0.5rem;
+}
+
+.chat-vc-head-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.chat-vc-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--tea-green);
+}
+
+.chat-vc-sub {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.chat-brew-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+}
+
+.chat-brew-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.12rem;
+  padding: 0.42rem 0.25rem;
+  border-radius: 10px;
+  background: var(--surface-sage);
+  text-align: center;
+}
+
+.chat-brew-cell.is-na {
+  background: var(--bg-cream);
+  opacity: 0.78;
+}
+
+.chat-brew-icon {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.chat-brew-cell strong {
+  font-size: 0.84rem;
+  color: var(--text-main);
+}
+
+.chat-brew-cell span {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.chat-ritual-flow {
+  margin-top: 0.45rem;
+  padding-top: 0.42rem;
+  border-top: 1px dashed var(--sage-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.2rem;
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--tea-green);
+}
+
+.ritual-arrow {
+  color: var(--tea-amber);
+}
+
+.chat-visual-pairing {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.chat-pairing-art {
+  width: 58px;
+  height: 66px;
+  object-fit: contain;
+  flex-shrink: 0;
+  background: var(--bg-cream);
+  border-radius: 10px;
+  padding: 0.2rem;
+}
+
+.chat-pairing-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  min-width: 0;
+}
+
+.chat-vc-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.chat-vc-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: var(--surface-sage);
+  border: 1px solid var(--sage-border);
+  color: var(--tea-green);
+}
+
+.chat-vc-pill.is-highlight {
+  background: #ffffff;
+  border-color: var(--border);
+  color: var(--text-main);
+}
+
+.chat-highlights {
+  margin-top: 0.45rem;
+}
+
+.chat-taste-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.chat-taste-liquor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.chat-visual-origin {
+  position: relative;
+  overflow: hidden;
+  padding-top: 0.8rem;
+}
+
+.chat-origin-peaks {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 58%;
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+.chat-origin-info {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.chat-rec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+
+.chat-rec-mini-card {
+  text-align: left;
+  padding: 0.52rem 0.6rem;
+  border-radius: 10px;
+  border: 1px solid var(--sage-border);
+  background: #ffffff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.chat-rec-mini-card:hover {
+  border-color: var(--tea-green);
+  background: var(--surface-sage);
+}
+
+.chat-rec-mini-top {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  color: var(--tea-green);
+}
+
+.chat-rec-mini-meta {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.chat-rec-mini-cta {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--tea-green);
+  margin-top: 0.15rem;
 }

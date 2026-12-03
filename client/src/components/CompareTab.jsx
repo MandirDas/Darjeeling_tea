@@ -1,5 +1,62 @@
 import { useEffect, useMemo, useState } from 'react';
-import { formatList, formatValue, isUnverified, toRating } from '../utils/format.js';
+import iconLeafImg from '../assets/share/icon-leaf.png';
+import iconTempImg from '../assets/share/icon-temp.png';
+import iconTimeImg from '../assets/share/icon-time.png';
+import {
+  formatList,
+  formatValue,
+  getLiquorSwatchColor,
+  isUnverified,
+  toRating,
+} from '../utils/format.js';
+import SeasonBadge from './SeasonBadge.jsx';
+
+function MiniScoreBar({ value }) {
+  const score = toRating(value);
+  if (!score) return <span className="muted-inline">Not available</span>;
+  return (
+    <div className="compare-score-wrap" aria-label={`${score} out of 5`}>
+      <div className="compare-bar-track" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map((n) => (
+          <span key={n} className={`compare-bar-seg ${n <= score ? 'on' : ''}`} />
+        ))}
+      </div>
+      <strong className="compare-score-num">{score}/5</strong>
+    </div>
+  );
+}
+
+function CompareBrewCell({ tea }) {
+  const hasTemp = !isUnverified(tea.brew_temp_c);
+  const hasTime = !isUnverified(tea.brew_time_min);
+  const hasGrams = !isUnverified(tea.grams_per_cup);
+
+  if (!hasTemp && !hasTime && !hasGrams) {
+    return <span className="muted-inline">Not available</span>;
+  }
+  return (
+    <div className="compare-brew-pills">
+      {hasTemp && (
+        <span className="compare-brew-pill">
+          <img src={iconTempImg} alt="" className="compare-mini-icon" aria-hidden="true" />
+          {tea.brew_temp_c}°C
+        </span>
+      )}
+      {hasTime && (
+        <span className="compare-brew-pill">
+          <img src={iconTimeImg} alt="" className="compare-mini-icon" aria-hidden="true" />
+          {tea.brew_time_min}m
+        </span>
+      )}
+      {hasGrams && (
+        <span className="compare-brew-pill">
+          <img src={iconLeafImg} alt="" className="compare-mini-icon" aria-hidden="true" />
+          {tea.grams_per_cup}g
+        </span>
+      )}
+    </div>
+  );
+}
 
 function CompareRow({ label, leftVal, rightVal }) {
   return (
@@ -45,11 +102,8 @@ export default function CompareTab({ teas }) {
   if (comparableEstates.length === 0) {
     return (
       <section className="card">
-        <h2 className="card-title">First vs Second Flush</h2>
-        <p className="card-subtitle">
-          Add both a First Flush and Second Flush row for an estate in <code>data/teas.json</code> to
-          compare them side by side.
-        </p>
+        <h2 className="card-title">Flush Comparison</h2>
+        <p className="card-subtitle">No estate pairs with both First &amp; Second Flush yet.</p>
       </section>
     );
   }
@@ -59,33 +113,34 @@ export default function CompareTab({ teas }) {
 
   const formatMilk = (val) => {
     if (isUnverified(val)) return 'Not available';
-    return String(val).toLowerCase() === 'yes' ? 'With milk' : 'No milk';
+    return String(val).toLowerCase() === 'yes' ? 'With milk' : 'Plain (no milk)';
   };
 
-  const formatScore = (val) => {
-    const r = toRating(val);
-    return r ? `${r}/5` : 'Not available';
-  };
-
-  const formatBrewGuide = (tea) => {
-    const parts = [
-      !isUnverified(tea.brew_temp_c) ? `${tea.brew_temp_c}°C` : null,
-      !isUnverified(tea.brew_time_min) ? `${tea.brew_time_min} min` : null,
-      !isUnverified(tea.grams_per_cup) ? `${tea.grams_per_cup} g` : null,
-    ].filter(Boolean);
-    return parts.length > 0 ? parts.join(' · ') : 'Not available';
+  const renderLiquor = (tea) => {
+    const swatch = getLiquorSwatchColor(tea.liquor_color);
+    return (
+      <span className="swatch-line">
+        {swatch && (
+          <span className="liquor-swatch" style={{ backgroundColor: swatch }} aria-hidden="true" />
+        )}
+        <span>{formatValue(tea.liquor_color)}</span>
+      </span>
+    );
   };
 
   return (
     <section className="card">
-      <h2 className="card-title">First vs Second Flush</h2>
-      <p className="card-subtitle">
-        Compare harvest character side-by-side for one estate.
-      </p>
+      <div className="atlas-head-row">
+        <div>
+          <h2 className="card-title">First vs Second Flush</h2>
+          <p className="card-subtitle compact-sub">Spring delicacy vs summer muscatel</p>
+        </div>
+        <span className="atlas-count-pill">{comparableEstates.length} gardens</span>
+      </div>
 
       {comparableEstates.length > 1 && (
         <label className="picker-field compare-picker">
-          <span>Estate</span>
+          <span>Garden</span>
           <select
             value={selectedEstate}
             onChange={(e) => setSelectedEstate(e.target.value)}
@@ -105,37 +160,39 @@ export default function CompareTab({ teas }) {
             <div className="compare-col-title">
               <span className="flush-pill">First Flush</span>
               <strong>{first.estate}</strong>
+              <SeasonBadge flush={first.flush} compact />
             </div>
             <div className="compare-col-title">
               <span className="flush-pill">Second Flush</span>
               <strong>{second.estate}</strong>
+              <SeasonBadge flush={second.flush} compact />
             </div>
           </div>
 
           <CompareRow
             label="Flavor Notes"
-            leftVal={formatList(first.flavor_notes).join(', ') || 'Not available'}
-            rightVal={formatList(second.flavor_notes).join(', ') || 'Not available'}
+            leftVal={formatList(first.flavor_notes).slice(0, 3).join(', ') || 'Not available'}
+            rightVal={formatList(second.flavor_notes).slice(0, 3).join(', ') || 'Not available'}
+          />
+          <CompareRow
+            label="Liquor Colour"
+            leftVal={renderLiquor(first)}
+            rightVal={renderLiquor(second)}
+          />
+          <CompareRow
+            label="Strength"
+            leftVal={<MiniScoreBar value={first.strength_1to5} />}
+            rightVal={<MiniScoreBar value={second.strength_1to5} />}
+          />
+          <CompareRow
+            label="Astringency"
+            leftVal={<MiniScoreBar value={first.astringency_1to5} />}
+            rightVal={<MiniScoreBar value={second.astringency_1to5} />}
           />
           <CompareRow
             label="Aroma"
             leftVal={formatValue(first.aroma)}
             rightVal={formatValue(second.aroma)}
-          />
-          <CompareRow
-            label="Liquor Colour"
-            leftVal={formatValue(first.liquor_color)}
-            rightVal={formatValue(second.liquor_color)}
-          />
-          <CompareRow
-            label="Strength"
-            leftVal={formatScore(first.strength_1to5)}
-            rightVal={formatScore(second.strength_1to5)}
-          />
-          <CompareRow
-            label="Astringency"
-            leftVal={formatScore(first.astringency_1to5)}
-            rightVal={formatScore(second.astringency_1to5)}
           />
           <CompareRow
             label="Best Time"
@@ -149,8 +206,8 @@ export default function CompareTab({ teas }) {
           />
           <CompareRow
             label="Brew Guide"
-            leftVal={formatBrewGuide(first)}
-            rightVal={formatBrewGuide(second)}
+            leftVal={<CompareBrewCell tea={first} />}
+            rightVal={<CompareBrewCell tea={second} />}
           />
         </div>
       )}

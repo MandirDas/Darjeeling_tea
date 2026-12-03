@@ -85,7 +85,7 @@ export default function ShareCardModal({ tea, onClose }) {
       const outcome = await executeShareFlow({
         blob,
         fileName,
-        title: `${formatValue(tea.estate)} — Darjeeling Tea AI`,
+        title: `${formatValue(tea.estate)} — Chiya`,
         caption,
         downloadFn: triggerBrowserDownload,
       });
