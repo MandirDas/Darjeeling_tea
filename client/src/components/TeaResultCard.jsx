@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { loadBookmarks } from '../utils/bookmarks.js';
 import {
   formatFlush,
   formatList,
@@ -160,61 +161,88 @@ export default function TeaResultCard({
   isSaved = false,
   onToggleBookmark = null,
   showFeedback = false,
+  onSelectTea = null,
 }) {
+  const [overrideTea, setOverrideTea] = useState(null);
+  const activeTea = overrideTea || tea;
+
   const [language, setLanguage] = useState('English');
   const [translating, setTranslating] = useState(false);
+  const [revealWave, setRevealWave] = useState(false);
   const [translateError, setTranslateError] = useState('');
   const [translated, setTranslated] = useState(null);
   const [imgHidden, setImgHidden] = useState(false);
   const [darkCard, setDarkCard] = useState(false);
+  const [bookmarkTick, setBookmarkTick] = useState(0);
   const clientCacheRef = useRef(new Map());
+  const revealTimerRef = useRef(null);
 
-  const rowKey = useMemo(() => getTeaKey(tea), [tea]);
+  const propTeaKey = useMemo(() => getTeaKey(tea), [tea]);
+  const rowKey = useMemo(() => getTeaKey(activeTea), [activeTea]);
+
+  useEffect(() => {
+    setOverrideTea(null);
+  }, [propTeaKey]);
 
   const baseFields = useMemo(() => {
-    if (!tea) return null;
-    const flavors = formatList(tea.flavor_notes);
-    const bestFor = formatList(tea.best_for);
-    const milkGuidance = isUnverified(tea.milk_recommended)
+    if (!activeTea) return null;
+    const flavors = formatList(activeTea.flavor_notes);
+    const bestFor = formatList(activeTea.best_for);
+    const milkGuidance = isUnverified(activeTea.milk_recommended)
       ? 'Not available'
-      : String(tea.milk_recommended).toLowerCase() === 'yes'
+      : String(activeTea.milk_recommended).toLowerCase() === 'yes'
         ? 'With milk'
         : 'No milk (best plain)';
 
     return {
-      tea_type: formatValue(tea.tea_type),
-      flush_label: formatFlush(tea.flush),
+      tea_type: formatValue(activeTea.tea_type),
+      flush_label: formatFlush(activeTea.flush),
       flavor_notes: flavors.length > 0 ? flavors : ['Not available'],
       best_for: bestFor.length > 0 ? bestFor : ['Not available'],
-      caffeine_level: formatValue(tea.caffeine_level),
-      aroma: formatValue(tea.aroma),
-      liquor_color: formatValue(tea.liquor_color),
-      best_time_of_day: formatValue(tea.best_time_of_day),
+      caffeine_level: formatValue(activeTea.caffeine_level),
+      aroma: formatValue(activeTea.aroma),
+      liquor_color: formatValue(activeTea.liquor_color),
+      best_time_of_day: formatValue(activeTea.best_time_of_day),
       milk_guidance: milkGuidance,
-      estate_story: formatValue(tea.estate_story),
+      estate_story: formatValue(activeTea.estate_story),
       not_available_label: 'Not available',
     };
-  }, [tea]);
+  }, [activeTea]);
 
   useEffect(() => {
     setLanguage('English');
     setTranslated(null);
     setTranslateError('');
     setTranslating(false);
+    setRevealWave(false);
     setImgHidden(false);
+    return () => {
+      if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+    };
   }, [rowKey]);
+
+  function triggerRevealWave() {
+    if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+    setRevealWave(false);
+    requestAnimationFrame(() => {
+      setRevealWave(true);
+      revealTimerRef.current = setTimeout(() => setRevealWave(false), 1100);
+    });
+  }
 
   async function handleLanguageChange(nextLang) {
     setLanguage(nextLang);
     setTranslateError('');
     if (nextLang === 'English' || !baseFields) {
       setTranslated(null);
+      triggerRevealWave();
       return;
     }
 
     const cacheKey = `${rowKey}::${nextLang}`;
     if (clientCacheRef.current.has(cacheKey)) {
       setTranslated(clientCacheRef.current.get(cacheKey));
+      triggerRevealWave();
       return;
     }
 
@@ -231,6 +259,7 @@ export default function TeaResultCard({
       }
       clientCacheRef.current.set(cacheKey, data.translated);
       setTranslated(data.translated);
+      triggerRevealWave();
     } catch (err) {
       setTranslateError(err.message || 'Could not translate right now.');
       setLanguage('English');
@@ -240,20 +269,50 @@ export default function TeaResultCard({
     }
   }
 
-  if (!tea || !baseFields) return null;
+  if (!activeTea || !baseFields) return null;
 
   const activeFields = language !== 'English' && translated ? translated : baseFields;
   const naLabel = activeFields.not_available_label || 'Not available';
-  const grades = formatList(tea.grade_examples);
-  const sources = formatList(tea.source_urls);
-  const mapUrl = getEstateMapUrl(tea);
-  const hasPhoto = !isUnverified(tea.image_url) && !imgHidden;
-  const swatchColor = getLiquorSwatchColor(tea.liquor_color);
-  const confMeta = confidence !== null ? getConfidenceMeta(confidence) : null;
+  const grades = formatList(activeTea.grade_examples);
+  const sources = formatList(activeTea.source_urls);
+  const mapUrl = getEstateMapUrl(activeTea);
+  const hasPhoto = !isUnverified(activeTea.image_url) && !imgHidden;
+  const swatchColor = getLiquorSwatchColor(activeTea.liquor_color);
+  const confMeta = !overrideTea && confidence !== null ? getConfidenceMeta(confidence) : null;
+  const effectiveIsSaved = useMemo(
+    () => (overrideTea ? loadBookmarks().includes(rowKey) : isSaved),
+    [overrideTea, rowKey, isSaved, bookmarkTick]
+  );
+
+  function handleSelectSuggestedTea(nextTea) {
+    if (onSelectTea) {
+      onSelectTea(nextTea);
+    } else {
+      setOverrideTea(nextTea);
+    }
+  }
 
   return (
     <div className="result-wrapper">
-      <article className={`card result-card ${darkCard ? 'result-card-dark' : ''}`}>
+      {overrideTea && (
+        <button
+          type="button"
+          className="btn btn-secondary back-btn"
+          onClick={() => setOverrideTea(null)}
+        >
+          &larr; Back to {formatValue(tea.estate)}
+        </button>
+      )}
+      <article
+        className={`card result-card ${darkCard ? 'result-card-dark' : ''} ${
+          translating ? 'is-translating' : ''
+        } ${revealWave ? 'is-revealing' : ''}`}
+      >
+        {translating && (
+          <div className="magic-sweep-overlay" aria-hidden="true">
+            <div className="magic-sweep-beam" />
+          </div>
+        )}
         <div className="lang-bar" role="group" aria-label="Result card controls">
           <div className="lang-pills">
             {LANGUAGES.map((lang) => (
@@ -279,9 +338,9 @@ export default function TeaResultCard({
         </div>
 
         {translating && (
-          <p className="translate-status" role="status">
-            Translating to {language}...
-          </p>
+          <div className="translate-magic-pill" role="status">
+            <span aria-hidden="true">✨</span> Rewriting card in {language}...
+          </div>
         )}
         {translateError && (
           <p className="translate-error" role="alert">
@@ -289,25 +348,29 @@ export default function TeaResultCard({
           </p>
         )}
 
-        <div className="result-header">
+        <div className="result-header cascade-item" style={{ '--cascade-i': 0 }}>
           <div className="result-title-block">
             <span className="flush-pill">{activeFields.flush_label}</span>
-            <h2 className="estate-title">{formatValue(tea.estate)}</h2>
+            <h2 className="estate-title">{formatValue(activeTea.estate)}</h2>
             <p className="tea-subtitle">
               {activeFields.tea_type}
-              {!isUnverified(tea.elevation_m) ? ` · ${tea.elevation_m} m` : ''}
+              {!isUnverified(activeTea.elevation_m) ? ` · ${activeTea.elevation_m} m` : ''}
             </p>
           </div>
           <div className="badge-stack">
             {onToggleBookmark && (
               <button
                 type="button"
-                className={`bookmark-btn ${isSaved ? 'saved' : ''}`}
-                aria-pressed={isSaved}
-                aria-label={isSaved ? 'Remove bookmark' : 'Save tea bookmark'}
-                onClick={() => onToggleBookmark(tea)}
+                className={`bookmark-btn ${effectiveIsSaved ? 'saved' : ''}`}
+                aria-pressed={effectiveIsSaved}
+                aria-label={effectiveIsSaved ? 'Remove bookmark' : 'Save tea bookmark'}
+                onClick={() => {
+                  onToggleBookmark(activeTea);
+                  setBookmarkTick((t) => t + 1);
+                }}
               >
-                <span aria-hidden="true">{isSaved ? '♥' : '♡'}</span> {isSaved ? 'Saved' : 'Save'}
+                <span aria-hidden="true">{effectiveIsSaved ? '♥' : '♡'}</span>{' '}
+                {effectiveIsSaved ? 'Saved' : 'Save'}
               </button>
             )}
             {confMeta && (
@@ -315,16 +378,16 @@ export default function TeaResultCard({
                 <span aria-hidden="true">{confMeta.symbol}</span> {confMeta.label}
               </span>
             )}
-            {sourceLabel && <span className="confidence-badge">{sourceLabel}</span>}
-            {demo && <span className="demo-pill">Demo</span>}
+            {!overrideTea && sourceLabel && <span className="confidence-badge">{sourceLabel}</span>}
+            {!overrideTea && demo && <span className="demo-pill">Demo</span>}
           </div>
         </div>
 
         {hasPhoto && (
-          <div className="result-photo-wrap">
+          <div className="result-photo-wrap cascade-item" style={{ '--cascade-i': 1 }}>
             <img
-              src={tea.image_url}
-              alt={`${tea.estate} ${tea.flush} packet`}
+              src={activeTea.image_url}
+              alt={`${activeTea.estate} ${activeTea.flush} packet`}
               className="result-photo"
               loading="lazy"
               onError={() => setImgHidden(true)}
@@ -335,7 +398,7 @@ export default function TeaResultCard({
         {(grades.length > 0 ||
           activeFields.flavor_notes[0] !== naLabel ||
           (activeFields.best_for && activeFields.best_for[0] !== naLabel)) && (
-          <div className="result-chips-row">
+          <div className="result-chips-row cascade-item" style={{ '--cascade-i': 2 }}>
             {grades.map((g) => (
               <span key={`grade-${g}`} className="chip-badge chip-grade">
                 Grade: {g}
@@ -358,7 +421,7 @@ export default function TeaResultCard({
           </div>
         )}
 
-        <section className="tasting-grid">
+        <section className="tasting-grid cascade-item" style={{ '--cascade-i': 3 }}>
           <div className="info-box">
             <span className="field-label">Aroma</span>
             <p className="field-value">{activeFields.aroma}</p>
@@ -388,43 +451,43 @@ export default function TeaResultCard({
           </div>
         </section>
 
-        <section className="bars-section">
-          <RatingBar label="Strength" value={tea.strength_1to5} notAvailableLabel={naLabel} />
-          <RatingBar label="Astringency" value={tea.astringency_1to5} notAvailableLabel={naLabel} />
+        <section className="bars-section cascade-item" style={{ '--cascade-i': 4 }}>
+          <RatingBar label="Strength" value={activeTea.strength_1to5} notAvailableLabel={naLabel} />
+          <RatingBar label="Astringency" value={activeTea.astringency_1to5} notAvailableLabel={naLabel} />
         </section>
 
-        <section className="brew-box">
+        <section className="brew-box cascade-item" style={{ '--cascade-i': 5 }}>
           <h3 className="section-heading">Brewing Guide</h3>
           <div className="brew-grid">
             <div className="brew-tile">
               <span className="brew-icon" aria-hidden="true">🌡</span>
               <span className="field-label">Temperature</span>
-              <strong>{isUnverified(tea.brew_temp_c) ? naLabel : `${tea.brew_temp_c}°C`}</strong>
+              <strong>{isUnverified(activeTea.brew_temp_c) ? naLabel : `${activeTea.brew_temp_c}°C`}</strong>
             </div>
             <div className="brew-tile">
               <span className="brew-icon" aria-hidden="true">⏱</span>
               <span className="field-label">Steep Time</span>
-              <strong>{isUnverified(tea.brew_time_min) ? naLabel : `${tea.brew_time_min} min`}</strong>
+              <strong>{isUnverified(activeTea.brew_time_min) ? naLabel : `${activeTea.brew_time_min} min`}</strong>
             </div>
             <div className="brew-tile">
               <span className="brew-icon" aria-hidden="true">🍃</span>
               <span className="field-label">Leaf / Cup</span>
-              <strong>{isUnverified(tea.grams_per_cup) ? naLabel : `${tea.grams_per_cup} g`}</strong>
+              <strong>{isUnverified(activeTea.grams_per_cup) ? naLabel : `${activeTea.grams_per_cup} g`}</strong>
             </div>
           </div>
           <BrewTimer
-            brewTimeMin={tea.brew_time_min}
-            brewTempC={tea.brew_temp_c}
-            gramsPerCup={tea.grams_per_cup}
+            brewTimeMin={activeTea.brew_time_min}
+            brewTempC={activeTea.brew_temp_c}
+            gramsPerCup={activeTea.grams_per_cup}
             naLabel={naLabel}
           />
         </section>
 
-        <section className="story-box">
+        <section className="story-box cascade-item" style={{ '--cascade-i': 6 }}>
           <div className="story-header">
             <h3 className="section-heading">Estate Story</h3>
             <span className="elevation-tag">
-              Elevation: {isUnverified(tea.elevation_m) ? naLabel : `${tea.elevation_m} m`}
+              Elevation: {isUnverified(activeTea.elevation_m) ? naLabel : `${activeTea.elevation_m} m`}
             </span>
           </div>
           <p className="story-text">{activeFields.estate_story}</p>
@@ -442,9 +505,11 @@ export default function TeaResultCard({
           )}
         </section>
 
-        <AuthenticityCues cues={authenticityCues} />
+        <div className="cascade-item" style={{ '--cascade-i': 7 }}>
+          <AuthenticityCues cues={overrideTea ? null : authenticityCues} />
+        </div>
 
-        <footer className="sources-row">
+        <footer className="sources-row cascade-item" style={{ '--cascade-i': 8 }}>
           <span className="field-label">Sources: </span>
           {sources.length > 0 ? (
             <span className="source-links">
@@ -463,9 +528,9 @@ export default function TeaResultCard({
         </footer>
       </article>
 
-      {showFeedback && <FeedbackSheet tea={tea} />}
+      {showFeedback && !overrideTea && <FeedbackSheet tea={activeTea} />}
 
-      <TeaChatBox tea={tea} />
+      <TeaChatBox tea={activeTea} onSelectTea={handleSelectSuggestedTea} />
     </div>
   );
 }

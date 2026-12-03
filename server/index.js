@@ -223,14 +223,17 @@ export function createApp({
   });
 
   app.post('/api/chat', async (req, res) => {
-    const { tea, question, history } = req.body || {};
+    const { tea, question, history, memory } = req.body || {};
     const demoMode = process.env.DEMO_MODE === 'true';
 
     try {
+      const catalog = loadTeas();
       const result = await chatAboutTea({
         tea,
         question,
         history,
+        catalog,
+        memory,
         demoMode,
         fetchImpl,
       });

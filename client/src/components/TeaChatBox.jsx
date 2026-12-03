@@ -1,21 +1,39 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { loadBookmarks } from '../utils/bookmarks.js';
+import { formatFlush, getTeaKey } from '../utils/format.js';
+import { clearTeaChat, loadTasteProfile, loadTeaChat, saveTeaChat } from '../utils/memory.js';
 
 const SUGGESTED_QUESTIONS = [
   'How should I brew this?',
-  'What food pairs well with this tea?',
-  'Is this strong or mild?',
+  'Recommend a bolder tea',
+  'Does this fit my taste?',
+  'What food pairs well?',
 ];
 
-export default function TeaChatBox({ tea }) {
-  const [messages, setMessages] = useState([]);
+export default function TeaChatBox({ tea, onSelectTea = null }) {
+  const teaKey = useMemo(() => getTeaKey(tea), [tea]);
+
+  const [messages, setMessages] = useState(() => loadTeaChat(teaKey));
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  const teaKey = tea ? `${tea.estate}|${tea.flush}|${(tea.source_urls || [])[0] || ''}` : '';
+  const tasteProfile = useMemo(() => loadTasteProfile(), [teaKey]);
+  const savedKeys = useMemo(() => loadBookmarks(), [teaKey]);
+
+  const memorySummary = useMemo(() => {
+    const parts = [];
+    if (tasteProfile?.strength) {
+      parts.push(`${tasteProfile.strength} / ${tasteProfile.time || 'any'} taste`);
+    }
+    if (savedKeys.length > 0) {
+      parts.push(`${savedKeys.length} saved`);
+    }
+    return parts.join(' · ');
+  }, [tasteProfile, savedKeys]);
 
   useEffect(() => {
-    setMessages([]);
+    setMessages(loadTeaChat(teaKey));
     setInput('');
     setError('');
     setLoading(false);
@@ -25,9 +43,10 @@ export default function TeaChatBox({ tea }) {
     const trimmed = questionText.trim();
     if (!trimmed || loading || !tea) return;
 
-    const historyForRequest = messages.slice(-4);
-    const nextMessages = [...messages, { role: 'user', text: trimmed }].slice(-4);
-    setMessages(nextMessages);
+    const historyForRequest = messages.slice(-4).map(({ role, text }) => ({ role, text }));
+    const nextWithUser = [...messages, { role: 'user', text: trimmed }].slice(-4);
+    setMessages(nextWithUser);
+    saveTeaChat(teaKey, nextWithUser);
     setInput('');
     setLoading(true);
     setError('');
@@ -40,18 +59,37 @@ export default function TeaChatBox({ tea }) {
           tea,
           question: trimmed,
           history: historyForRequest,
+          memory: {
+            tasteProfile,
+            savedTeas: savedKeys.map((k) => k.split('|').slice(0, 2).join(' ')),
+          },
         }),
       });
       const data = await res.json();
       if (!res.ok) {
         throw new Error(data.error || 'Could not answer right now.');
       }
-      setMessages((prev) => [...prev, { role: 'assistant', text: data.reply }].slice(-4));
+      const assistantMsg = {
+        role: 'assistant',
+        text: data.reply,
+        suggestedTeas: Array.isArray(data.suggestedTeas) ? data.suggestedTeas : [],
+      };
+      setMessages((prev) => {
+        const updated = [...prev, assistantMsg].slice(-4);
+        saveTeaChat(teaKey, updated);
+        return updated;
+      });
     } catch (err) {
       setError(err.message || 'Chat failed.');
     } finally {
       setLoading(false);
     }
+  }
+
+  function handleClearChat() {
+    setMessages([]);
+    setError('');
+    clearTeaChat(teaKey);
   }
 
   function handleSubmit(event) {
@@ -61,10 +99,25 @@ export default function TeaChatBox({ tea }) {
 
   return (
     <section className="card chat-card" aria-label="Ask about this tea">
-      <h3 className="section-heading">Ask about this tea</h3>
-      <p className="chat-sub">
-        Answers are grounded in this tea&apos;s verified catalog facts (general pairing tips are labelled).
-      </p>
+      <div className="chat-head">
+        <div>
+          <h3 className="section-heading">Tea Guide Helper</h3>
+          <p className="chat-sub">
+            Grounded answers, catalog recommendations &amp; pairing tips.
+          </p>
+        </div>
+        {messages.length > 0 && (
+          <button type="button" className="btn-link chat-clear-btn" onClick={handleClearChat}>
+            Clear
+          </button>
+        )}
+      </div>
+
+      {memorySummary && (
+        <div className="memory-pill" title="Remembered from your quiz and saved teas">
+          Memory active: {memorySummary}
+        </div>
+      )}
 
       <div className="chip-row chat-suggestions">
         {SUGGESTED_QUESTIONS.map((q) => (
@@ -86,6 +139,20 @@ export default function TeaChatBox({ tea }) {
             <div key={idx} className={`chat-bubble ${msg.role}`}>
               <span className="chat-role">{msg.role === 'user' ? 'You' : 'Tea Guide'}</span>
               <p className="chat-text">{msg.text}</p>
+              {Array.isArray(msg.suggestedTeas) && msg.suggestedTeas.length > 0 && (
+                <div className="chat-rec-row">
+                  {msg.suggestedTeas.map((rec, rIdx) => (
+                    <button
+                      key={`${rec.estate}-${rec.flush}-${rIdx}`}
+                      type="button"
+                      className="chat-rec-pill"
+                      onClick={() => onSelectTea && onSelectTea(rec)}
+                    >
+                      Open {rec.estate} ({formatFlush(rec.flush)}) &rarr;
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           ))}
         </div>
@@ -103,7 +170,7 @@ export default function TeaChatBox({ tea }) {
           className="chat-input"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask about flavor, brewing, or food pairing..."
+          placeholder="Ask about brewing, stronger teas, or pairings..."
           maxLength={350}
           disabled={loading}
         />

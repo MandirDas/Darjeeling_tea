@@ -178,6 +178,61 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
 
   const activeTea = manualTea || (scanResult?.matchType === 'exact' ? scanResult.tea : null);
 
+  function handleScanAnother() {
+    setScanResult(null);
+    setManualTea(null);
+    setFrontImage(null);
+    setBackImage(null);
+    setSelectedFlush('');
+    setError('');
+  }
+
+  // Dedicated Result Page view once a tea is matched or manually selected
+  if (activeTea) {
+    return (
+      <div className="tab-stack">
+        <div className="result-page-nav">
+          <button
+            type="button"
+            className="btn btn-secondary back-btn"
+            onClick={handleScanAnother}
+          >
+            &larr; Scan another tea
+          </button>
+          {scanResult && !manualTea && (
+            <button
+              type="button"
+              className="btn-link"
+              onClick={() => {
+                setShowManual(true);
+                setManualTea(null);
+                setScanResult(null);
+              }}
+            >
+              Pick manually
+            </button>
+          )}
+        </div>
+
+        <TeaResultCard
+          tea={activeTea}
+          confidence={manualTea ? null : scanResult?.extraction?.confidence ?? null}
+          sourceLabel={manualTea ? 'Manual selection' : null}
+          demo={!manualTea && Boolean(scanResult?.demo)}
+          authenticityCues={manualTea ? null : scanResult?.extraction ?? null}
+          isSaved={savedKeys.includes(getTeaKey(activeTea))}
+          onToggleBookmark={onToggleBookmark}
+          showFeedback={!manualTea && Boolean(scanResult)}
+          onSelectTea={(nextTea) => {
+            setManualTea(nextTea);
+            setSelectedEstate(nextTea.estate || '');
+            setSelectedFlush(nextTea.flush || '');
+          }}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="tab-stack">
       <section className="card scan-box">
@@ -438,19 +493,6 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
           </div>
         )}
       </section>
-
-      {activeTea && (
-        <TeaResultCard
-          tea={activeTea}
-          confidence={manualTea ? null : scanResult?.extraction?.confidence ?? null}
-          sourceLabel={manualTea ? 'Manual selection' : null}
-          demo={!manualTea && Boolean(scanResult?.demo)}
-          authenticityCues={manualTea ? null : scanResult?.extraction ?? null}
-          isSaved={savedKeys.includes(getTeaKey(activeTea))}
-          onToggleBookmark={onToggleBookmark}
-          showFeedback={!manualTea && Boolean(scanResult)}
-        />
-      )}
     </div>
   );
 }

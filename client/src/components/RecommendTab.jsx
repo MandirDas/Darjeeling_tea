@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { formatFlush, formatList, formatValue, getTeaKey, isUnverified } from '../utils/format.js';
+import { saveTasteProfile } from '../utils/memory.js';
 import TeaResultCard from './TeaResultCard.jsx';
 
 const BASE_QUESTIONS = [
@@ -172,6 +173,7 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
   );
 
   async function submitQuiz(finalAnswers) {
+    saveTasteProfile(finalAnswers);
     setLoading(true);
     setError('');
     try {

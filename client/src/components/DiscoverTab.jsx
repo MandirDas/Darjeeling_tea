@@ -74,6 +74,10 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
           sourceLabel="Estate Guide"
           isSaved={savedSet.has(getTeaKey(selectedTea))}
           onToggleBookmark={onToggleBookmark}
+          onSelectTea={(nextTea) => {
+            setSelectedEstateName(nextTea.estate || '');
+            setSelectedTea(nextTea);
+          }}
         />
       </div>
     );

@@ -1,3 +1,5 @@
+import { recommendTeas } from './teas.js';
+
 const EXTRACTION_SCHEMA = {
   type: 'OBJECT',
   properties: {
@@ -596,14 +598,62 @@ export async function translateTeaFields({
 const CHAT_SYSTEM_PROMPT = [
   'You are a concise, grounded Darjeeling tea guide helping a tourist.',
   'Follow these rules strictly:',
-  '1. For facts about this specific tea (origin, flush, flavor, aroma, liquor, strength, brewing, elevation, story), answer using ONLY the provided tea JSON row. Never invent facts.',
+  '1. For facts about this tea or alternative recommendations, use ONLY the provided matched tea JSON row, the provided verified catalog summary, and the user memory (quiz taste preferences & saved teas). Never invent facts or unlisted teas.',
   '2. If a requested attribute in the tea JSON row is "UNVERIFIED" or empty, honestly say it is not verified in the catalog for this tea.',
   '3. For general questions (such as food pairings, serving ideas, or general tea tips), answer briefly and start your reply with the exact prefix "General suggestion:".',
   '4. If the question is unrelated to tea, politely decline in one short sentence.',
   '5. Maximum 3 sentences total.',
 ].join('\n');
 
-function buildDemoChatReply(tea, question) {
+function compactCatalogEntry(t) {
+  return {
+    estate: t.estate,
+    flush: t.flush,
+    tea_type: t.tea_type,
+    strength_1to5: t.strength_1to5,
+    milk_recommended: t.milk_recommended,
+    flavor_notes: t.flavor_notes,
+    best_for: t.best_for,
+    caffeine_level: t.caffeine_level,
+  };
+}
+
+function pickSuggestedTeas(tea, question, catalog, memory) {
+  if (!Array.isArray(catalog) || catalog.length === 0) return [];
+  const q = String(question || '').toLowerCase();
+  const wantsRec = /(recommend|suggest|similar|alternative|stronger|bolder|milder|lighter|milk|other|instead|fit|taste)/i.test(
+    q
+  );
+  if (!wantsRec) return [];
+
+  const others = catalog.filter(
+    (item) => !(item.estate === tea.estate && item.flush === tea.flush)
+  );
+  if (others.length === 0) return [];
+
+  const prefs = {
+    strength: /(stronger|bolder|richer|full)/i.test(q)
+      ? 'bold'
+      : /(milder|lighter|gentle|delicate)/i.test(q)
+        ? 'mild'
+        : memory?.tasteProfile?.strength || 'mild',
+    time: /(evening|afternoon)/i.test(q)
+      ? 'evening'
+      : /(morning)/i.test(q)
+        ? 'morning'
+        : memory?.tasteProfile?.time || 'morning',
+    milk: /(with milk|\bmilk\b)/i.test(q) && !/without milk|no milk/i.test(q)
+      ? 'yes'
+      : memory?.tasteProfile?.milk || 'no',
+    bestFor: memory?.tasteProfile?.bestFor || '',
+  };
+
+  return recommendTeas(prefs, others)
+    .slice(0, 2)
+    .map((r) => r.tea);
+}
+
+function buildDemoChatReply(tea, question, suggestedTeas, memory) {
   const q = String(question || '').toLowerCase();
   if (/(pair|food|eat|snack|biscuit|dessert|serve|cold|iced)/i.test(q)) {
     return `General suggestion: Pair ${tea.estate} (${tea.flush} flush) with light shortbread, scones, or plain pastries so its aroma stands out.`;
@@ -611,10 +661,18 @@ function buildDemoChatReply(tea, question) {
   if (/(weather|code|python|crypto|politics|cricket|movie|math)/i.test(q)) {
     return 'I can only answer questions about this Darjeeling tea and general tea serving tips.';
   }
+  if (suggestedTeas.length > 0) {
+    const names = suggestedTeas.map((s) => `${s.estate} (${s.flush} flush)`).join(' or ');
+    const prefHint = memory?.tasteProfile?.strength
+      ? ` Based on your ${memory.tasteProfile.strength} quiz preference,`
+      : '';
+    return `${prefHint ? prefHint.trim() : 'From our verified catalog,'} try ${names} for a great comparison with ${tea.estate}.`;
+  }
   const flavors = Array.isArray(tea.flavor_notes)
     ? tea.flavor_notes.filter((f) => String(f).toUpperCase() !== 'UNVERIFIED')
     : [];
-  const flavorLine = flavors.length > 0 ? `Flavor notes: ${flavors.join(', ')}.` : 'Flavor notes are not verified for this lot.';
+  const flavorLine =
+    flavors.length > 0 ? `Flavor notes: ${flavors.join(', ')}.` : 'Flavor notes are not verified for this lot.';
   const brewLine =
     tea.brew_temp_c !== 'UNVERIFIED' || tea.brew_time_min !== 'UNVERIFIED'
       ? `Brew guide: ${tea.brew_temp_c}°C for ${tea.brew_time_min} min.`
@@ -623,13 +681,15 @@ function buildDemoChatReply(tea, question) {
 }
 
 /**
- * Grounded Q&A about a matched tea row.
+ * Grounded Q&A about a matched tea row with optional catalog recommendations and user memory.
  * Caps conversation history to the last 4 messages.
  */
 export async function chatAboutTea({
   tea,
   question,
   history = [],
+  catalog = [],
+  memory = null,
   apiKey = process.env.GEMINI_API_KEY,
   model = process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite',
   fallbackModels = ['gemini-3.8-flash', 'gemini-3.1-flash-lite'],
@@ -653,10 +713,19 @@ export async function chatAboutTea({
     throw err;
   }
 
+  const suggestedTeas = pickSuggestedTeas(tea, cleanQuestion, catalog, memory);
+  const safeMemory = {
+    tasteProfile: memory?.tasteProfile || null,
+    savedTeas: Array.isArray(memory?.savedTeas) ? memory.savedTeas.slice(0, 10) : [],
+  };
+  const usedMemory = Boolean(safeMemory.tasteProfile || safeMemory.savedTeas.length > 0);
+
   if (demoMode) {
-    log(`[chat] DEMO_MODE=true estate=${JSON.stringify(tea.estate)}`);
+    log(`[chat] DEMO_MODE=true estate=${JSON.stringify(tea.estate)} suggestions=${suggestedTeas.length}`);
     return {
-      reply: buildDemoChatReply(tea, cleanQuestion),
+      reply: buildDemoChatReply(tea, cleanQuestion, suggestedTeas, safeMemory),
+      suggestedTeas,
+      usedMemory,
       demo: true,
       modelUsed: 'demo',
     };
@@ -672,13 +741,24 @@ export async function chatAboutTea({
         }))
     : [];
 
+  const catalogSnippet =
+    Array.isArray(catalog) && catalog.length > 0
+      ? `\nVerified catalog summary (for comparisons/recommendations only):\n${JSON.stringify(
+          catalog.slice(0, 20).map(compactCatalogEntry)
+        )}`
+      : '';
+
+  const memorySnippet = usedMemory
+    ? `\nUser memory (remembered preferences & saved teas):\n${JSON.stringify(safeMemory)}`
+    : '';
+
   const contents = [
     ...cappedHistory,
     {
       role: 'user',
       parts: [
         {
-          text: `Matched tea row JSON:\n${JSON.stringify(tea)}\n\nQuestion: ${cleanQuestion}`,
+          text: `Matched tea row JSON:\n${JSON.stringify(tea)}${memorySnippet}${catalogSnippet}\n\nQuestion: ${cleanQuestion}`,
         },
       ],
     },
@@ -705,5 +785,5 @@ export async function chatAboutTea({
   });
 
   log(`[chat] success model=${modelUsed} elapsed=${elapsedMs}ms estate=${JSON.stringify(tea.estate)}`);
-  return { reply: text, demo: false, modelUsed };
+  return { reply: text, suggestedTeas, usedMemory, demo: false, modelUsed };
 }

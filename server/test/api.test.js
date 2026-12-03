@@ -660,3 +660,49 @@ test('HTTP endpoints /api/translate, /api/chat (mocked Gemini), and /api rate li
     else process.env.GEMINI_API_KEY = prevKey;
   }
 });
+
+test('chatAboutTea returns catalog-grounded suggestedTeas and uses memory in DEMO_MODE and live mode', async () => {
+  const { chatAboutTea } = await import('../lib/gemini.js');
+  const { loadTeas } = await import('../lib/teas.js');
+  const catalog = loadTeas();
+  const makaibari = catalog.find((t) => t.estate === 'Makaibari' && t.flush === 'first');
+
+  const demoRec = await chatAboutTea({
+    tea: makaibari,
+    question: 'Recommend a bolder tea for evening',
+    catalog,
+    memory: { tasteProfile: { strength: 'bold', time: 'evening', milk: 'no' }, savedTeas: [] },
+    demoMode: true,
+    log: () => {},
+  });
+
+  assert.equal(demoRec.usedMemory, true);
+  assert.equal(demoRec.suggestedTeas.length, 2);
+  assert.equal(demoRec.suggestedTeas.some((s) => s.estate === 'Makaibari' && s.flush === 'first'), false);
+
+  let sentPrompt = '';
+  const liveRec = await chatAboutTea({
+    tea: makaibari,
+    question: 'Does this fit my taste or suggest an alternative?',
+    catalog,
+    memory: { tasteProfile: { strength: 'mild', time: 'morning', milk: 'no' }, savedTeas: ['Castleton second'] },
+    apiKey: 'test-key',
+    demoMode: false,
+    log: () => {},
+    fetchImpl: async (_url, init) => {
+      const body = JSON.parse(init.body);
+      sentPrompt = body.contents[0].parts[0].text;
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: 'Try Castleton First Flush for a similar light morning cup.' }] } }],
+        }),
+      };
+    },
+  });
+
+  assert.match(sentPrompt, /User memory/);
+  assert.match(sentPrompt, /Verified catalog summary/);
+  assert.equal(liveRec.usedMemory, true);
+  assert.equal(liveRec.suggestedTeas.length, 2);
+});

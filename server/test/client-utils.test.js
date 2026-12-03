@@ -95,3 +95,42 @@ test('getLiquorSwatchColor and getConfidenceMeta format visual tokens cleanly', 
   assert.deepEqual(getConfidenceMeta(0.65), { tier: 'medium', symbol: '~', label: '65% match' });
   assert.deepEqual(getConfidenceMeta(0.35), { tier: 'low', symbol: '!', label: '35% low' });
 });
+
+test('memory helpers store and clear taste profile and capped tea chat history', async () => {
+  const {
+    loadTasteProfile,
+    saveTasteProfile,
+    loadTeaChat,
+    saveTeaChat,
+    clearTeaChat,
+  } = await import('../../client/src/utils/memory.js');
+
+  const store = new Map();
+  const mockStorage = {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, v),
+    removeItem: (k) => store.delete(k),
+  };
+
+  assert.equal(loadTasteProfile(mockStorage), null);
+  assert.equal(saveTasteProfile({ strength: 'mild', time: 'morning', milk: 'no' }, mockStorage), true);
+  assert.equal(loadTasteProfile(mockStorage).strength, 'mild');
+
+  const key = 'Makaibari|first|1';
+  saveTeaChat(
+    key,
+    [
+      { role: 'user', text: '1' },
+      { role: 'assistant', text: '2' },
+      { role: 'user', text: '3' },
+      { role: 'assistant', text: '4' },
+      { role: 'user', text: '5' },
+    ],
+    mockStorage
+  );
+  assert.equal(loadTeaChat(key, mockStorage).length, 4);
+  assert.equal(loadTeaChat(key, mockStorage)[0].text, '2');
+
+  clearTeaChat(key, mockStorage);
+  assert.deepEqual(loadTeaChat(key, mockStorage), []);
+});
