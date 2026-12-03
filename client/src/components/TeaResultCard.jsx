@@ -19,6 +19,7 @@ import {
 } from '../utils/format.js';
 import BrewTimer from './BrewTimer.jsx';
 import SeasonBadge from './SeasonBadge.jsx';
+import ShareCardModal from './ShareCardModal.jsx';
 import TeaChatBox from './TeaChatBox.jsx';
 import {
   BrewingInfographicGrid,
@@ -193,6 +194,7 @@ export default function TeaResultCard({
   const [bookmarkTick, setBookmarkTick] = useState(0);
   const [voices, setVoices] = useState([]);
   const [speaking, setSpeaking] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const clientCacheRef = useRef(new Map());
   const revealTimerRef = useRef(null);
   const utteranceRef = useRef(null);
@@ -239,6 +241,7 @@ export default function TeaResultCard({
     stopSpeech();
     utteranceRef.current = null;
     setSpeaking(false);
+    setShareOpen(false);
     setLanguage('English');
     setTranslated(null);
     setTranslateError('');
@@ -534,6 +537,22 @@ export default function TeaResultCard({
               <span>{speaking ? 'Stop' : 'Listen'}</span>
             </button>
 
+            <button
+              type="button"
+              className="utility-action-btn share-trigger-btn"
+              aria-label={`Share ${formatValue(activeTea.estate)} tea card`}
+              onClick={() => setShareOpen(true)}
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+                <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+              </svg>
+              <span>Share</span>
+            </button>
+
             {!voiceAvailable && (
               <span id={voiceTipId} className="voice-unavailable-tip">
                 Voice not available for this language on your device
@@ -656,6 +675,8 @@ export default function TeaResultCard({
       {showFeedback && !overrideTea && <FeedbackSheet tea={activeTea} />}
 
       <TeaChatBox tea={activeTea} onSelectTea={handleSelectSuggestedTea} />
+
+      {shareOpen && <ShareCardModal tea={activeTea} onClose={() => setShareOpen(false)} />}
     </div>
   );
 }

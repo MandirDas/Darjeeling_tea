@@ -18,6 +18,9 @@ A mobile-first hackathon MVP for **Flutter Siliguri + GDG Siliguri** (in partner
 - **Authenticity Cues**: Reports `seen` / `not seen` / `unclear` for Darjeeling GI Logo, Tea Board Mark, and printed certification number, with the disclaimer: *"Based on what is visible in the photo. This is not proof of authenticity."*
 - **Grounded Tea Guide Helper (`POST /api/chat`)**: Memory- & recommendation-aware assistant under the result card. Remembers your quiz taste profile, saved teas, and recent 4 messages per tea in `localStorage`, suggests verified catalog alternatives with quick-jump buttons, prefixes general pairing tips with `"General suggestion:"`, and declines off-topic questions.
 - **Circular Steep Timer**: Circular SVG countdown timer in the result card initialized from `brew_time_min` showing water temperature and leaf grams, with Pause, Reset, and gentle chime/vibration completion alert.
+- **Read Aloud (`Listen` / `Stop`)**: Speaks a concise (~15–20s) grounded summary using the browser's `window.speechSynthesis` (`en-IN`, `hi-IN`, `bn-IN`, `ne-NP`), skipping `UNVERIFIED` fields, using any active translated card text without extra API calls, checking `speechSynthesis.getVoices()` (plus `voiceschanged`) before enabling, and stopping cleanly on tab change, unmount, or new scan.
+- **Shareable 1080×1350 Tea Card (`Share`)**: Renders a downloadable 1080×1350 PNG card on canvas from grounded catalog facts (estate, flush badge, 2–3 flavour notes, brew temp/time/grams, strength bar, `"Verified Darjeeling tea data"`, `VITE_APP_URL`, and no user photo) with live preview, `navigator.share` file sharing when supported, and PNG download + `"Share text on WhatsApp"` fallback.
+- **Seasonal "Fresh Now" Harvest Badge**: Uses `data/seasons.json` via `getSeasonStatus()` to display `In season now`, `Recently harvested`, or neutral `Typically harvested <months>` (`"Teas on shelves now are from that harvest."`) badges on `TeaResultCard` and `Discover` cards, with a `?date=YYYY-MM-DD` query-param preview override (`Demo date` chip).
 - **Personalised Quiz, Saved Tab & Flush Comparison**: Deterministic scoring (`Recommend`) with an optional 4th `best_for` cup-goal question (`relaxation` / `focus` / `refreshment`), a dedicated **Saved** bottom tab (and Saved list in Recommend) backed by `localStorage`, and side-by-side First vs Second Flush comparison (`Compare`).
 
 ## Quick Start
@@ -45,6 +48,7 @@ To test on a phone on the same Wi-Fi, open the Network URL printed by Vite (`vit
 | `DEMO_MODE` | `false` | Set `true` to return cached sample responses across `/api/scan`, `/api/translate`, and `/api/chat` |
 | `RATE_LIMIT_MAX_PER_MIN` | `30` | Per-IP rate limit across all `/api/*` endpoints |
 | `PORT` | `3001` | Express server port |
+| `VITE_APP_URL` | current origin | Public app URL rendered onto 1080×1350 Share Tea Cards and share captions |
 
 ## Cost & Safety Guardrails
 
@@ -56,6 +60,10 @@ To test on a phone on the same Wi-Fi, open the Network URL printed by Vite (`vit
 ## Dataset (`data/teas.json`)
 
 Contains 30 verified rows across 10 Darjeeling estates (`Makaibari`, `Castleton`, `Margaret's Hope`, `Jungpana`, `Thurbo`, `Goomtee`, `Happy Valley`, `Singell`, `Glenburn`, `Badamtam`), read live on each request. Includes optional `best_for` (array of strings), `caffeine_level` (`"low"` | `"moderate"` | `"high"` | `"UNVERIFIED"`), `estate_lat` / `estate_lng` (`number | null`), and `image_url`. Any field set to `"UNVERIFIED"` or `null` (or empty `source_urls: []`) renders as `Not available` in the UI.
+
+### Seasonal Harvest Windows (`data/seasons.json`)
+
+Defines typical monthly windows (`first`: 3–4, `second`: 5–6, `monsoon`: 7–9, `autumn`: 10–11) for the Seasonal badge and `?date=YYYY-MM-DD` demo override. Marked `"verified": false` with a verification note—these are typical harvest windows that should be confirmed against Tea Board / individual estate sources before treating them as exact dates.
 
 ## Scripts
 

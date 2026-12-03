@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { formatFlush, formatList, formatValue, getTeaKey, isUnverified } from '../utils/format.js';
 import { saveTasteProfile } from '../utils/memory.js';
+import ShareCardModal from './ShareCardModal.jsx';
 import TeaResultCard from './TeaResultCard.jsx';
 
 const BASE_QUESTIONS = [
@@ -155,6 +156,7 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
   const [expandedIndex, setExpandedIndex] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [shareTea, setShareTea] = useState(null);
 
   const hasBestForData = useMemo(
     () => teas.some((t) => Array.isArray(t.best_for) && t.best_for.some((x) => !isUnverified(x))),
@@ -253,6 +255,14 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
                         </p>
                       </div>
                       <div className="rec-actions">
+                        <button
+                          type="button"
+                          className="btn btn-chip rec-share-btn"
+                          aria-label={`Share ${formatValue(tea.estate)} card`}
+                          onClick={() => setShareTea(tea)}
+                        >
+                          Share
+                        </button>
                         {onToggleBookmark && (
                           <button
                             type="button"
@@ -296,6 +306,8 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
           savedSet={savedSet}
           onToggleBookmark={onToggleBookmark}
         />
+
+        {shareTea && <ShareCardModal tea={shareTea} onClose={() => setShareTea(null)} />}
       </div>
     );
   }

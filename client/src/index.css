@@ -3000,3 +3000,102 @@ h3,
 .result-card-dark .voice-unavailable-tip {
   color: #a8c1b1;
 }
+
+/* Recommendation Card Share Button & Modal Preview */
+.rec-actions {
+  flex-wrap: wrap;
+}
+
+.rec-share-btn {
+  min-height: 38px;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.8rem;
+}
+
+.share-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 34, 25, 0.62);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.share-modal-dialog {
+  width: 100%;
+  max-width: 440px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 1rem;
+  box-shadow: 0 18px 42px rgba(10, 28, 19, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.share-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.share-modal-head .section-heading {
+  margin: 0;
+}
+
+.share-modal-sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.share-preview-frame {
+  border-radius: 14px;
+  background: var(--bg-cream);
+  border: 1px solid var(--border);
+  padding: 0.55rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 220px;
+}
+
+.share-preview-img {
+  display: block;
+  width: 100%;
+  max-height: 52vh;
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+.share-preview-loading {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--tea-green);
+}
+
+.share-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.share-status-note {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.whatsapp-fallback-link {
+  width: 100%;
+  text-decoration: none;
+}

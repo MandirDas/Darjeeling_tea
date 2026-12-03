@@ -1,0 +1,185 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+  buildShareCaption,
+  buildShareFileName,
+  buildWhatsAppShareUrl,
+  executeShareFlow,
+  renderTeaCardPng,
+  resolveAppUrl,
+} from '../lib/shareCard.js';
+import { formatValue } from '../utils/format.js';
+
+function triggerBrowserDownload(blob, fileName) {
+  if (!blob || typeof document === 'undefined') return;
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+export default function ShareCardModal({ tea, onClose }) {
+  const [blob, setBlob] = useState(null);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [rendering, setRendering] = useState(true);
+  const [renderError, setRenderError] = useState('');
+  const [sharing, setSharing] = useState(false);
+  const [statusMsg, setStatusMsg] = useState('');
+  const [whatsappUrl, setWhatsappUrl] = useState('');
+
+  const appUrl = useMemo(() => resolveAppUrl(), []);
+  const fileName = useMemo(() => buildShareFileName(tea), [tea]);
+  const caption = useMemo(() => buildShareCaption(tea, appUrl), [tea, appUrl]);
+  const defaultWhatsappUrl = useMemo(() => buildWhatsAppShareUrl(caption), [caption]);
+
+  useEffect(() => {
+    if (!tea) return undefined;
+    let active = true;
+    let createdUrl = '';
+
+    setRendering(true);
+    setRenderError('');
+    setStatusMsg('');
+    setWhatsappUrl('');
+    setBlob(null);
+
+    renderTeaCardPng(tea, appUrl)
+      .then((res) => {
+        if (!active) return;
+        createdUrl = URL.createObjectURL(res.blob);
+        setBlob(res.blob);
+        setPreviewUrl(createdUrl);
+      })
+      .catch((err) => {
+        if (active) setRenderError(err.message || 'Could not generate share card.');
+      })
+      .finally(() => {
+        if (active) setRendering(false);
+      });
+
+    return () => {
+      active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [tea, appUrl]);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  if (!tea) return null;
+
+  async function handleShareClick() {
+    if (!blob || sharing) return;
+    setSharing(true);
+    setStatusMsg('');
+    try {
+      const outcome = await executeShareFlow({
+        blob,
+        fileName,
+        title: `${formatValue(tea.estate)} — Darjeeling Tea AI`,
+        caption,
+        downloadFn: triggerBrowserDownload,
+      });
+      if (outcome.method === 'native') {
+        setStatusMsg('Shared via your device share sheet.');
+      } else if (outcome.method === 'fallback') {
+        setWhatsappUrl(outcome.whatsappUrl);
+        setStatusMsg('Card PNG downloaded. You can also share the tasting summary on WhatsApp:');
+      }
+    } finally {
+      setSharing(false);
+    }
+  }
+
+  function handleDownloadClick() {
+    if (!blob) return;
+    triggerBrowserDownload(blob, fileName);
+    setStatusMsg('Saved 1080×1350 PNG card to your downloads.');
+    setWhatsappUrl((prev) => prev || defaultWhatsappUrl);
+  }
+
+  return (
+    <div
+      className="share-modal-backdrop"
+      role="presentation"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <section
+        className="share-modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Share ${formatValue(tea.estate)} tasting card`}
+      >
+        <div className="share-modal-head">
+          <div>
+            <h3 className="section-heading">Shareable Tea Card</h3>
+            <p className="share-modal-sub">1080×1350 grounded poster · no scanned photo included</p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            aria-label="Close share preview"
+            onClick={onClose}
+          >
+            ✕ Close
+          </button>
+        </div>
+
+        <div className="share-preview-frame">
+          {rendering ? (
+            <div className="share-preview-loading">Rendering 1080×1350 tea card...</div>
+          ) : renderError ? (
+            <p className="status-banner error">{renderError}</p>
+          ) : (
+            <img
+              src={previewUrl}
+              alt={`${formatValue(tea.estate)} shareable tea card preview`}
+              className="share-preview-img"
+            />
+          )}
+        </div>
+
+        <div className="share-modal-actions">
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={rendering || !blob || sharing}
+            onClick={handleShareClick}
+          >
+            {sharing ? 'Sharing...' : 'Share'}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            disabled={rendering || !blob}
+            onClick={handleDownloadClick}
+          >
+            Download
+          </button>
+        </div>
+
+        {statusMsg && <p className="share-status-note">{statusMsg}</p>}
+        {whatsappUrl && (
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-amber whatsapp-fallback-link"
+          >
+            Share text on WhatsApp ↗
+          </a>
+        )}
+      </section>
+    </div>
+  );
+}
