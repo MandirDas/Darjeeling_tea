@@ -2669,6 +2669,44 @@ h3,
   text-align: center;
 }
 
+@media (max-width: 480px) {
+  .main-content {
+    padding: 0.75rem 0.65rem;
+    gap: 0.78rem;
+  }
+  .tab-stack {
+    gap: 0.78rem;
+  }
+  .card {
+    padding: 0.95rem 0.85rem;
+    border-radius: 16px;
+    border-color: rgba(221, 213, 196, 0.82);
+  }
+  .lang-bar {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    padding-bottom: 0.6rem;
+    margin-bottom: 0.75rem;
+  }
+  .lang-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 0.25rem;
+  }
+  .lang-pills::-webkit-scrollbar {
+    display: none;
+  }
+  .lang-pill,
+  .theme-toggle-pill {
+    min-height: 32px;
+    padding: 0.18rem 0.54rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
 @media (max-width: 440px) {
   .tasting-grid,
   .bars-section,
@@ -3098,4 +3136,38 @@ h3,
 .whatsapp-fallback-link {
   width: 100%;
   text-decoration: none;
+}
+
+/* Uniform Flat Pick & Saved Cards (No Nested Borders) */
+.quiz-summary-card .card-subtitle {
+  margin-bottom: 0;
+}
+
+.rec-pick-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.rec-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.rec-pick-card .rec-meta,
+.rec-pick-card .rec-reason {
+  margin: 0;
+}
+
+.rec-card-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-top: 0.25rem;
+}
+
+.rec-view-btn {
+  flex: 1;
 }

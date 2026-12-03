@@ -82,70 +82,60 @@ const BEST_FOR_QUESTION = {
   ],
 };
 
-function SavedTeasSection({ savedTeas, savedSet, onToggleBookmark }) {
-  const [expandedSavedKey, setExpandedSavedKey] = useState(null);
-
+function SavedTeasSection({ savedTeas, onToggleBookmark, onOpenTea }) {
   return (
-    <section className="card" aria-label="Saved teas">
-      <h2 className="card-title">Saved ({savedTeas.length})</h2>
-      <p className="card-subtitle">
-        Your bookmarked teas stored locally on this device (no account required).
-      </p>
-
-      {savedTeas.length === 0 ? (
-        <p className="muted-inline">
-          Tap the ♥ Save button on any result or recommendation card to keep it here.
+    <div className="tab-stack" aria-label="Saved teas">
+      <section className="card">
+        <h2 className="card-title">Saved ({savedTeas.length})</h2>
+        <p className="card-subtitle">
+          Your bookmarked teas stored locally on this device (no account required).
         </p>
-      ) : (
-        <div className="rec-list">
-          {savedTeas.map((tea, idx) => {
-            const key = getTeaKey(tea);
-            const flavors = formatList(tea.flavor_notes);
-            const isOpen = expandedSavedKey === key;
-            return (
-              <div key={`${key}-${idx}`} className="rec-item">
-                <div className="rec-top">
-                  <div>
-                    <h3 className="rec-estate">{formatValue(tea.estate)}</h3>
-                    <p className="rec-meta">
-                      {formatFlush(tea.flush)}
-                      {flavors.length > 0 ? ` · ${flavors.slice(0, 3).join(', ')}` : ''}
-                    </p>
-                  </div>
-                  <div className="rec-actions">
-                    <button
-                      type="button"
-                      className="btn btn-chip"
-                      onClick={() => setExpandedSavedKey(isOpen ? null : key)}
-                    >
-                      {isOpen ? 'Hide' : 'View'}
-                    </button>
-                    <button
-                      type="button"
-                      className="bookmark-btn saved"
-                      aria-label="Remove bookmark"
-                      onClick={() => onToggleBookmark(tea)}
-                    >
-                      ♥
-                    </button>
-                  </div>
-                </div>
-                {isOpen && (
-                  <div className="rec-expanded">
-                    <TeaResultCard
-                      tea={tea}
-                      sourceLabel="Saved Tea"
-                      isSaved={savedSet.has(key)}
-                      onToggleBookmark={onToggleBookmark}
-                    />
-                  </div>
-                )}
+
+        {savedTeas.length === 0 && (
+          <p className="muted-inline">
+            Tap the ♥ Save button on any result or recommendation card to keep it here.
+          </p>
+        )}
+      </section>
+
+      {savedTeas.map((tea, idx) => {
+        const key = getTeaKey(tea);
+        const flavors = formatList(tea.flavor_notes);
+        return (
+          <article key={`${key}-${idx}`} className="card rec-pick-card">
+            <div className="rec-card-head">
+              <div>
+                <span className="flush-pill">{formatFlush(tea.flush)}</span>
+                <h3 className="rec-estate">{formatValue(tea.estate)}</h3>
               </div>
-            );
-          })}
-        </div>
-      )}
-    </section>
+              {onToggleBookmark && (
+                <button
+                  type="button"
+                  className="bookmark-btn saved"
+                  aria-label="Remove bookmark"
+                  onClick={() => onToggleBookmark(tea)}
+                >
+                  ♥
+                </button>
+              )}
+            </div>
+            <p className="rec-meta">
+              {formatValue(tea.tea_type)}
+              {flavors.length > 0 ? ` · ${flavors.slice(0, 3).join(', ')}` : ''}
+            </p>
+            <div className="rec-card-footer">
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm rec-view-btn"
+                onClick={() => onOpenTea(tea, 'Saved Tea')}
+              >
+                View details &rarr;
+              </button>
+            </div>
+          </article>
+        );
+      })}
+    </div>
   );
 }
 
@@ -153,7 +143,7 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState({ strength: '', time: '', milk: '', bestFor: '' });
   const [results, setResults] = useState(null);
-  const [expandedIndex, setExpandedIndex] = useState(null);
+  const [selectedTeaItem, setSelectedTeaItem] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [shareTea, setShareTea] = useState(null);
@@ -189,7 +179,7 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
         throw new Error(data.error || 'Could not calculate recommendations.');
       }
       setResults(data.recommendations || []);
-      setExpandedIndex(0);
+      setSelectedTeaItem(null);
     } catch (err) {
       setError(err.message || 'Failed to load recommendations.');
     } finally {
@@ -211,14 +201,46 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
     setStep(0);
     setAnswers({ strength: '', time: '', milk: '', bestFor: '' });
     setResults(null);
-    setExpandedIndex(null);
+    setSelectedTeaItem(null);
     setError('');
+  }
+
+  // Dedicated full-width Result Page view (uniform with Scan & Discover)
+  if (selectedTeaItem?.tea) {
+    return (
+      <div className="tab-stack">
+        <div className="result-page-nav">
+          <button
+            type="button"
+            className="btn btn-secondary back-btn"
+            onClick={() => setSelectedTeaItem(null)}
+          >
+            &larr; Back to {results ? 'Top 3 Picks' : 'Quiz'}
+          </button>
+          {results && (
+            <button type="button" className="btn-link" onClick={resetQuiz}>
+              Retake Quiz
+            </button>
+          )}
+        </div>
+
+        <TeaResultCard
+          tea={selectedTeaItem.tea}
+          sourceLabel={selectedTeaItem.sourceLabel}
+          isSaved={savedSet.has(getTeaKey(selectedTeaItem.tea))}
+          onToggleBookmark={onToggleBookmark}
+          onSelectTea={(nextTea) =>
+            setSelectedTeaItem({ tea: nextTea, sourceLabel: 'Tea Guide suggestion' })
+          }
+        />
+      </div>
+    );
   }
 
   if (results) {
     return (
       <div className="tab-stack">
-        <section className="card">
+        <section className="card quiz-summary-card">
           <div className="quiz-result-head">
             <div>
               <h2 className="card-title">Your Top 3 Tea Picks</h2>
@@ -228,83 +250,72 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
                 {answers.bestFor ? `, ${answers.bestFor}` : ''}
               </p>
             </div>
-            <button type="button" className="btn btn-secondary" onClick={resetQuiz}>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={resetQuiz}>
               Retake Quiz
             </button>
           </div>
-
-          {results.length === 0 ? (
-            <p className="card-subtitle">No teas found in data/teas.json.</p>
-          ) : (
-            <div className="rec-list">
-              {results.map((item, idx) => {
-                const { tea, reason } = item;
-                const key = getTeaKey(tea);
-                const isSaved = savedSet.has(key);
-                const flavors = formatList(tea.flavor_notes);
-                const isOpen = expandedIndex === idx;
-                return (
-                  <div key={`${tea.estate}-${tea.flush}-${idx}`} className="rec-item">
-                    <div className="rec-top">
-                      <div>
-                        <span className="rank-badge">#{idx + 1} Pick</span>
-                        <h3 className="rec-estate">{formatValue(tea.estate)}</h3>
-                        <p className="rec-meta">
-                          {formatFlush(tea.flush)}
-                          {flavors.length > 0 ? ` · ${flavors.join(', ')}` : ''}
-                        </p>
-                      </div>
-                      <div className="rec-actions">
-                        <button
-                          type="button"
-                          className="btn btn-chip rec-share-btn"
-                          aria-label={`Share ${formatValue(tea.estate)} card`}
-                          onClick={() => setShareTea(tea)}
-                        >
-                          Share
-                        </button>
-                        {onToggleBookmark && (
-                          <button
-                            type="button"
-                            className={`bookmark-btn ${isSaved ? 'saved' : ''}`}
-                            aria-pressed={isSaved}
-                            aria-label={isSaved ? 'Remove bookmark' : 'Save recommendation'}
-                            onClick={() => onToggleBookmark(tea)}
-                          >
-                            {isSaved ? '♥' : '♡'}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          className="btn btn-chip"
-                          onClick={() => setExpandedIndex(isOpen ? null : idx)}
-                        >
-                          {isOpen ? 'Hide details' : 'View details'}
-                        </button>
-                      </div>
-                    </div>
-                    <p className="rec-reason">{reason}</p>
-                    {isOpen && (
-                      <div className="rec-expanded">
-                        <TeaResultCard
-                          tea={tea}
-                          sourceLabel={`#${idx + 1} Recommendation`}
-                          isSaved={isSaved}
-                          onToggleBookmark={onToggleBookmark}
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          {results.length === 0 && <p className="card-subtitle">No teas found in data/teas.json.</p>}
         </section>
+
+        {results.map((item, idx) => {
+          const { tea, reason } = item;
+          const key = getTeaKey(tea);
+          const isSaved = savedSet.has(key);
+          const flavors = formatList(tea.flavor_notes);
+          return (
+            <article key={`${tea.estate}-${tea.flush}-${idx}`} className="card rec-pick-card">
+              <div className="rec-card-head">
+                <div>
+                  <span className="rank-badge">#{idx + 1} Pick</span>
+                  <h3 className="rec-estate">{formatValue(tea.estate)}</h3>
+                </div>
+                {onToggleBookmark && (
+                  <button
+                    type="button"
+                    className={`bookmark-btn ${isSaved ? 'saved' : ''}`}
+                    aria-pressed={isSaved}
+                    aria-label={isSaved ? 'Remove bookmark' : 'Save recommendation'}
+                    onClick={() => onToggleBookmark(tea)}
+                  >
+                    <span aria-hidden="true">{isSaved ? '♥' : '♡'}</span>{' '}
+                    {isSaved ? 'Saved' : 'Save'}
+                  </button>
+                )}
+              </div>
+
+              <p className="rec-meta">
+                {formatFlush(tea.flush)}
+                {flavors.length > 0 ? ` · ${flavors.join(', ')}` : ''}
+              </p>
+              <p className="rec-reason">{reason}</p>
+
+              <div className="rec-card-footer">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm rec-view-btn"
+                  onClick={() =>
+                    setSelectedTeaItem({ tea, sourceLabel: `#${idx + 1} Recommendation` })
+                  }
+                >
+                  View details &rarr;
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm rec-share-btn"
+                  aria-label={`Share ${formatValue(tea.estate)} card`}
+                  onClick={() => setShareTea(tea)}
+                >
+                  Share
+                </button>
+              </div>
+            </article>
+          );
+        })}
 
         <SavedTeasSection
           savedTeas={savedTeas}
-          savedSet={savedSet}
           onToggleBookmark={onToggleBookmark}
+          onOpenTea={(tea, sourceLabel) => setSelectedTeaItem({ tea, sourceLabel })}
         />
 
         {shareTea && <ShareCardModal tea={shareTea} onClose={() => setShareTea(null)} />}
@@ -335,10 +346,8 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
             <button
               key={opt.value || 'skip'}
               type="button"
+              className={`quiz-option-btn ${answers[currentQuestion.key] === opt.value ? 'selected' : ''}`}
               disabled={loading}
-              className={`quiz-option-btn ${
-                answers[currentQuestion.key] === opt.value && opt.value !== '' ? 'selected' : ''
-              }`}
               onClick={() => handleOptionSelect(currentQuestion.key, opt.value)}
             >
               <strong className="option-title">{opt.title}</strong>
@@ -358,10 +367,9 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
             <button
               type="button"
               className="btn-link"
-              disabled={loading}
-              onClick={() => setStep(step - 1)}
+              onClick={() => setStep((s) => Math.max(0, s - 1))}
             >
-              &larr; Back to previous question
+              &larr; Previous question
             </button>
           </div>
         )}
@@ -369,8 +377,8 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
 
       <SavedTeasSection
         savedTeas={savedTeas}
-        savedSet={savedSet}
         onToggleBookmark={onToggleBookmark}
+        onOpenTea={(tea, sourceLabel) => setSelectedTeaItem({ tea, sourceLabel })}
       />
     </div>
   );
