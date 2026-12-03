@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { SHARE_CARD_ASSETS } from '../lib/shareAssets.js';
 import {
   buildShareCaption,
   buildShareFileName,
@@ -46,7 +47,7 @@ export default function ShareCardModal({ tea, onClose }) {
     setWhatsappUrl('');
     setBlob(null);
 
-    renderTeaCardPng(tea, appUrl)
+    renderTeaCardPng(tea, appUrl, SHARE_CARD_ASSETS)
       .then((res) => {
         if (!active) return;
         createdUrl = URL.createObjectURL(res.blob);
