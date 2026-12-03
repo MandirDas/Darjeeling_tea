@@ -1,5 +1,11 @@
 import goldDivider from '../assets/share/gold-divider.png';
 import himalayaPeaks from '../assets/share/himalaya-peaks.png';
+import iconCup from '../assets/share/icon-cup.png';
+import iconLeaf from '../assets/share/icon-leaf.png';
+import iconScan from '../assets/share/icon-scan.png';
+import iconTemp from '../assets/share/icon-temp.png';
+import iconTime from '../assets/share/icon-time.png';
+import iconVerified from '../assets/share/icon-verified.png';
 import leafSingleA from '../assets/share/leaf-single-a.png';
 import leafSingleB from '../assets/share/leaf-single-b.png';
 import logoTile from '../assets/share/logo-tile.png';
@@ -18,4 +24,10 @@ export const SHARE_CARD_ASSETS = {
   mistyTerrace,
   goldDivider,
   sageBrush,
+  iconTemp,
+  iconTime,
+  iconLeaf,
+  iconCup,
+  iconVerified,
+  iconScan,
 };
