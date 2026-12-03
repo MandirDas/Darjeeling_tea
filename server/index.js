@@ -2,7 +2,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
 import express from 'express';
-import { extractPacketWithGemini, SUPPORTED_LANGUAGES, translateTeaFields } from './lib/gemini.js';
+import {
+  chatAboutTea,
+  extractPacketWithGemini,
+  SUPPORTED_LANGUAGES,
+  translateTeaFields,
+} from './lib/gemini.js';
 import { loadTeas, matchTea, recommendTeas } from './lib/teas.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -175,6 +180,28 @@ export function createApp() {
       return res.status(status).json({
         error: error.message || 'Translation failed.',
         code: error.code || 'TRANSLATE_FAILED',
+      });
+    }
+  });
+
+  app.post('/api/chat', async (req, res) => {
+    const { tea, question, history } = req.body || {};
+    const demoMode = process.env.DEMO_MODE === 'true';
+
+    try {
+      const result = await chatAboutTea({
+        tea,
+        question,
+        history,
+        demoMode,
+      });
+      return res.json(result);
+    } catch (error) {
+      const status = error.status || 500;
+      console.error(`[chat] error status=${status} code=${error.code || 'CHAT_FAILED'} message=${error.message}`);
+      return res.status(status).json({
+        error: error.message || 'Chat failed.',
+        code: error.code || 'CHAT_FAILED',
       });
     }
   });

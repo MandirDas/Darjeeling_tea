@@ -428,3 +428,127 @@ test('translateTeaFields translates via Gemini JSON mode, preserves cache, and s
   assert.equal(demo.demo, true);
   assert.match(demo.translated.tea_type, /বাংলা ডেমো/);
 });
+
+test('chatAboutTea caps history to last 4 messages, sends grounded systemInstruction, and supports DEMO_MODE', async () => {
+  const { chatAboutTea } = await import('../lib/gemini.js');
+  const tea = {
+    estate: 'Makaibari',
+    flush: 'first',
+    tea_type: 'Black Tea',
+    flavor_notes: ['peach', 'floral'],
+    brew_temp_c: 'UNVERIFIED',
+    brew_time_min: 'UNVERIFIED',
+  };
+
+  let capturedPayload = null;
+  const longHistory = [
+    { role: 'user', text: 'q1' },
+    { role: 'assistant', text: 'a1' },
+    { role: 'user', text: 'q2' },
+    { role: 'assistant', text: 'a2' },
+    { role: 'user', text: 'q3' },
+    { role: 'assistant', text: 'a3' },
+  ];
+
+  const live = await chatAboutTea({
+    tea,
+    question: 'What foods pair well?',
+    history: longHistory,
+    apiKey: 'test-key',
+    demoMode: false,
+    log: () => {},
+    fetchImpl: async (_url, init) => {
+      capturedPayload = JSON.parse(init.body);
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [{ text: 'General suggestion: Try light biscuits or scones.' }],
+              },
+            },
+          ],
+        }),
+      };
+    },
+  });
+
+  // 4 capped history messages + 1 current user message = 5 contents
+  assert.equal(capturedPayload.contents.length, 5);
+  assert.equal(capturedPayload.contents[0].parts[0].text, 'q2');
+  assert.match(capturedPayload.systemInstruction.parts[0].text, /General suggestion:/);
+  assert.match(live.reply, /^General suggestion:/);
+
+  const demo = await chatAboutTea({
+    tea,
+    question: 'What food pairs with this?',
+    demoMode: true,
+    log: () => {},
+  });
+  assert.equal(demo.demo, true);
+  assert.match(demo.reply, /^General suggestion:/);
+});
+
+test('HTTP endpoints /api/translate and /api/chat validate input and work in DEMO_MODE', async () => {
+  const prevDemo = process.env.DEMO_MODE;
+  process.env.DEMO_MODE = 'true';
+
+  const app = createApp();
+  const server = app.listen(0);
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const trRes = await fetch(`${baseUrl}/api/translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rowKey: 'Castleton|first|1',
+        targetLanguage: 'Nepali',
+        fields: {
+          tea_type: 'Black Tea',
+          flush_label: 'First Flush (Spring)',
+          flavor_notes: ['citrus'],
+          aroma: 'fresh',
+          liquor_color: 'gold',
+          best_time_of_day: 'Not available',
+          milk_guidance: 'No milk (best plain)',
+          estate_story: 'Founded in 1885.',
+          not_available_label: 'Not available',
+        },
+      }),
+    });
+    assert.equal(trRes.status, 200);
+    const trBody = await trRes.json();
+    assert.equal(trBody.demo, true);
+    assert.match(trBody.translated.tea_type, /नेपाली डेमो/);
+
+    const chatRes = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tea: { estate: 'Castleton', flush: 'first', tea_type: 'Black Tea', flavor_notes: ['citrus'] },
+        question: 'Tell me about the flavor notes',
+      }),
+    });
+    assert.equal(chatRes.status, 200);
+    const chatBody = await chatRes.json();
+    assert.equal(chatBody.demo, true);
+    assert.match(chatBody.reply, /Castleton/);
+
+    const badChat = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ tea: { estate: 'Castleton' }, question: '' }),
+    });
+    assert.equal(badChat.status, 400);
+  } finally {
+    server.close();
+    if (prevDemo === undefined) {
+      delete process.env.DEMO_MODE;
+    } else {
+      process.env.DEMO_MODE = prevDemo;
+    }
+  }
+});

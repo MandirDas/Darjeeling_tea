@@ -833,3 +833,72 @@ body {
   font-size: 0.84rem;
   color: var(--error-text);
 }
+
+.result-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.chat-sub {
+  margin: 0 0 0.65rem;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
+.chat-suggestions {
+  margin-bottom: 0.75rem;
+}
+
+.chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-bottom: 0.75rem;
+}
+
+.chat-bubble {
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.chat-bubble.user {
+  background: #e9f2ec;
+  align-self: flex-end;
+  max-width: 90%;
+}
+
+.chat-bubble.assistant {
+  background: var(--surface-tint);
+  border: 1px solid var(--border);
+}
+
+.chat-role {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 0.15rem;
+}
+
+.chat-text {
+  margin: 0;
+}
+
+.chat-form {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.chat-input {
+  flex: 1;
+  min-height: 48px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.95rem;
+  background: #fff;
+  color: var(--text-main);
+}

@@ -579,3 +579,118 @@ export async function translateTeaFields({
 
   return { language: targetLanguage, translated, cached: false, demo: false, modelUsed };
 }
+
+const CHAT_SYSTEM_PROMPT = [
+  'You are a concise, grounded Darjeeling tea guide helping a tourist.',
+  'Follow these rules strictly:',
+  '1. For facts about this specific tea (origin, flush, flavor, aroma, liquor, strength, brewing, elevation, story), answer using ONLY the provided tea JSON row. Never invent facts.',
+  '2. If a requested attribute in the tea JSON row is "UNVERIFIED" or empty, honestly say it is not verified in the catalog for this tea.',
+  '3. For general questions (such as food pairings, serving ideas, or general tea tips), answer briefly and start your reply with the exact prefix "General suggestion:".',
+  '4. If the question is unrelated to tea, politely decline in one short sentence.',
+  '5. Maximum 3 sentences total.',
+].join('\n');
+
+function buildDemoChatReply(tea, question) {
+  const q = String(question || '').toLowerCase();
+  if (/(pair|food|eat|snack|biscuit|dessert|serve|cold|iced)/i.test(q)) {
+    return `General suggestion: Pair ${tea.estate} (${tea.flush} flush) with light shortbread, scones, or plain pastries so its aroma stands out.`;
+  }
+  if (/(weather|code|python|crypto|politics|cricket|movie|math)/i.test(q)) {
+    return 'I can only answer questions about this Darjeeling tea and general tea serving tips.';
+  }
+  const flavors = Array.isArray(tea.flavor_notes)
+    ? tea.flavor_notes.filter((f) => String(f).toUpperCase() !== 'UNVERIFIED')
+    : [];
+  const flavorLine = flavors.length > 0 ? `Flavor notes: ${flavors.join(', ')}.` : 'Flavor notes are not verified for this lot.';
+  const brewLine =
+    tea.brew_temp_c !== 'UNVERIFIED' || tea.brew_time_min !== 'UNVERIFIED'
+      ? `Brew guide: ${tea.brew_temp_c}°C for ${tea.brew_time_min} min.`
+      : 'Specific brew time/temperature is not verified in the catalog.';
+  return `${tea.estate} (${tea.flush} flush, ${tea.tea_type}): ${flavorLine} ${brewLine}`;
+}
+
+/**
+ * Grounded Q&A about a matched tea row.
+ * Caps conversation history to the last 4 messages.
+ */
+export async function chatAboutTea({
+  tea,
+  question,
+  history = [],
+  apiKey = process.env.GEMINI_API_KEY,
+  model = process.env.GEMINI_TEXT_MODEL || 'gemini-3.5-flash-lite',
+  fallbackModels = ['gemini-3.8-flash', 'gemini-3.1-flash-lite'],
+  demoMode = process.env.DEMO_MODE === 'true',
+  timeoutMs = 10000,
+  retryDelayMs = 300,
+  fetchImpl = fetch,
+  log = console.log,
+}) {
+  const cleanQuestion = typeof question === 'string' ? question.trim().slice(0, 400) : '';
+  if (!cleanQuestion) {
+    const err = new Error('Please enter a question about this tea.');
+    err.code = 'MISSING_QUESTION';
+    err.status = 400;
+    throw err;
+  }
+  if (!tea || typeof tea !== 'object') {
+    const err = new Error('Missing matched tea details for chat context.');
+    err.code = 'MISSING_TEA';
+    err.status = 400;
+    throw err;
+  }
+
+  if (demoMode) {
+    log(`[chat] DEMO_MODE=true estate=${JSON.stringify(tea.estate)}`);
+    return {
+      reply: buildDemoChatReply(tea, cleanQuestion),
+      demo: true,
+      modelUsed: 'demo',
+    };
+  }
+
+  const cappedHistory = Array.isArray(history)
+    ? history
+        .slice(-4)
+        .filter((m) => m && typeof m.text === 'string' && m.text.trim())
+        .map((m) => ({
+          role: m.role === 'assistant' || m.role === 'model' ? 'model' : 'user',
+          parts: [{ text: m.text.trim().slice(0, 500) }],
+        }))
+    : [];
+
+  const contents = [
+    ...cappedHistory,
+    {
+      role: 'user',
+      parts: [
+        {
+          text: `Matched tea row JSON:\n${JSON.stringify(tea)}\n\nQuestion: ${cleanQuestion}`,
+        },
+      ],
+    },
+  ];
+
+  const { text, elapsedMs, modelUsed } = await callGeminiWithFallback({
+    label: 'chat',
+    apiKey,
+    models: [model, ...fallbackModels],
+    timeoutMs,
+    retryDelayMs,
+    fetchImpl,
+    log,
+    expectJson: false,
+    buildBody: (currentModel) => ({
+      systemInstruction: { parts: [{ text: CHAT_SYSTEM_PROMPT }] },
+      contents,
+      generationConfig: {
+        temperature: 0.2,
+        maxOutputTokens: 250,
+        ...(supportsThinkingLevel(currentModel) ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
+      },
+    }),
+  });
+
+  log(`[chat] success model=${modelUsed} elapsed=${elapsedMs}ms estate=${JSON.stringify(tea.estate)}`);
+  return { reply: text, demo: false, modelUsed };
+}

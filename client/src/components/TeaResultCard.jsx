@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { formatFlush, formatList, formatValue, isUnverified, toRating } from '../utils/format.js';
+import TeaChatBox from './TeaChatBox.jsx';
 
 const LANGUAGES = ['English', 'Hindi', 'Bengali', 'Nepali'];
 
@@ -152,128 +153,132 @@ export default function TeaResultCard({
   const sources = formatList(tea.source_urls);
 
   return (
-    <article className="card result-card">
-      <div className="lang-bar" role="group" aria-label="Result card language">
-        <span className="field-label">Language</span>
-        <div className="lang-pills">
-          {LANGUAGES.map((lang) => (
-            <button
-              key={lang}
-              type="button"
-              disabled={translating}
-              className={`lang-pill ${language === lang ? 'active' : ''}`}
-              onClick={() => handleLanguageChange(lang)}
-            >
-              {lang}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {translating && (
-        <p className="translate-status" role="status">
-          Translating to {language}...
-        </p>
-      )}
-      {translateError && (
-        <p className="translate-error" role="alert">
-          {translateError}
-        </p>
-      )}
-
-      <div className="result-header">
-        <div>
-          <span className="flush-pill">{activeFields.flush_label}</span>
-          <h2 className="estate-title">{formatValue(tea.estate)}</h2>
-          <p className="tea-subtitle">
-            {activeFields.tea_type}
-            {grades.length > 0 ? ` · Grades: ${grades.join(', ')}` : ''}
-          </p>
-        </div>
-        <div className="badge-stack">
-          {confidence !== null && (
-            <span className={`confidence-badge ${confidence < 0.5 ? 'low' : ''}`}>
-              {Math.round(confidence * 100)}% confidence
-            </span>
-          )}
-          {sourceLabel && <span className="confidence-badge">{sourceLabel}</span>}
-          {demo && <span className="demo-pill">Demo Mode</span>}
-        </div>
-      </div>
-
-      <section className="tasting-grid">
-        <div className="info-box">
-          <span className="field-label">Flavor Notes</span>
-          <p className="field-value">{activeFields.flavor_notes.join(', ')}</p>
-        </div>
-        <div className="info-box">
-          <span className="field-label">Aroma</span>
-          <p className="field-value">{activeFields.aroma}</p>
-        </div>
-        <div className="info-box">
-          <span className="field-label">Liquor Colour</span>
-          <p className="field-value">{activeFields.liquor_color}</p>
-        </div>
-        <div className="info-box">
-          <span className="field-label">Best Time & Milk</span>
-          <p className="field-value">
-            {activeFields.best_time_of_day} · {activeFields.milk_guidance}
-          </p>
-        </div>
-      </section>
-
-      <section className="bars-section">
-        <RatingBar label="Strength" value={tea.strength_1to5} notAvailableLabel={naLabel} />
-        <RatingBar label="Astringency" value={tea.astringency_1to5} notAvailableLabel={naLabel} />
-      </section>
-
-      <section className="brew-box">
-        <h3 className="section-heading">Brewing Guide</h3>
-        <div className="brew-grid">
-          <div>
-            <span className="field-label">Temperature</span>
-            <strong>{isUnverified(tea.brew_temp_c) ? naLabel : `${tea.brew_temp_c}°C`}</strong>
-          </div>
-          <div>
-            <span className="field-label">Steep Time</span>
-            <strong>{isUnverified(tea.brew_time_min) ? naLabel : `${tea.brew_time_min} min`}</strong>
-          </div>
-          <div>
-            <span className="field-label">Leaf / Cup</span>
-            <strong>{isUnverified(tea.grams_per_cup) ? naLabel : `${tea.grams_per_cup} g`}</strong>
-          </div>
-        </div>
-      </section>
-
-      <section className="story-box">
-        <div className="story-header">
-          <h3 className="section-heading">Estate Story</h3>
-          <span className="elevation-tag">
-            Elevation: {isUnverified(tea.elevation_m) ? naLabel : `${tea.elevation_m} m`}
-          </span>
-        </div>
-        <p className="story-text">{activeFields.estate_story}</p>
-      </section>
-
-      <AuthenticityCues cues={authenticityCues} />
-
-      <footer className="sources-row">
-        <span className="field-label">Sources: </span>
-        {sources.length > 0 ? (
-          <span className="source-links">
-            {sources.map((url, idx) => (
-              <span key={url}>
-                {idx > 0 ? ', ' : ''}
-                <a href={url} target="_blank" rel="noreferrer">
-                  {url}
-                </a>
-              </span>
+    <div className="result-wrapper">
+      <article className="card result-card">
+        <div className="lang-bar" role="group" aria-label="Result card language">
+          <span className="field-label">Language</span>
+          <div className="lang-pills">
+            {LANGUAGES.map((lang) => (
+              <button
+                key={lang}
+                type="button"
+                disabled={translating}
+                className={`lang-pill ${language === lang ? 'active' : ''}`}
+                onClick={() => handleLanguageChange(lang)}
+              >
+                {lang}
+              </button>
             ))}
-          </span>
-        ) : (
-          <span className="muted-inline">{naLabel}</span>
+          </div>
+        </div>
+
+        {translating && (
+          <p className="translate-status" role="status">
+            Translating to {language}...
+          </p>
         )}
-      </footer>
-    </article>
+        {translateError && (
+          <p className="translate-error" role="alert">
+            {translateError}
+          </p>
+        )}
+
+        <div className="result-header">
+          <div>
+            <span className="flush-pill">{activeFields.flush_label}</span>
+            <h2 className="estate-title">{formatValue(tea.estate)}</h2>
+            <p className="tea-subtitle">
+              {activeFields.tea_type}
+              {grades.length > 0 ? ` · Grades: ${grades.join(', ')}` : ''}
+            </p>
+          </div>
+          <div className="badge-stack">
+            {confidence !== null && (
+              <span className={`confidence-badge ${confidence < 0.5 ? 'low' : ''}`}>
+                {Math.round(confidence * 100)}% confidence
+              </span>
+            )}
+            {sourceLabel && <span className="confidence-badge">{sourceLabel}</span>}
+            {demo && <span className="demo-pill">Demo Mode</span>}
+          </div>
+        </div>
+
+        <section className="tasting-grid">
+          <div className="info-box">
+            <span className="field-label">Flavor Notes</span>
+            <p className="field-value">{activeFields.flavor_notes.join(', ')}</p>
+          </div>
+          <div className="info-box">
+            <span className="field-label">Aroma</span>
+            <p className="field-value">{activeFields.aroma}</p>
+          </div>
+          <div className="info-box">
+            <span className="field-label">Liquor Colour</span>
+            <p className="field-value">{activeFields.liquor_color}</p>
+          </div>
+          <div className="info-box">
+            <span className="field-label">Best Time & Milk</span>
+            <p className="field-value">
+              {activeFields.best_time_of_day} · {activeFields.milk_guidance}
+            </p>
+          </div>
+        </section>
+
+        <section className="bars-section">
+          <RatingBar label="Strength" value={tea.strength_1to5} notAvailableLabel={naLabel} />
+          <RatingBar label="Astringency" value={tea.astringency_1to5} notAvailableLabel={naLabel} />
+        </section>
+
+        <section className="brew-box">
+          <h3 className="section-heading">Brewing Guide</h3>
+          <div className="brew-grid">
+            <div>
+              <span className="field-label">Temperature</span>
+              <strong>{isUnverified(tea.brew_temp_c) ? naLabel : `${tea.brew_temp_c}°C`}</strong>
+            </div>
+            <div>
+              <span className="field-label">Steep Time</span>
+              <strong>{isUnverified(tea.brew_time_min) ? naLabel : `${tea.brew_time_min} min`}</strong>
+            </div>
+            <div>
+              <span className="field-label">Leaf / Cup</span>
+              <strong>{isUnverified(tea.grams_per_cup) ? naLabel : `${tea.grams_per_cup} g`}</strong>
+            </div>
+          </div>
+        </section>
+
+        <section className="story-box">
+          <div className="story-header">
+            <h3 className="section-heading">Estate Story</h3>
+            <span className="elevation-tag">
+              Elevation: {isUnverified(tea.elevation_m) ? naLabel : `${tea.elevation_m} m`}
+            </span>
+          </div>
+          <p className="story-text">{activeFields.estate_story}</p>
+        </section>
+
+        <AuthenticityCues cues={authenticityCues} />
+
+        <footer className="sources-row">
+          <span className="field-label">Sources: </span>
+          {sources.length > 0 ? (
+            <span className="source-links">
+              {sources.map((url, idx) => (
+                <span key={url}>
+                  {idx > 0 ? ', ' : ''}
+                  <a href={url} target="_blank" rel="noreferrer">
+                    {url}
+                  </a>
+                </span>
+              ))}
+            </span>
+          ) : (
+            <span className="muted-inline">{naLabel}</span>
+          )}
+        </footer>
+      </article>
+
+      <TeaChatBox tea={tea} />
+    </div>
   );
 }
