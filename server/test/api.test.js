@@ -707,10 +707,10 @@ test('chatAboutTea returns catalog-grounded suggestedTeas and uses memory in DEM
   assert.equal(liveRec.suggestedTeas.length, 2);
 });
 
-test('Vercel serverless entry api/index.js exports working Express handler', async () => {
-  const { default: vercelApp } = await import('../../api/index.js');
+test('Express default export in server/index.js handles /api/health and /api/teas for Vercel', async () => {
+  const { default: serverApp } = await import('../index.js');
   const http = await import('node:http');
-  const server = http.createServer(vercelApp).listen(0);
+  const server = http.createServer(serverApp).listen(0);
   const { port } = server.address();
 
   try {

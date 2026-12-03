@@ -10,6 +10,8 @@ const VALID_FLUSHES = ['first', 'second', 'monsoon', 'autumn'];
 function resolveDataPath(dataPath) {
   if (dataPath !== DEFAULT_DATA_PATH) return dataPath;
   if (fs.existsSync(DEFAULT_DATA_PATH)) return DEFAULT_DATA_PATH;
+  const serviceLocalPath = path.resolve(__dirname, '..', 'data', 'teas.json');
+  if (fs.existsSync(serviceLocalPath)) return serviceLocalPath;
   const cwdPath = path.join(process.cwd(), 'data', 'teas.json');
   if (fs.existsSync(cwdPath)) return cwdPath;
   return DEFAULT_DATA_PATH;

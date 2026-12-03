@@ -72,9 +72,10 @@ Contains 30 verified rows across 10 Darjeeling estates (`Makaibari`, `Castleton`
    git remote add origin <your-github-repo-url>
    git push -u origin main
    ```
-2. Import the repository in **Vercel** (configured via [vercel.json](./vercel.json) and [api/index.js](./api/index.js)):
-   - Build Command: `npm run build`
-   - Output Directory: `client/dist`
+2. Import the repository in **Vercel** (configured for **Vercel Services** via [vercel.json](./vercel.json)):
+   - `client` service (`root: "client"`, `framework: "vite"`, `outputDirectory: "dist"`) serves `/`
+   - `server` service (`root: "server"`, `framework: "express"`, `entrypoint: "index.js"`) serves `/api/*`
+   - Test both services locally with `vercel dev` (after `vercel login`) or `npm run dev`.
    - Add Environment Variables in Vercel Project Settings:
      - `GEMINI_API_KEY` (required for live scan, translate, and chat)
      - `GEMINI_MODEL=gemini-4-hydrogen`

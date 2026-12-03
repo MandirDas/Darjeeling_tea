@@ -266,13 +266,16 @@ export function createApp({
   return app;
 }
 
+const defaultApp = createApp();
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const port = Number(process.env.PORT || 3001);
-  const app = createApp();
-  app.listen(port, () => {
+  defaultApp.listen(port, () => {
     const mode = process.env.DEMO_MODE === 'true' ? 'DEMO' : 'LIVE';
     const model = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
     const fallback = process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite';
     console.log(`[server] listening on http://localhost:${port} mode=${mode} model=${model} fallback=${fallback}`);
   });
 }
+
+export default defaultApp;
