@@ -63,3 +63,4 @@ Contains 30 verified rows across 10 Darjeeling estates (`Makaibari`, `Castleton`
 - `npm test` — Run server unit & mocked API tests (`node --test`)
 - `npm run check:gemini` — Verify `GEMINI_API_KEY` in `.env` and test `gemini-4-hydrogen` (or `-- --model <name>`)
 - `npm run build` — Build production client bundle into `client/dist`
+# Darjeeling_tea
