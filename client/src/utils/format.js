@@ -41,6 +41,27 @@ export function toRating(value) {
   return Math.round(num);
 }
 
+export function parseNumericRange(value) {
+  if (isUnverified(value)) return null;
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return { min: value, max: value, mid: value, isRange: false };
+  }
+  const str = String(value).trim();
+  const rangeMatch = str.match(/^(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)$/);
+  if (rangeMatch) {
+    const low = Number(rangeMatch[1]);
+    const high = Number(rangeMatch[2]);
+    if (Number.isFinite(low) && Number.isFinite(high) && high >= low) {
+      return { min: low, max: high, mid: (low + high) / 2, isRange: low !== high };
+    }
+  }
+  const single = Number(str.replace(/[^\d.]/g, ''));
+  if (str && /\d/.test(str) && Number.isFinite(single)) {
+    return { min: single, max: single, mid: single, isRange: false };
+  }
+  return null;
+}
+
 export function getTeaKey(tea) {
   if (!tea) return '';
   return `${tea.estate}|${tea.flush}|${(tea.source_urls || [])[0] || ''}`;

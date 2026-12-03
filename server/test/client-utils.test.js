@@ -8,6 +8,7 @@ import {
   getLiquorSwatchColor,
   getTeaKey,
   isUnverified,
+  parseNumericRange,
 } from '../../client/src/utils/format.js';
 import { loadTeas } from '../lib/teas.js';
 
@@ -133,4 +134,17 @@ test('memory helpers store and clear taste profile and capped tea chat history',
 
   clearTeaChat(key, mockStorage);
   assert.deepEqual(loadTeaChat(key, mockStorage), []);
+});
+
+test('parseNumericRange handles single numbers, ranges, and UNVERIFIED', () => {
+  assert.deepEqual(parseNumericRange(1524), { min: 1524, max: 1524, mid: 1524, isRange: false });
+  assert.deepEqual(parseNumericRange('1000-1830'), {
+    min: 1000,
+    max: 1830,
+    mid: 1415,
+    isRange: true,
+  });
+  assert.deepEqual(parseNumericRange('85–90'), { min: 85, max: 90, mid: 87.5, isRange: true });
+  assert.equal(parseNumericRange('UNVERIFIED'), null);
+  assert.equal(parseNumericRange(null), null);
 });

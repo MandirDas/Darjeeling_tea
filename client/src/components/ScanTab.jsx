@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { formatFlush, getTeaKey } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
+import { MiniRailwayLoader } from './TeaInfographics.jsx';
 import TeaResultCard, { AuthenticityCues } from './TeaResultCard.jsx';
 
 const SAMPLE_PACKETS = [
@@ -370,9 +371,7 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
             <p className="scanning-sub">
               Extracting estate, flush &amp; visible GI marks, then matching our verified dataset.
             </p>
-            <div className="scanning-bar-track" aria-hidden="true">
-              <div className="scanning-bar-fill" />
-            </div>
+            <MiniRailwayLoader caption="Chugging through Darjeeling estates..." />
           </div>
         )}
 

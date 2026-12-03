@@ -9,33 +9,20 @@ import {
   getLiquorSwatchColor,
   getTeaKey,
   isUnverified,
-  toRating,
 } from '../utils/format.js';
 import BrewTimer from './BrewTimer.jsx';
 import TeaChatBox from './TeaChatBox.jsx';
+import {
+  BrewingInfographicGrid,
+  DarjeelingRailwayBanner,
+  EstateOriginInfographic,
+  SealVector,
+  TasteBalanceInfographic,
+  TeaCupInfographic,
+} from './TeaInfographics.jsx';
 
 const LANGUAGES = ['English', 'Hindi', 'Bengali', 'Nepali'];
 const FEEDBACK_STORAGE_KEY = 'darjeeling_tea_ai_feedback_v1';
-
-function RatingBar({ label, value, notAvailableLabel = 'Not available' }) {
-  const rating = toRating(value);
-  return (
-    <div className="rating-row">
-      <div className="rating-header">
-        <span className="field-label">{label}</span>
-        <span className="rating-num">{rating ? `${rating}/5` : notAvailableLabel}</span>
-      </div>
-      <div className="rating-track" aria-label={`${label}: ${rating || 0} out of 5`}>
-        {[1, 2, 3, 4, 5].map((step) => (
-          <span
-            key={step}
-            className={`rating-segment ${rating && step <= rating ? 'filled' : ''}`}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 function cueStatus(val) {
   if (val === true) return { label: 'seen', symbol: '✓', cls: 'cue-seen' };
@@ -49,28 +36,50 @@ export function AuthenticityCues({ cues }) {
   const board = cueStatus(cues.tea_board_mark_visible);
 
   return (
-    <section className="cues-box">
-      <h3 className="section-heading">Authenticity cues</h3>
-      <div className="cues-grid">
-        <div className="cue-item">
-          <span className="field-label">Darjeeling GI Logo</span>
-          <span className={`cue-pill ${logo.cls}`}>
-            <span aria-hidden="true">{logo.symbol}</span> {logo.label}
-          </span>
+    <section className="cues-box stamp-cues-card">
+      <div className="cues-head-row">
+        <div>
+          <span className="cues-kicker">Packet Stamp Check</span>
+          <h3 className="section-heading">Authenticity cues</h3>
         </div>
-        <div className="cue-item">
-          <span className="field-label">Tea Board Mark</span>
-          <span className={`cue-pill ${board.cls}`}>
-            <span aria-hidden="true">{board.symbol}</span> {board.label}
-          </span>
+        <span className="cues-stamp-tag" aria-hidden="true">GI INSPECT</span>
+      </div>
+
+      <div className="cues-seals-grid">
+        <div className="cue-seal-card">
+          <SealVector kind="gi" status={cues.darjeeling_logo_visible} />
+          <div className="cue-seal-meta">
+            <span className="field-label">Darjeeling GI Logo</span>
+            <span className={`cue-pill ${logo.cls}`}>
+              <span aria-hidden="true">{logo.symbol}</span> {logo.label}
+            </span>
+          </div>
         </div>
-        <div className="cue-item cue-wide">
-          <span className="field-label">Certification Number</span>
-          <span className="field-value">
-            {cues.certification_number_text || 'Not seen / unclear'}
-          </span>
+
+        <div className="cue-seal-card">
+          <SealVector kind="board" status={cues.tea_board_mark_visible} />
+          <div className="cue-seal-meta">
+            <span className="field-label">Tea Board Mark</span>
+            <span className={`cue-pill ${board.cls}`}>
+              <span aria-hidden="true">{board.symbol}</span> {board.label}
+            </span>
+          </div>
+        </div>
+
+        <div className="cue-cert-ribbon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path d="M7 10h10M7 14h6" />
+          </svg>
+          <div className="cue-cert-text">
+            <span className="field-label">Certification Number</span>
+            <span className="field-value">
+              {cues.certification_number_text || 'Not seen / unclear'}
+            </span>
+          </div>
         </div>
       </div>
+
       {cues.notes && <p className="cue-notes">{cues.notes}</p>}
       <p className="cue-disclaimer">
         Based on what is visible in the photo. This is not proof of authenticity.
@@ -180,6 +189,11 @@ export default function TeaResultCard({
   const propTeaKey = useMemo(() => getTeaKey(tea), [tea]);
   const rowKey = useMemo(() => getTeaKey(activeTea), [activeTea]);
 
+  const effectiveIsSaved = useMemo(
+    () => (overrideTea ? loadBookmarks().includes(rowKey) : isSaved),
+    [overrideTea, rowKey, isSaved, bookmarkTick]
+  );
+
   useEffect(() => {
     setOverrideTea(null);
   }, [propTeaKey]);
@@ -279,10 +293,9 @@ export default function TeaResultCard({
   const hasPhoto = !isUnverified(activeTea.image_url) && !imgHidden;
   const swatchColor = getLiquorSwatchColor(activeTea.liquor_color);
   const confMeta = !overrideTea && confidence !== null ? getConfidenceMeta(confidence) : null;
-  const effectiveIsSaved = useMemo(
-    () => (overrideTea ? loadBookmarks().includes(rowKey) : isSaved),
-    [overrideTea, rowKey, isSaved, bookmarkTick]
-  );
+  const isMilkRecommended = isUnverified(activeTea.milk_recommended)
+    ? null
+    : String(activeTea.milk_recommended).toLowerCase() === 'yes';
 
   function handleSelectSuggestedTea(nextTea) {
     if (onSelectTea) {
@@ -303,6 +316,7 @@ export default function TeaResultCard({
           &larr; Back to {formatValue(tea.estate)}
         </button>
       )}
+
       <article
         className={`card result-card ${darkCard ? 'result-card-dark' : ''} ${
           translating ? 'is-translating' : ''
@@ -313,6 +327,7 @@ export default function TeaResultCard({
             <div className="magic-sweep-beam" />
           </div>
         )}
+
         <div className="lang-bar" role="group" aria-label="Result card controls">
           <div className="lang-pills">
             {LANGUAGES.map((lang) => (
@@ -348,168 +363,147 @@ export default function TeaResultCard({
           </p>
         )}
 
-        <div className="result-header cascade-item" style={{ '--cascade-i': 0 }}>
-          <div className="result-title-block">
-            <span className="flush-pill">{activeFields.flush_label}</span>
-            <h2 className="estate-title">{formatValue(activeTea.estate)}</h2>
-            <p className="tea-subtitle">
-              {activeFields.tea_type}
-              {!isUnverified(activeTea.elevation_m) ? ` · ${activeTea.elevation_m} m` : ''}
-            </p>
-          </div>
-          <div className="badge-stack">
-            {onToggleBookmark && (
-              <button
-                type="button"
-                className={`bookmark-btn ${effectiveIsSaved ? 'saved' : ''}`}
-                aria-pressed={effectiveIsSaved}
-                aria-label={effectiveIsSaved ? 'Remove bookmark' : 'Save tea bookmark'}
-                onClick={() => {
-                  onToggleBookmark(activeTea);
-                  setBookmarkTick((t) => t + 1);
-                }}
-              >
-                <span aria-hidden="true">{effectiveIsSaved ? '♥' : '♡'}</span>{' '}
-                {effectiveIsSaved ? 'Saved' : 'Save'}
-              </button>
-            )}
-            {confMeta && (
-              <span className={`confidence-badge ${confMeta.tier}`}>
-                <span aria-hidden="true">{confMeta.symbol}</span> {confMeta.label}
-              </span>
-            )}
-            {!overrideTea && sourceLabel && <span className="confidence-badge">{sourceLabel}</span>}
-            {!overrideTea && demo && <span className="demo-pill">Demo</span>}
-          </div>
+        {/* Animated Darjeeling Himalayan Railway Panorama */}
+        <div className="cascade-item" style={{ '--cascade-i': 0 }}>
+          <DarjeelingRailwayBanner
+            estate={activeTea.estate}
+            flush={activeTea.flush}
+            flushLabel={activeFields.flush_label}
+            elevationM={activeTea.elevation_m}
+            dark={darkCard}
+          />
         </div>
 
-        {hasPhoto && (
-          <div className="result-photo-wrap cascade-item" style={{ '--cascade-i': 1 }}>
-            <img
-              src={activeTea.image_url}
-              alt={`${activeTea.estate} ${activeTea.flush} packet`}
-              className="result-photo"
-              loading="lazy"
-              onError={() => setImgHidden(true)}
-            />
-          </div>
-        )}
-
-        {(grades.length > 0 ||
-          activeFields.flavor_notes[0] !== naLabel ||
-          (activeFields.best_for && activeFields.best_for[0] !== naLabel)) && (
-          <div className="result-chips-row cascade-item" style={{ '--cascade-i': 2 }}>
-            {grades.map((g) => (
-              <span key={`grade-${g}`} className="chip-badge chip-grade">
-                Grade: {g}
-              </span>
-            ))}
-            {activeFields.flavor_notes
-              .filter((f) => f && f !== 'Not available' && f !== naLabel)
-              .map((f) => (
-                <span key={`flavor-${f}`} className="chip-badge chip-flavor">
-                  {f}
-                </span>
-              ))}
-            {(activeFields.best_for || [])
-              .filter((b) => b && b !== 'Not available' && b !== naLabel)
-              .map((b) => (
-                <span key={`bestfor-${b}`} className="chip-badge chip-goal">
-                  Best for: {b}
-                </span>
-              ))}
-          </div>
-        )}
-
-        <section className="tasting-grid cascade-item" style={{ '--cascade-i': 3 }}>
-          <div className="info-box">
-            <span className="field-label">Aroma</span>
-            <p className="field-value">{activeFields.aroma}</p>
-          </div>
-          <div className="info-box">
-            <span className="field-label">Liquor Colour</span>
-            <p className="field-value swatch-line">
-              {swatchColor && (
-                <span
-                  className="liquor-swatch"
-                  style={{ backgroundColor: swatchColor }}
-                  aria-hidden="true"
-                />
+        {/* Identity + Photo + Tasting Notes Header */}
+        <div className="result-hero-block cascade-item" style={{ '--cascade-i': 1 }}>
+          <div className="result-header">
+            <div className="result-title-block">
+              <h2 className="estate-title">{formatValue(activeTea.estate)}</h2>
+              <p className="tea-subtitle">
+                {activeFields.tea_type}
+                {!isUnverified(activeTea.elevation_m) ? ` · ${activeTea.elevation_m} m` : ''}
+              </p>
+            </div>
+            <div className="badge-stack">
+              {onToggleBookmark && (
+                <button
+                  type="button"
+                  className={`bookmark-btn ${effectiveIsSaved ? 'saved' : ''}`}
+                  aria-pressed={effectiveIsSaved}
+                  aria-label={effectiveIsSaved ? 'Remove bookmark' : 'Save tea bookmark'}
+                  onClick={() => {
+                    onToggleBookmark(activeTea);
+                    setBookmarkTick((t) => t + 1);
+                  }}
+                >
+                  <span aria-hidden="true">{effectiveIsSaved ? '♥' : '♡'}</span>{' '}
+                  {effectiveIsSaved ? 'Saved' : 'Save'}
+                </button>
               )}
-              <span>{activeFields.liquor_color}</span>
-            </p>
-          </div>
-          <div className="info-box">
-            <span className="field-label">Caffeine Level</span>
-            <p className="field-value">{activeFields.caffeine_level || naLabel}</p>
-          </div>
-          <div className="info-box">
-            <span className="field-label">Best Time &amp; Milk</span>
-            <p className="field-value">
-              {activeFields.best_time_of_day} · {activeFields.milk_guidance}
-            </p>
-          </div>
-        </section>
-
-        <section className="bars-section cascade-item" style={{ '--cascade-i': 4 }}>
-          <RatingBar label="Strength" value={activeTea.strength_1to5} notAvailableLabel={naLabel} />
-          <RatingBar label="Astringency" value={activeTea.astringency_1to5} notAvailableLabel={naLabel} />
-        </section>
-
-        <section className="brew-box cascade-item" style={{ '--cascade-i': 5 }}>
-          <h3 className="section-heading">Brewing Guide</h3>
-          <div className="brew-grid">
-            <div className="brew-tile">
-              <span className="brew-icon" aria-hidden="true">🌡</span>
-              <span className="field-label">Temperature</span>
-              <strong>{isUnverified(activeTea.brew_temp_c) ? naLabel : `${activeTea.brew_temp_c}°C`}</strong>
-            </div>
-            <div className="brew-tile">
-              <span className="brew-icon" aria-hidden="true">⏱</span>
-              <span className="field-label">Steep Time</span>
-              <strong>{isUnverified(activeTea.brew_time_min) ? naLabel : `${activeTea.brew_time_min} min`}</strong>
-            </div>
-            <div className="brew-tile">
-              <span className="brew-icon" aria-hidden="true">🍃</span>
-              <span className="field-label">Leaf / Cup</span>
-              <strong>{isUnverified(activeTea.grams_per_cup) ? naLabel : `${activeTea.grams_per_cup} g`}</strong>
+              {confMeta && (
+                <span className={`confidence-badge ${confMeta.tier}`}>
+                  <span aria-hidden="true">{confMeta.symbol}</span> {confMeta.label}
+                </span>
+              )}
+              {!overrideTea && sourceLabel && <span className="confidence-badge">{sourceLabel}</span>}
+              {!overrideTea && demo && <span className="demo-pill">Demo</span>}
             </div>
           </div>
-          <BrewTimer
-            brewTimeMin={activeTea.brew_time_min}
-            brewTempC={activeTea.brew_temp_c}
-            gramsPerCup={activeTea.grams_per_cup}
-            naLabel={naLabel}
-          />
-        </section>
 
-        <section className="story-box cascade-item" style={{ '--cascade-i': 6 }}>
-          <div className="story-header">
-            <h3 className="section-heading">Estate Story</h3>
-            <span className="elevation-tag">
-              Elevation: {isUnverified(activeTea.elevation_m) ? naLabel : `${activeTea.elevation_m} m`}
-            </span>
-          </div>
-          <p className="story-text">{activeFields.estate_story}</p>
-          {mapUrl && (
-            <div className="map-link-row">
-              <a
-                href={mapUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="btn btn-secondary btn-sm map-btn"
-              >
-                View Estate on Map ↗
-              </a>
+          {hasPhoto && (
+            <div className="result-photo-stage">
+              <div className="photo-pedestal-ring" aria-hidden="true" />
+              <img
+                src={activeTea.image_url}
+                alt={`${activeTea.estate} ${activeTea.flush} packet`}
+                className="result-photo"
+                loading="lazy"
+                onError={() => setImgHidden(true)}
+              />
             </div>
           )}
-        </section>
 
-        <div className="cascade-item" style={{ '--cascade-i': 7 }}>
+          {(grades.length > 0 ||
+            activeFields.flavor_notes[0] !== naLabel ||
+            (activeFields.best_for && activeFields.best_for[0] !== naLabel)) && (
+            <div className="result-chips-row">
+              {grades.map((g) => (
+                <span key={`grade-${g}`} className="chip-badge chip-grade">
+                  Grade: {g}
+                </span>
+              ))}
+              {activeFields.flavor_notes
+                .filter((f) => f && f !== 'Not available' && f !== naLabel)
+                .map((f) => (
+                  <span key={`flavor-${f}`} className="chip-badge chip-flavor">
+                    <span className="chip-dot-leaf" aria-hidden="true" />
+                    {f}
+                  </span>
+                ))}
+              {(activeFields.best_for || [])
+                .filter((b) => b && b !== 'Not available' && b !== naLabel)
+                .map((b) => (
+                  <span key={`bestfor-${b}`} className="chip-badge chip-goal">
+                    ★ Best for: {b}
+                  </span>
+                ))}
+            </div>
+          )}
+        </div>
+
+        {/* Cup Liquor & Sensory Vector Infographic */}
+        <div className="cascade-item" style={{ '--cascade-i': 2 }}>
+          <TeaCupInfographic
+            activeFields={activeFields}
+            swatchColor={swatchColor}
+            isMilkRecommended={isMilkRecommended}
+            milkRaw={activeTea.milk_recommended}
+            naLabel={naLabel}
+            dark={darkCard}
+          />
+        </div>
+
+        {/* Strength & Astringency Leaf Meters + Balance Quadrant */}
+        <div className="cascade-item" style={{ '--cascade-i': 3 }}>
+          <TasteBalanceInfographic
+            strengthValue={activeTea.strength_1to5}
+            astringencyValue={activeTea.astringency_1to5}
+            notAvailableLabel={naLabel}
+          />
+        </div>
+
+        {/* Brewing Dial Infographics + Live Timer */}
+        <div className="cascade-item" style={{ '--cascade-i': 4 }}>
+          <BrewingInfographicGrid
+            tea={activeTea}
+            naLabel={naLabel}
+            brewTimerNode={
+              <BrewTimer
+                brewTimeMin={activeTea.brew_time_min}
+                brewTempC={activeTea.brew_temp_c}
+                gramsPerCup={activeTea.grams_per_cup}
+                naLabel={naLabel}
+              />
+            }
+          />
+        </div>
+
+        {/* Himalayan Elevation Profile & Estate Story */}
+        <div className="cascade-item" style={{ '--cascade-i': 5 }}>
+          <EstateOriginInfographic
+            tea={activeTea}
+            story={activeFields.estate_story}
+            mapUrl={mapUrl}
+            naLabel={naLabel}
+          />
+        </div>
+
+        {/* GI Seal Inspection Infographic */}
+        <div className="cascade-item" style={{ '--cascade-i': 6 }}>
           <AuthenticityCues cues={overrideTea ? null : authenticityCues} />
         </div>
 
-        <footer className="sources-row cascade-item" style={{ '--cascade-i': 8 }}>
+        <footer className="sources-row cascade-item" style={{ '--cascade-i': 7 }}>
           <span className="field-label">Sources: </span>
           {sources.length > 0 ? (
             <span className="source-links">
