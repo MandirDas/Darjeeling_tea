@@ -230,100 +230,100 @@ export function matchTea(extraction, teas) {
   }
 
   if (targetFlush) {
-    const matchingRows = estateRows.filter((t) => normalizeFlush(t.flush) === targetFlush);
-    if (matchingRows.length > 0) {
-      return {
-        matchType: 'exact',
-        matchedEstate: estateMatch.estate,
-        availableFlushes,
-        tea: pickBestFlushRow(matchingRows, safe),
-        score: estateMatch.score,
-      };
-    }
-  }
-
-  return {
-    matchType: 'partial',
-    matchedEstate: estateMatch.estate,
-    availableFlushes,
-    tea: null,
-    score: estateMatch.score,
-  };
-}
-
-function toNumberOrDefault(value, fallback = 3) {
-  const num = Number(value);
-  return Number.isFinite(num) && num >= 1 && num <= 5 ? num : fallback;
-}
-
-function isUnverified(value) {
-  return typeof value === 'string' && value.trim().toUpperCase() === 'UNVERIFIED';
-}
-
-/**
- * Deterministic scoring for the 3-question quiz.
- * preferences: { strength: 'mild'|'bold', time: 'morning'|'evening', milk: 'yes'|'no' }
- */
-export function recommendTeas(preferences, teas) {
-  const prefStrength = preferences?.strength === 'bold' ? 'bold' : 'mild';
-  const prefTime = preferences?.time === 'evening' ? 'evening' : 'morning';
-  const prefMilk = preferences?.milk === 'yes' ? 'yes' : 'no';
-
-  const scored = teas.map((tea) => {
-    let score = 0;
-    const reasons = [];
-
-    const strength = toNumberOrDefault(tea.strength_1to5, 3);
-    const astringency = toNumberOrDefault(tea.astringency_1to5, 3);
-    const intensity = (strength + astringency) / 2;
-
-    if (prefStrength === 'mild') {
-      const mildPoints = (6 - intensity) * 2; // 2..10
-      score += mildPoints;
-      if (intensity <= 3) {
-        reasons.push(`gentle strength (${strength}/5) & astringency (${astringency}/5)`);
-      }
-    } else {
-      const boldPoints = intensity * 2; // 2..10
-      score += boldPoints;
-      if (intensity >= 3) {
-        reasons.push(`richer body (strength ${strength}/5, astringency ${astringency}/5)`);
+      const matchingRows = estateRows.filter((t) => normalizeFlush(t.flush) === targetFlush);
+      if (matchingRows.length > 0) {
+        return {
+          matchType: 'exact',
+          matchedEstate: estateMatch.estate,
+          availableFlushes,
+          tea: pickBestFlushRow(matchingRows, safe),
+          score: estateMatch.score,
+        };
       }
     }
-
-    const bestTime = normalizeText(tea.best_time_of_day);
-    if (bestTime && !isUnverified(tea.best_time_of_day)) {
-      if (bestTime.includes(prefTime)) {
-        score += 5;
-        reasons.push(`suited for ${prefTime} (${tea.best_time_of_day})`);
-      } else if (bestTime.includes('anytime') || bestTime.includes('all day')) {
-        score += 2;
-        reasons.push(`flexible timing (${tea.best_time_of_day})`);
-      }
-    }
-
-    const milkRec = normalizeText(tea.milk_recommended);
-    if (milkRec && !isUnverified(tea.milk_recommended)) {
-      const supportsMilk = milkRec === 'yes' || milkRec === 'true';
-      const wantsMilk = prefMilk === 'yes';
-      if (supportsMilk === wantsMilk) {
-        score += 5;
-        reasons.push(wantsMilk ? 'pairs well with milk' : 'best enjoyed without milk');
-      }
-    }
-
-    const reasonText =
-      reasons.length > 0
-        ? `Matches your taste: ${reasons.join('; ')}.`
-        : `Closest available option in the current catalog (${tea.flush} flush).`;
 
     return {
-      tea,
-      score: Number(score.toFixed(2)),
-      reason: reasonText,
+      matchType: 'partial',
+      matchedEstate: estateMatch.estate,
+      availableFlushes,
+      tea: null,
+      score: estateMatch.score,
     };
-  });
+  }
 
-  scored.sort((a, b) => b.score - a.score);
-  return scored.slice(0, 3);
-}
+  function toNumberOrDefault(value, fallback = 3) {
+    const num = Number(value);
+    return Number.isFinite(num) && num >= 1 && num <= 5 ? num : fallback;
+  }
+
+  function isUnverified(value) {
+    return typeof value === 'string' && value.trim().toUpperCase() === 'UNVERIFIED';
+  }
+
+  /**
+   * Deterministic scoring for the 3-question quiz.
+   * preferences: { strength: 'mild'|'bold', time: 'morning'|'evening', milk: 'yes'|'no' }
+   */
+  export function recommendTeas(preferences, teas) {
+    const prefStrength = preferences?.strength === 'bold' ? 'bold' : 'mild';
+    const prefTime = preferences?.time === 'evening' ? 'evening' : 'morning';
+    const prefMilk = preferences?.milk === 'yes' ? 'yes' : 'no';
+
+    const scored = teas.map((tea) => {
+      let score = 0;
+      const reasons = [];
+
+      const strength = toNumberOrDefault(tea.strength_1to5, 3);
+      const astringency = toNumberOrDefault(tea.astringency_1to5, 3);
+      const intensity = (strength + astringency) / 2;
+
+      if (prefStrength === 'mild') {
+        const mildPoints = (6 - intensity) * 2; // 2..10
+        score += mildPoints;
+        if (intensity <= 3) {
+          reasons.push(`gentle strength (${strength}/5) & astringency (${astringency}/5)`);
+        }
+      } else {
+        const boldPoints = intensity * 2; // 2..10
+        score += boldPoints;
+        if (intensity >= 3) {
+          reasons.push(`richer body (strength ${strength}/5, astringency ${astringency}/5)`);
+        }
+      }
+
+      const bestTime = normalizeText(tea.best_time_of_day);
+      if (bestTime && !isUnverified(tea.best_time_of_day)) {
+        if (bestTime.includes(prefTime)) {
+          score += 5;
+          reasons.push(`suited for ${prefTime} (${tea.best_time_of_day})`);
+        } else if (bestTime.includes('anytime') || bestTime.includes('all day')) {
+          score += 2;
+          reasons.push(`flexible timing (${tea.best_time_of_day})`);
+        }
+      }
+
+      const milkRec = normalizeText(tea.milk_recommended);
+      if (milkRec && !isUnverified(tea.milk_recommended)) {
+        const supportsMilk = milkRec === 'yes' || milkRec === 'true';
+        const wantsMilk = prefMilk === 'yes';
+        if (supportsMilk === wantsMilk) {
+          score += 5;
+          reasons.push(wantsMilk ? 'pairs well with milk' : 'best enjoyed without milk');
+        }
+      }
+
+      const reasonText =
+        reasons.length > 0
+          ? `Matches your taste: ${reasons.join('; ')}.`
+          : `Closest available option in the current catalog (${tea.flush} flush).`;
+
+      return {
+        tea,
+        score: Number(score.toFixed(2)),
+        reason: reasonText,
+      };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.slice(0, 3);
+  }

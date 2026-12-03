@@ -35,14 +35,14 @@ const EXTRACTION_SCHEMA = {
 };
 
 const EXTRACTION_PROMPT = [
-  'You are reading a photo of a Darjeeling tea packet or tin.',
-  'Extract ONLY text and details that are actually visible on the label.',
+  'You are reading 1 or 2 photos of a Darjeeling tea packet or tin (front and/or back label).',
+  'Extract ONLY text and details that are actually visible across the provided label image(s) and merge them into one result.',
   'Rules:',
   '- Do NOT guess or infer tea details from memory.',
   '- Use null for any field that is not clearly visible on the packet.',
   '- For flush, only use one of: "first", "second", "monsoon", "autumn", or null.',
   '- Set confidence between 0 and 1 based on image clarity and text legibility.',
-  '- In visible_text, list the key text you can read on the packet.',
+  '- In visible_text, list the key text you can read across the image(s).',
 ].join('\n');
 
 export const DEMO_EXTRACTION = {
@@ -78,9 +78,28 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function supportsThinkingLevel(model) {
+  return /gemini-4-|gemini-3\.8-/i.test(String(model || ''));
+}
+
+function normalizeImagesInput({ images, imageBase64, mimeType }) {
+  if (Array.isArray(images) && images.length > 0) {
+    return images
+      .slice(0, 2)
+      .map((img) => ({
+        imageBase64: img?.imageBase64 || '',
+        mimeType: img?.mimeType || 'image/jpeg',
+      }))
+      .filter((img) => typeof img.imageBase64 === 'string' && img.imageBase64.trim());
+  }
+  if (typeof imageBase64 === 'string' && imageBase64.trim()) {
+    return [{ imageBase64, mimeType: mimeType || 'image/jpeg' }];
+  }
+  return [];
+}
+
 async function callGeminiVisionOnce({
-  imageBase64,
-  mimeType,
+  images,
   apiKey,
   model,
   timeoutMs,
@@ -88,6 +107,23 @@ async function callGeminiVisionOnce({
 }) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
   const startedAt = Date.now();
+
+  const parts = [
+    { text: EXTRACTION_PROMPT },
+    ...images.map((img) => ({
+      inlineData: {
+        mimeType: img.mimeType,
+        data: img.imageBase64,
+      },
+    })),
+  ];
+
+  const generationConfig = {
+    temperature: 0.1,
+    responseMimeType: 'application/json',
+    responseSchema: EXTRACTION_SCHEMA,
+    ...(supportsThinkingLevel(model) ? { thinkingConfig: { thinkingLevel: 'LOW' } } : {}),
+  };
 
   let response;
   try {
@@ -99,24 +135,8 @@ async function callGeminiVisionOnce({
       },
       signal: AbortSignal.timeout(timeoutMs),
       body: JSON.stringify({
-        contents: [
-          {
-            parts: [
-              { text: EXTRACTION_PROMPT },
-              {
-                inlineData: {
-                  mimeType,
-                  data: imageBase64,
-                },
-              },
-            ],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.1,
-          responseMimeType: 'application/json',
-          responseSchema: EXTRACTION_SCHEMA,
-        },
+        contents: [{ parts }],
+        generationConfig,
       }),
     });
   } catch (error) {
@@ -187,11 +207,12 @@ async function callGeminiVisionOnce({
  * Retries transient 503/429/timeout failures across fallback models.
  */
 export async function extractPacketWithGemini({
+  images,
   imageBase64,
   mimeType,
   apiKey = process.env.GEMINI_API_KEY,
-  model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
-  fallbackModels = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.8-flash,gemini-4-hydrogen')
+  model = process.env.GEMINI_MODEL || 'gemini-4-hydrogen',
+  fallbackModels = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite')
     .split(',')
     .map((m) => m.trim())
     .filter(Boolean),
@@ -213,6 +234,7 @@ export async function extractPacketWithGemini({
     throw err;
   }
 
+  const normalizedImages = normalizeImagesInput({ images, imageBase64, mimeType });
   const candidateModels = [...new Set([model, ...fallbackModels].filter(Boolean))];
   // If only one model is configured, retry it once on transient errors
   const attempts = candidateModels.length === 1 ? [candidateModels[0], candidateModels[0]] : candidateModels;
@@ -220,12 +242,13 @@ export async function extractPacketWithGemini({
   let lastError = null;
   for (let i = 0; i < attempts.length; i += 1) {
     const currentModel = attempts[i];
-    const perAttemptTimeout = Math.max(4000, Math.min(timeoutMs, 8000));
+    const perAttemptTimeout = Math.max(4000, Math.min(timeoutMs, 10000));
     try {
-      log(`[gemini] attempt ${i + 1}/${attempts.length} model=${currentModel} mime=${mimeType}`);
+      log(
+        `[gemini] attempt ${i + 1}/${attempts.length} model=${currentModel} imageCount=${normalizedImages.length}`
+      );
       const { extraction, elapsedMs } = await callGeminiVisionOnce({
-        imageBase64,
-        mimeType,
+        images: normalizedImages,
         apiKey,
         model: currentModel,
         timeoutMs: perAttemptTimeout,

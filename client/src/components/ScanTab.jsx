@@ -4,8 +4,10 @@ import { compressImage } from '../utils/image.js';
 import TeaResultCard from './TeaResultCard.jsx';
 
 export default function ScanTab({ teas, demoMode }) {
-  const fileInputRef = useRef(null);
-  const [previewUrl, setPreviewUrl] = useState('');
+  const frontInputRef = useRef(null);
+  const backInputRef = useRef(null);
+  const [frontImage, setFrontImage] = useState(null);
+  const [backImage, setBackImage] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [scanResult, setScanResult] = useState(null);
@@ -55,7 +57,7 @@ export default function ScanTab({ teas, demoMode }) {
     }
   }
 
-  async function handleFileChange(event) {
+  async function handleFileSelect(slot, event) {
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -65,11 +67,11 @@ export default function ScanTab({ teas, demoMode }) {
 
     try {
       const compressed = await compressImage(file);
-      setPreviewUrl(compressed.previewUrl);
-      await submitScanPayload({
-        imageBase64: compressed.base64,
-        mimeType: compressed.mimeType,
-      });
+      if (slot === 'front') {
+        setFrontImage(compressed);
+      } else {
+        setBackImage(compressed);
+      }
     } catch (err) {
       setError(err.message || 'Could not process this image.');
       setShowManual(true);
@@ -78,9 +80,21 @@ export default function ScanTab({ teas, demoMode }) {
     }
   }
 
+  async function handleScanAttached() {
+    const attached = [frontImage, backImage].filter(Boolean);
+    if (attached.length === 0) return;
+    await submitScanPayload({
+      images: attached.map((img) => ({
+        imageBase64: img.base64,
+        mimeType: img.mimeType,
+      })),
+    });
+  }
+
   async function handleDemoScan() {
-    setPreviewUrl('');
-    await submitScanPayload({ imageBase64: '', mimeType: 'image/jpeg' });
+    setFrontImage(null);
+    setBackImage(null);
+    await submitScanPayload({ images: [] });
   }
 
   function handleEstateChange(estate) {
@@ -117,22 +131,54 @@ export default function ScanTab({ teas, demoMode }) {
         </p>
 
         <input
-          ref={fileInputRef}
+          ref={frontInputRef}
           type="file"
           accept="image/*"
           capture="environment"
           className="sr-only"
-          onChange={handleFileChange}
+          onChange={(e) => handleFileSelect('front', e)}
+        />
+        <input
+          ref={backInputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="sr-only"
+          onChange={(e) => handleFileSelect('back', e)}
         />
 
         <div className="scan-actions">
+          <div className="photo-slot-grid">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={loading}
+              onClick={() => frontInputRef.current?.click()}
+            >
+              {frontImage ? 'Replace Front Photo' : '1. Front Photo'}
+            </button>
+
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={loading}
+              onClick={() => backInputRef.current?.click()}
+            >
+              {backImage ? 'Replace Back Photo' : '2. Back Photo (Optional)'}
+            </button>
+          </div>
+
           <button
             type="button"
             className="btn btn-primary btn-large"
-            disabled={loading}
-            onClick={() => fileInputRef.current?.click()}
+            disabled={loading || (!frontImage && !backImage)}
+            onClick={handleScanAttached}
           >
-            {loading ? 'Reading Packet Label...' : 'Take Photo / Upload Label'}
+            {loading
+              ? 'Reading Packet Label(s)...'
+              : frontImage && backImage
+                ? 'Scan Front & Back Photos'
+                : 'Scan Packet Label'}
           </button>
 
           {demoMode && (
@@ -147,9 +193,38 @@ export default function ScanTab({ teas, demoMode }) {
           )}
         </div>
 
-        {previewUrl && (
-          <div className="preview-wrap">
-            <img src={previewUrl} alt="Tea packet preview" className="preview-img" />
+        {(frontImage || backImage) && (
+          <div className="preview-grid">
+            {frontImage && (
+              <div className="preview-card">
+                <div className="preview-card-head">
+                  <span>Front</span>
+                  <button
+                    type="button"
+                    className="btn-link"
+                    onClick={() => setFrontImage(null)}
+                  >
+                    Remove
+                  </button>
+                </div>
+                <img src={frontImage.previewUrl} alt="Front packet preview" className="preview-img" />
+              </div>
+            )}
+            {backImage && (
+              <div className="preview-card">
+                <div className="preview-card-head">
+                  <span>Back</span>
+                  <button
+                    type="button"
+                    className="btn-link"
+                    onClick={() => setBackImage(null)}
+                  >
+                    Remove
+                  </button>
+                </div>
+                <img src={backImage.previewUrl} alt="Back packet preview" className="preview-img" />
+              </div>
+            )}
           </div>
         )}
 

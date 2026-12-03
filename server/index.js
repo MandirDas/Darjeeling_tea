@@ -15,13 +15,13 @@ const MAX_BASE64_LENGTH = 5 * 1024 * 1024; // ~3.7MB decoded image limit
 
 export function createApp() {
   const app = express();
-  app.use(express.json({ limit: '6mb' }));
+  app.use(express.json({ limit: '10mb' }));
 
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
       demoMode: process.env.DEMO_MODE === 'true',
-      model: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+      model: process.env.GEMINI_MODEL || 'gemini-4-hydrogen',
     });
   });
 
@@ -51,42 +51,68 @@ export function createApp() {
   });
 
   app.post('/api/scan', async (req, res) => {
-    const { imageBase64, mimeType } = req.body || {};
+    const { images, imageBase64, mimeType } = req.body || {};
     const demoMode = process.env.DEMO_MODE === 'true';
-    const base64Len = typeof imageBase64 === 'string' ? imageBase64.length : 0;
+
+    const incomingImages = Array.isArray(images)
+      ? images
+      : imageBase64 || mimeType
+        ? [{ imageBase64, mimeType }]
+        : [];
+
+    if (incomingImages.length > 2) {
+      return res.status(400).json({
+        error: 'You can scan at most 2 photos (front and back) at once.',
+        code: 'TOO_MANY_IMAGES',
+      });
+    }
+
+    const totalChars = incomingImages.reduce(
+      (sum, img) => sum + (typeof img?.imageBase64 === 'string' ? img.imageBase64.length : 0),
+      0
+    );
 
     console.log(
-      `[scan] request demoMode=${demoMode} mime=${mimeType || 'none'} base64Chars=${base64Len}`
+      `[scan] request demoMode=${demoMode} imageCount=${incomingImages.length} totalBase64Chars=${totalChars}`
     );
 
     if (!demoMode) {
-      if (typeof imageBase64 !== 'string' || !imageBase64.trim()) {
+      if (incomingImages.length === 0) {
         console.warn('[scan] rejected: MISSING_IMAGE');
         return res.status(400).json({
           error: 'Please select or capture a tea packet photo first.',
           code: 'MISSING_IMAGE',
         });
       }
-      if (!ALLOWED_MIME_TYPES.has(mimeType)) {
-        console.warn(`[scan] rejected: INVALID_MIME_TYPE (${mimeType})`);
-        return res.status(400).json({
-          error: 'Unsupported image format. Please upload a JPEG, PNG, or WebP photo.',
-          code: 'INVALID_MIME_TYPE',
-        });
-      }
-      if (imageBase64.length > MAX_BASE64_LENGTH) {
-        console.warn(`[scan] rejected: IMAGE_TOO_LARGE (${base64Len} chars)`);
-        return res.status(413).json({
-          error: 'Image is too large even after compression. Try a smaller photo.',
-          code: 'IMAGE_TOO_LARGE',
-        });
+
+      for (const img of incomingImages) {
+        if (typeof img?.imageBase64 !== 'string' || !img.imageBase64.trim()) {
+          console.warn('[scan] rejected: MISSING_IMAGE');
+          return res.status(400).json({
+            error: 'Each attached photo must contain image data.',
+            code: 'MISSING_IMAGE',
+          });
+        }
+        if (!ALLOWED_MIME_TYPES.has(img?.mimeType)) {
+          console.warn(`[scan] rejected: INVALID_MIME_TYPE (${img?.mimeType})`);
+          return res.status(400).json({
+            error: 'Unsupported image format. Please upload JPEG, PNG, or WebP photos.',
+            code: 'INVALID_MIME_TYPE',
+          });
+        }
+        if (img.imageBase64.length > MAX_BASE64_LENGTH) {
+          console.warn(`[scan] rejected: IMAGE_TOO_LARGE (${img.imageBase64.length} chars)`);
+          return res.status(413).json({
+            error: 'An image is too large even after compression. Try a smaller photo.',
+            code: 'IMAGE_TOO_LARGE',
+          });
+        }
       }
     }
 
     try {
       const { extraction, demo, modelUsed } = await extractPacketWithGemini({
-        imageBase64: imageBase64 || '',
-        mimeType: mimeType || 'image/jpeg',
+        images: incomingImages,
         demoMode,
       });
 
@@ -138,8 +164,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const app = createApp();
   app.listen(port, () => {
     const mode = process.env.DEMO_MODE === 'true' ? 'DEMO' : 'LIVE';
-    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-    const fallback = process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.8-flash,gemini-4-hydrogen';
+    const model = process.env.GEMINI_MODEL || 'gemini-4-hydrogen';
+    const fallback = process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite';
     console.log(`[server] listening on http://localhost:${port} mode=${mode} model=${model} fallback=${fallback}`);
   });
 }

@@ -255,3 +255,51 @@ test('extractPacketWithGemini returns friendly 503 error if all models are busy'
     (err) => err.status === 503 && err.code === 'GEMINI_UNAVAILABLE'
   );
 });
+
+test('extractPacketWithGemini sends up to 2 images in one request and merges extraction', async () => {
+  let capturedBody = null;
+  const result = await extractPacketWithGemini({
+    images: [
+      { imageBase64: 'ZnJvbnQ=', mimeType: 'image/jpeg' },
+      { imageBase64: 'YmFjaw==', mimeType: 'image/png' },
+    ],
+    apiKey: 'test-key',
+    model: 'gemini-4-hydrogen',
+    demoMode: false,
+    log: () => {},
+    fetchImpl: async (_url, init) => {
+      capturedBody = JSON.parse(init.body);
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      estate: 'Makaibari',
+                      flush: 'first',
+                      grade: 'FTGFOP1',
+                      tea_type: 'Black Tea',
+                      visible_text: 'Front: Makaibari; Back: First Flush FTGFOP1',
+                      confidence: 0.94,
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      };
+    },
+  });
+
+  const parts = capturedBody.contents[0].parts;
+  assert.equal(parts.length, 3);
+  assert.equal(parts[1].inlineData.data, 'ZnJvbnQ=');
+  assert.equal(parts[2].inlineData.data, 'YmFjaw==');
+  assert.equal(capturedBody.generationConfig.thinkingConfig.thinkingLevel, 'LOW');
+  assert.equal(result.extraction.estate, 'Makaibari');
+  assert.equal(result.extraction.grade, 'FTGFOP1');
+});
