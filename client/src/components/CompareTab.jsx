@@ -23,7 +23,7 @@ export default function CompareTab({ teas }) {
       }
       const entry = byEstate.get(tea.estate);
       const f = String(tea.flush || '').toLowerCase();
-      if (f === 'first' || f === 'second') {
+      if ((f === 'first' || f === 'second') && !entry[f]) {
         entry[f] = tea;
       }
     }

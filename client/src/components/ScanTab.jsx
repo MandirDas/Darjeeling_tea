@@ -21,7 +21,7 @@ export default function ScanTab({ teas, demoMode }) {
   );
 
   const flushesForSelectedEstate = useMemo(
-    () => teas.filter((t) => t.estate === selectedEstate).map((t) => t.flush),
+    () => [...new Set(teas.filter((t) => t.estate === selectedEstate).map((t) => t.flush))],
     [teas, selectedEstate]
   );
 

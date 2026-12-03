@@ -70,11 +70,16 @@ const SAMPLE_TEAS = [
   },
 ];
 
-test('loadTeas loads the 3 sample rows from data/teas.json', () => {
+test('loadTeas loads 30 verified rows from data/teas.json without SAMPLE rows', () => {
   const teas = loadTeas();
   assert.equal(Array.isArray(teas), true);
-  assert.equal(teas.length, 3);
-  assert.equal(teas[0].estate_story, 'SAMPLE - replace with verified data');
+  assert.equal(teas.length, 30);
+  for (const row of teas) {
+    assert.equal(Array.isArray(row.source_urls), true);
+    assert.equal(Array.isArray(row.grade_examples), true);
+    assert.equal(Array.isArray(row.flavor_notes), true);
+    assert.equal(String(row.estate_story).includes('SAMPLE'), false);
+  }
 });
 
 test('normalizeText handles apostrophes, curly quotes, punctuation, and case', () => {
@@ -126,11 +131,31 @@ test('matchTea returns exact, partial, and none results', () => {
   assert.equal(none.tea, null);
 });
 
-test('matchTea also matches against data/teas.json sample estate prefixes', () => {
+test('matchTea matches real estates and picks the best/first row when multiple rows share a flush', () => {
   const diskTeas = loadTeas();
-  const exact = matchTea({ estate: "Margaret's Hope", flush: 'second' }, diskTeas);
-  assert.equal(exact.matchType, 'exact');
-  assert.equal(exact.tea.flush, 'second');
+
+  const margaretSecond = matchTea({ estate: "Margaret's Hope", flush: 'second' }, diskTeas);
+  assert.equal(margaretSecond.matchType, 'exact');
+  assert.equal(margaretSecond.tea.flush, 'second');
+
+  const makaibariFirst = matchTea({ estate: 'Makaibari', flush: 'first' }, diskTeas);
+  assert.equal(makaibariFirst.matchType, 'exact');
+  assert.equal(makaibariFirst.tea.estate, 'Makaibari');
+  assert.deepEqual(makaibariFirst.availableFlushes, ['first', 'second']);
+
+  const badamtamWhite = matchTea(
+    {
+      estate: 'Badamtam',
+      flush: 'first',
+      grade: 'FTGFOP1',
+      tea_type: 'White Tea',
+      visible_text: 'Badamtam White Pride FTGFOP1 First Flush White Tea',
+    },
+    diskTeas
+  );
+  assert.equal(badamtamWhite.matchType, 'exact');
+  assert.equal(badamtamWhite.tea.tea_type, 'White Tea');
+  assert.deepEqual(badamtamWhite.tea.grade_examples, ['FTGFOP1']);
 });
 
 test('recommendTeas ranks top 3 deterministically with reasons', () => {

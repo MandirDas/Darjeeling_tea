@@ -131,6 +131,66 @@ export function matchEstate(extractedEstate, teas, threshold = 0.65) {
 }
 
 /**
+ * When multiple rows match the same estate + flush, pick the best match using
+ * grade, tea_type, and visible_text hints; tie-break by original row order (first row).
+ */
+function pickBestFlushRow(flushRows, extraction) {
+  if (flushRows.length <= 1) return flushRows[0] || null;
+
+  const normGrade = normalizeText(extraction?.grade);
+  const normType = normalizeText(extraction?.tea_type);
+  const normVisible = normalizeText(extraction?.visible_text);
+
+  let bestRow = flushRows[0];
+  let bestScore = -1;
+
+  for (const row of flushRows) {
+    let score = 0;
+
+    if (normGrade) {
+      const grades = (Array.isArray(row.grade_examples) ? row.grade_examples : [])
+        .map((g) => normalizeText(g))
+        .filter((g) => g && g !== 'unverified');
+      if (grades.some((g) => g.includes(normGrade) || normGrade.includes(g))) {
+        score += 5;
+      }
+    }
+
+    if (normType) {
+      const rowType = normalizeText(row.tea_type);
+      if (rowType && rowType !== 'unverified' && (rowType.includes(normType) || normType.includes(rowType))) {
+        score += 4;
+      }
+    }
+
+    if (normVisible) {
+      const rowKeywords = new Set(
+        normalizeText([
+          row.tea_type,
+          ...(Array.isArray(row.grade_examples) ? row.grade_examples : []),
+          ...(Array.isArray(row.flavor_notes) ? row.flavor_notes : []),
+          row.estate_story,
+        ].join(' '))
+          .split(' ')
+          .filter((w) => w.length >= 4 && w !== 'unverified' && w !== 'darjeeling')
+      );
+      for (const word of rowKeywords) {
+        if (normVisible.includes(word)) {
+          score += 1;
+        }
+      }
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestRow = row;
+    }
+  }
+
+  return bestRow;
+}
+
+/**
  * Match a Gemini extraction object against the local teas dataset.
  * Returns { matchType: 'exact' | 'partial' | 'none', matchedEstate, availableFlushes, tea, score }.
  */
@@ -162,7 +222,7 @@ export function matchTea(extraction, teas) {
   }
 
   const estateRows = teas.filter((t) => t.estate === estateMatch.estate);
-  const availableFlushes = estateRows.map((t) => t.flush);
+  const availableFlushes = [...new Set(estateRows.map((t) => t.flush))];
 
   let targetFlush = normalizeFlush(safe.flush);
   if (!targetFlush && typeof safe.visible_text === 'string') {
@@ -170,13 +230,13 @@ export function matchTea(extraction, teas) {
   }
 
   if (targetFlush) {
-    const exactRow = estateRows.find((t) => normalizeFlush(t.flush) === targetFlush);
-    if (exactRow) {
+    const matchingRows = estateRows.filter((t) => normalizeFlush(t.flush) === targetFlush);
+    if (matchingRows.length > 0) {
       return {
         matchType: 'exact',
         matchedEstate: estateMatch.estate,
         availableFlushes,
-        tea: exactRow,
+        tea: pickBestFlushRow(matchingRows, safe),
         score: estateMatch.score,
       };
     }

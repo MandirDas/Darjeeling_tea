@@ -86,7 +86,7 @@ test('HTTP endpoints /api/teas, /api/recommend, and /api/scan work in DEMO_MODE'
     const teasRes = await fetch(`${baseUrl}/api/teas`);
     assert.equal(teasRes.status, 200);
     const teasBody = await teasRes.json();
-    assert.equal(teasBody.teas.length, 3);
+    assert.equal(teasBody.teas.length, 30);
 
     const recRes = await fetch(`${baseUrl}/api/recommend`, {
       method: 'POST',
