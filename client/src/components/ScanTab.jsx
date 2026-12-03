@@ -11,22 +11,22 @@ const SAMPLE_PACKETS = [
     mimeType: 'image/png',
   },
   {
-    id: 'castleton',
-    label: 'Castleton Moonlight',
-    src: '/samples/castleton-moonlight.jpg',
-    mimeType: 'image/jpeg',
-  },
-  {
     id: 'happy-valley',
     label: 'Happy Valley 2nd',
     src: '/samples/happy-valley-second-flush.png',
     mimeType: 'image/png',
   },
   {
+    id: 'goomtee',
+    label: 'Goomtee 2nd',
+    src: '/samples/goomtee-2nd.png',
+    mimeType: 'image/png',
+  },
+  {
     id: 'badamtam',
-    label: 'Badamtam White',
-    src: '/samples/badamtam-white.jpg',
-    mimeType: 'image/jpeg',
+    label: 'Badamtam 1st',
+    src: '/samples/badamtam-1st.png',
+    mimeType: 'image/png',
   },
 ];
 

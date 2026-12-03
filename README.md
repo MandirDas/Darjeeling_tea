@@ -1,12 +1,21 @@
 # Darjeeling Tea AI
 
-A mobile-first hackathon MVP for **Flutter Siliguri + GDG Siliguri** (in partnership with **Darjeeling Himalayan Railway**). Helps tourists and first-time buyers scan a Darjeeling tea packet, view verified tasting & brewing facts, and get personalised tea recommendations.
+A mobile-first hackathon MVP for **Flutter Siliguri + GDG Siliguri** (in partnership with **Darjeeling Himalayan Railway**). Helps tourists and first-time buyers scan a Darjeeling tea packet, inspect visible authenticity cues, learn verified tasting & brewing facts in multiple languages, time their steep, and ask grounded questions.
 
 ## How Grounded AI Works
 
-1. **Extract only**: The backend sends the compressed packet photo to Gemini Vision with a strict JSON schema (`estate`, `flush`, `grade`, `tea_type`, `visible_text`, `confidence`) and instructs it to never guess or recall tea facts from memory.
-2. **Match locally**: The Express server normalizes text (lowercase, strips apostrophes/punctuation) and fuzzy-matches against `data/teas.json` (`exact`, `partial`, or `none`).
-3. **Display grounded facts**: The UI renders only fields from the matched dataset row (plus a manual estate + flush fallback if confidence `< 0.5`, match fails, or the API times out).
+1. **Extract only**: The backend sends 1 or 2 compressed packet photos (front and optional back) to Gemini Vision with a strict JSON schema (`estate`, `flush`, `grade`, `tea_type`, `visible_text`, `confidence`, plus packaging `darjeeling_logo_visible`, `tea_board_mark_visible`, `certification_number_text`, `notes`) and instructs it to never guess or recall tea facts from memory.
+2. **Match locally**: The Express server normalizes text (lowercase, strips apostrophes/punctuation) and fuzzy-matches against `data/teas.json` (`exact`, `partial`, or `none`), picking the best matching row if an estate has multiple variants for the same flush.
+3. **Display grounded facts**: The UI renders only fields from the matched dataset row (plus a manual estate + flush fallback if confidence `< 0.5`, match fails, or the API is busy).
+
+## Features
+
+- **1- or 2-Image Scan + Sample Thumbnails**: Capture or upload front and optional back label photos (client-side JPEG compression `<= 1024px`), or tap one of 4 sample packet thumbnails in `client/public/samples/` for a zero-prop live demo.
+- **Authenticity Cues**: Reports `seen` / `not seen` / `unclear` for Darjeeling GI Logo, Tea Board Mark, and printed certification number, with the disclaimer: *"Based on what is visible in the photo. This is not proof of authenticity."*
+- **Multilingual Result Card (`POST /api/translate`)**: Switch between **English**, **Hindi**, **Bengali**, and **Nepali** via Gemini JSON mode (translating text only while keeping numbers, units, grades, and URLs untouched), cached in memory per `(row, language)`.
+- **Grounded Tea Chat (`POST /api/chat`)**: *"Ask about this tea"* box under the result card using only the matched row for tea facts, prefixing general serving/pairing ideas with `"General suggestion:"`, declining off-topic questions, capped at 3 sentences and last 4 history messages.
+- **Interactive Brew Timer**: Countdown timer in the result card initialized from `brew_time_min` with Start, Pause, Reset, and gentle chime/vibration completion alert.
+- **Personalised 3-Question Quiz & Flush Comparison**: Deterministic scoring (`Recommend`) and side-by-side First vs Second Flush comparison (`Compare`).
 
 ## Quick Start
 
@@ -27,36 +36,27 @@ To test on a phone on the same Wi-Fi, open the Network URL printed by Vite (`vit
 | Variable | Default | Description |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | — | Server-side Google AI Studio API key (never exposed to browser) |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Fast Gemini Flash model used for `/api/scan` |
-| `GEMINI_FALLBACK_MODELS` | `gemini-3.8-flash,gemini-4-hydrogen` | Comma-separated fallback models on transient 503/429/timeout |
-| `DEMO_MODE` | `false` | Set `true` to return a cached extraction without calling Gemini |
+| `GEMINI_MODEL` | `gemini-4-hydrogen` | Primary vision model used for `/api/scan` (`thinkingLevel: "LOW"`) |
+| `GEMINI_FALLBACK_MODELS` | `gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite` | Automatic fallback chain on transient 429/503/timeout |
+| `GEMINI_TEXT_MODEL` | `gemini-3.5-flash-lite` | Fast model used for `/api/translate` and `/api/chat` |
+| `DEMO_MODE` | `false` | Set `true` to return cached sample responses across `/api/scan`, `/api/translate`, and `/api/chat` |
+| `RATE_LIMIT_MAX_PER_MIN` | `30` | Per-IP rate limit across all `/api/*` endpoints |
 | `PORT` | `3001` | Express server port |
 
-## Running in Demo Mode (Stage / Offline Backup)
+## Cost & Safety Guardrails
 
-Set `DEMO_MODE=true` in `.env` and restart `npm run dev`.
-- `/api/scan` skips the external Gemini call and returns a cached sample extraction, then runs real local matching against `data/teas.json`.
-- A **DEMO MODE** badge and **Run Demo Scan** button appear in the Scan tab for one-tap demos.
+- Per-IP rate limiting (`30 req/min` default) on all `/api/*` routes returning `429 RATE_LIMITED`.
+- Server logs never print `GEMINI_API_KEY` or image base64 bytes.
+- Client compresses uploaded images (`<= 1024px`) and rejects non-image files or files over 15 MB.
+- Set `DEMO_MODE=true` in `.env` as an offline/stage backup: `/api/scan`, `/api/translate`, and `/api/chat` all return cached grounded responses without external API calls.
 
-## Swapping `data/teas.json`
+## Dataset (`data/teas.json`)
 
-`data/teas.json` currently ships with 3 clearly labelled `SAMPLE` rows so no real tea facts are invented. Replace the file with your verified array (changes are read live on each API request without restarting):
-
-Required fields per object:
-`estate`, `flush`, `tea_type`, `grade_examples`, `flavor_notes`, `aroma`, `liquor_color`, `strength_1to5`, `astringency_1to5`, `best_time_of_day`, `milk_recommended`, `brew_temp_c`, `brew_time_min`, `grams_per_cup`, `estate_story`, `elevation_m`, `source_urls`
-
-Any field set to `"UNVERIFIED"` (or empty `source_urls: []`) is automatically displayed as `Not available` in the UI.
+Contains 30 verified rows across 10 Darjeeling estates (`Makaibari`, `Castleton`, `Margaret's Hope`, `Jungpana`, `Thurbo`, `Goomtee`, `Happy Valley`, `Singell`, `Glenburn`, `Badamtam`), read live on each request. Any field set to `"UNVERIFIED"` (or empty `source_urls: []`) renders as `Not available` in the UI.
 
 ## Scripts
 
 - `npm run dev` — Run Express server and Vite client concurrently
-- `npm test` — Run server matching, scoring, and API tests (`node --test`)
+- `npm test` — Run server unit & mocked API tests (`node --test`)
 - `npm run check:gemini` — Verify `GEMINI_API_KEY` in `.env` and test `gemini-4-hydrogen` (or `-- --model <name>`)
 - `npm run build` — Build production client bundle into `client/dist`
-
-## Sensible MVP Assumptions
-
-- Client compresses images to JPEG (`max 1024px`, quality `0.82`) and rejects non-image files or files over 15 MB before upload.
-- Gemini Vision calls time out after 12 seconds and surface the manual estate/flush picker immediately.
-- `Recommend` uses deterministic scoring (`strength`, `time`, `milk`) on `data/teas.json` with no LLM call.
-- `Compare` automatically lists estates in `data/teas.json` that have both `first` and `second` flush entries.

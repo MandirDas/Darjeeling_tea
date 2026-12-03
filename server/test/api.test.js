@@ -552,3 +552,111 @@ test('HTTP endpoints /api/translate and /api/chat validate input and work in DEM
     }
   }
 });
+
+test('HTTP endpoints /api/translate, /api/chat (mocked Gemini), and /api rate limiting', async () => {
+  const prevDemo = process.env.DEMO_MODE;
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.DEMO_MODE = 'false';
+  process.env.GEMINI_API_KEY = 'mock-key';
+
+  const { clearTranslationCache } = await import('../lib/gemini.js');
+  clearTranslationCache();
+
+  const app = createApp({
+    rateLimitMax: 3,
+    rateLimitWindowMs: 60_000,
+    fetchImpl: async (url, init) => {
+      if (url.includes(':generateContent')) {
+        const body = JSON.parse(init.body);
+        const isChat = Boolean(body.systemInstruction);
+        return {
+          ok: true,
+          json: async () => ({
+            candidates: [
+              {
+                content: {
+                  parts: [
+                    {
+                      text: isChat
+                        ? 'Castleton First Flush has citrus flavor notes.'
+                        : JSON.stringify({
+                            tea_type: 'काली चाय',
+                            flush_label: 'फर्स्ट फ्लश',
+                            flavor_notes: ['खट्टा-मीठा'],
+                            aroma: 'ताज़ा',
+                            liquor_color: 'सुनहरा',
+                            best_time_of_day: 'उपलब्ध नहीं',
+                            milk_guidance: 'बिना दूध',
+                            estate_story: 'दार्जिलिंग बागान।',
+                            not_available_label: 'उपलब्ध नहीं',
+                          }),
+                    },
+                  ],
+                },
+              },
+            ],
+          }),
+        };
+      }
+      throw new Error('Unexpected fetch URL');
+    },
+  });
+
+  const server = app.listen(0);
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    // 1st API call: /api/translate
+    const trRes = await fetch(`${baseUrl}/api/translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rowKey: 'RateLimitTest|first|1',
+        targetLanguage: 'Hindi',
+        fields: {
+          tea_type: 'Black Tea',
+          flush_label: 'First Flush',
+          flavor_notes: ['citrus'],
+          aroma: 'fresh',
+          liquor_color: 'gold',
+          best_time_of_day: 'Not available',
+          milk_guidance: 'No milk',
+          estate_story: 'Darjeeling estate.',
+          not_available_label: 'Not available',
+        },
+      }),
+    });
+    assert.equal(trRes.status, 200);
+    const trBody = await trRes.json();
+    assert.equal(trBody.translated.tea_type, 'काली चाय');
+
+    // 2nd API call: /api/chat (mocked Gemini)
+    const chatRes = await fetch(`${baseUrl}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        tea: { estate: 'Castleton', flush: 'first', flavor_notes: ['citrus'] },
+        question: 'What are the flavor notes?',
+      }),
+    });
+    assert.equal(chatRes.status, 200);
+    const chatBody = await chatRes.json();
+    assert.match(chatBody.reply, /Castleton/);
+
+    // 3rd API call: /api/health
+    assert.equal((await fetch(`${baseUrl}/api/health`)).status, 200);
+
+    // 4th API call within window -> 429 RATE_LIMITED
+    const limitedRes = await fetch(`${baseUrl}/api/health`);
+    assert.equal(limitedRes.status, 429);
+    const limitedBody = await limitedRes.json();
+    assert.equal(limitedBody.code, 'RATE_LIMITED');
+  } finally {
+    server.close();
+    if (prevDemo === undefined) delete process.env.DEMO_MODE;
+    else process.env.DEMO_MODE = prevDemo;
+    if (prevKey === undefined) delete process.env.GEMINI_API_KEY;
+    else process.env.GEMINI_API_KEY = prevKey;
+  }
+});

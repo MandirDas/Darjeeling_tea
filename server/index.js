@@ -18,9 +18,45 @@ dotenv.config({ path: path.join(rootDir, '.env') });
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_BASE64_LENGTH = 5 * 1024 * 1024; // ~3.7MB decoded image limit
 
-export function createApp() {
+function createRateLimiter({ maxRequests = 30, windowMs = 60_000 } = {}) {
+  const hits = new Map();
+
+  return (req, res, next) => {
+    const now = Date.now();
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const recent = (hits.get(ip) || []).filter((ts) => now - ts < windowMs);
+
+    if (recent.length >= maxRequests) {
+      const oldest = recent[0];
+      const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - oldest)) / 1000));
+      res.set('Retry-After', String(retryAfterSec));
+      return res.status(429).json({
+        error: 'Too many requests. Please wait a minute and try again.',
+        code: 'RATE_LIMITED',
+      });
+    }
+
+    recent.push(now);
+    hits.set(ip, recent);
+    if (hits.size > 1000) {
+      for (const [key, timestamps] of hits.entries()) {
+        if (timestamps.every((ts) => now - ts >= windowMs)) {
+          hits.delete(key);
+        }
+      }
+    }
+    return next();
+  };
+}
+
+export function createApp({
+  rateLimitMax = Number(process.env.RATE_LIMIT_MAX_PER_MIN || 30),
+  rateLimitWindowMs = 60_000,
+  fetchImpl = fetch,
+} = {}) {
   const app = express();
   app.use(express.json({ limit: '10mb' }));
+  app.use('/api', createRateLimiter({ maxRequests: rateLimitMax, windowMs: rateLimitWindowMs }));
 
   app.get('/api/health', (_req, res) => {
     res.json({
@@ -119,6 +155,7 @@ export function createApp() {
       const { extraction, demo, modelUsed } = await extractPacketWithGemini({
         images: incomingImages,
         demoMode,
+        fetchImpl,
       });
 
       const teas = loadTeas();
@@ -172,6 +209,7 @@ export function createApp() {
         fields,
         targetLanguage,
         demoMode,
+        fetchImpl,
       });
       return res.json(result);
     } catch (error) {
@@ -194,6 +232,7 @@ export function createApp() {
         question,
         history,
         demoMode,
+        fetchImpl,
       });
       return res.json(result);
     } catch (error) {
