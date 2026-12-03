@@ -31,8 +31,10 @@ const SAMPLE_PACKETS = [
 ];
 
 export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookmark = null }) {
-  const frontInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
+  const galleryInputRef = useRef(null);
   const backInputRef = useRef(null);
+
   const [frontImage, setFrontImage] = useState(null);
   const [backImage, setBackImage] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -94,10 +96,25 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
 
     try {
       const compressed = await compressImage(file);
+      let nextFront = frontImage;
+      let nextBack = backImage;
+
       if (slot === 'front') {
+        nextFront = compressed;
         setFrontImage(compressed);
       } else {
+        nextBack = compressed;
         setBackImage(compressed);
+      }
+
+      const attached = [nextFront, nextBack].filter(Boolean);
+      if (attached.length > 0) {
+        await submitScanPayload({
+          images: attached.map((img) => ({
+            imageBase64: img.base64,
+            mimeType: img.mimeType,
+          })),
+        });
       }
     } catch (err) {
       setError(err.message || 'Could not process this image.');
@@ -105,17 +122,6 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
     } finally {
       event.target.value = '';
     }
-  }
-
-  async function handleScanAttached() {
-    const attached = [frontImage, backImage].filter(Boolean);
-    if (attached.length === 0) return;
-    await submitScanPayload({
-      images: attached.map((img) => ({
-        imageBase64: img.base64,
-        mimeType: img.mimeType,
-      })),
-    });
   }
 
   async function handleDemoScan() {
@@ -175,16 +181,18 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
   return (
     <div className="tab-stack">
       <section className="card scan-box">
-        <h2 className="card-title">Scan a Tea Packet</h2>
-        <p className="card-subtitle">
-          Take a photo of the label. AI reads only what is printed and matches it to our verified catalog.
-        </p>
-
         <input
-          ref={frontInputRef}
+          ref={cameraInputRef}
           type="file"
           accept="image/*"
           capture="environment"
+          className="sr-only"
+          onChange={(e) => handleFileSelect('front', e)}
+        />
+        <input
+          ref={galleryInputRef}
+          type="file"
+          accept="image/*"
           className="sr-only"
           onChange={(e) => handleFileSelect('front', e)}
         />
@@ -197,15 +205,86 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
           onChange={(e) => handleFileSelect('back', e)}
         />
 
+        {!frontImage && !backImage ? (
+          <div className="viewfinder-frame">
+            <span className="vf-corner vf-tl" aria-hidden="true" />
+            <span className="vf-corner vf-tr" aria-hidden="true" />
+            <span className="vf-corner vf-bl" aria-hidden="true" />
+            <span className="vf-corner vf-br" aria-hidden="true" />
+
+            <div className="vf-icon" aria-hidden="true">
+              <svg width="26" height="26" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </div>
+            <h2 className="card-title">Scan a tea packet</h2>
+            <p className="vf-hint">
+              Frame the front or back label. Facts are matched only against our verified Darjeeling catalog.
+            </p>
+          </div>
+        ) : (
+          <div className="preview-grid">
+            {frontImage && (
+              <div className="preview-card">
+                <div className="preview-card-head">
+                  <span>Front Label</span>
+                  <button
+                    type="button"
+                    className="btn-link"
+                    disabled={loading}
+                    onClick={() => {
+                      setFrontImage(null);
+                      setScanResult(null);
+                    }}
+                  >
+                    Remove
+                  </button>
+                </div>
+                <img src={frontImage.previewUrl} alt="Front packet preview" className="preview-img" />
+              </div>
+            )}
+            {backImage && (
+              <div className="preview-card">
+                <div className="preview-card-head">
+                  <span>Back Label</span>
+                  <button
+                    type="button"
+                    className="btn-link"
+                    disabled={loading}
+                    onClick={() => setBackImage(null)}
+                  >
+                    Remove
+                  </button>
+                </div>
+                <img src={backImage.previewUrl} alt="Back packet preview" className="preview-img" />
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="scan-actions">
+          <button
+            type="button"
+            className="btn btn-primary btn-large"
+            disabled={loading}
+            onClick={() => cameraInputRef.current?.click()}
+          >
+            {loading
+              ? 'Reading the label...'
+              : frontImage
+                ? 'Retake Front Photo'
+                : 'Scan a tea packet'}
+          </button>
+
           <div className="photo-slot-grid">
             <button
               type="button"
               className="btn btn-secondary"
               disabled={loading}
-              onClick={() => frontInputRef.current?.click()}
+              onClick={() => galleryInputRef.current?.click()}
             >
-              {frontImage ? 'Replace Front Photo' : '1. Front Photo'}
+              Upload from gallery
             </button>
 
             <button
@@ -214,22 +293,9 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
               disabled={loading}
               onClick={() => backInputRef.current?.click()}
             >
-              {backImage ? 'Replace Back Photo' : '2. Back Photo (Optional)'}
+              {backImage ? 'Replace Back Photo' : '+ Back photo (optional)'}
             </button>
           </div>
-
-          <button
-            type="button"
-            className="btn btn-primary btn-large"
-            disabled={loading || (!frontImage && !backImage)}
-            onClick={handleScanAttached}
-          >
-            {loading
-              ? 'Reading Packet Label(s)...'
-              : frontImage && backImage
-                ? 'Scan Front & Back Photos'
-                : 'Scan Packet Label'}
-          </button>
 
           {demoMode && (
             <button
@@ -243,62 +309,15 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
           )}
         </div>
 
-        <div className="sample-strip">
-          <span className="field-label">No tea pack handy? Tap a sample packet to scan:</span>
-          <div className="sample-grid">
-            {SAMPLE_PACKETS.map((sample) => (
-              <button
-                key={sample.id}
-                type="button"
-                className="sample-thumb-btn"
-                disabled={loading}
-                onClick={() => handleSampleTap(sample)}
-              >
-                <img src={sample.src} alt={sample.label} className="sample-thumb-img" />
-                <span className="sample-thumb-label">{sample.label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {(frontImage || backImage) && (
-          <div className="preview-grid">
-            {frontImage && (
-              <div className="preview-card">
-                <div className="preview-card-head">
-                  <span>Front</span>
-                  <button
-                    type="button"
-                    className="btn-link"
-                    onClick={() => setFrontImage(null)}
-                  >
-                    Remove
-                  </button>
-                </div>
-                <img src={frontImage.previewUrl} alt="Front packet preview" className="preview-img" />
-              </div>
-            )}
-            {backImage && (
-              <div className="preview-card">
-                <div className="preview-card-head">
-                  <span>Back</span>
-                  <button
-                    type="button"
-                    className="btn-link"
-                    onClick={() => setBackImage(null)}
-                  >
-                    Remove
-                  </button>
-                </div>
-                <img src={backImage.previewUrl} alt="Back packet preview" className="preview-img" />
-              </div>
-            )}
-          </div>
-        )}
-
         {loading && (
-          <div className="status-banner info" role="status">
-            Analyzing packet label and matching catalog...
+          <div className="scanning-panel" role="status">
+            <div className="scanning-title">Reading the label...</div>
+            <p className="scanning-sub">
+              Extracting estate, flush &amp; visible GI marks, then matching our verified dataset.
+            </p>
+            <div className="scanning-bar-track" aria-hidden="true">
+              <div className="scanning-bar-fill" />
+            </div>
           </div>
         )}
 
@@ -310,7 +329,7 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
 
         {scanResult?.lowConfidence && !error && (
           <div className="status-banner warn">
-            <strong>Low image confidence ({Math.round(scanResult.extraction.confidence * 100)}%).</strong>{' '}
+            <strong>! Low image confidence ({Math.round(scanResult.extraction.confidence * 100)}%).</strong>{' '}
             Please double-check with the manual picker below.
           </div>
         )}
@@ -318,7 +337,7 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
         {scanResult?.matchType === 'partial' && !manualTea && (
           <div className="status-banner warn">
             <p className="banner-text">
-              We spotted <strong>{scanResult.matchedEstate}</strong>, but the flush wasn&apos;t clear on the label.
+              We recognised <strong>{scanResult.matchedEstate}</strong>, but the flush wasn&apos;t clear on the label.
               Choose a harvest flush:
             </p>
             <div className="chip-row">
@@ -337,13 +356,13 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
         )}
 
         {scanResult?.matchType === 'none' && !manualTea && (
-          <div className="status-banner warn">
+          <div className="status-banner info-reassure">
             <p className="banner-text">
-              <strong>No catalog match found.</strong> We never invent tea details—try picking an estate manually below.
+              <strong>We couldn&apos;t find this tea in our catalogue.</strong> We never invent tea details—check what we read or pick an estate manually below.
             </p>
             {scanResult.extraction?.visible_text && (
               <p className="extracted-snippet">
-                Text read: &ldquo;{scanResult.extraction.visible_text}&rdquo;
+                Visible text read: &ldquo;{scanResult.extraction.visible_text}&rdquo;
               </p>
             )}
           </div>
@@ -352,6 +371,24 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
         {!activeTea && scanResult?.extraction && (
           <AuthenticityCues cues={scanResult.extraction} />
         )}
+
+        <div className="sample-strip">
+          <span className="field-label">Try a sample (no pack needed)</span>
+          <div className="sample-grid">
+            {SAMPLE_PACKETS.map((sample) => (
+              <button
+                key={sample.id}
+                type="button"
+                className="sample-thumb-btn"
+                disabled={loading}
+                onClick={() => handleSampleTap(sample)}
+              >
+                <img src={sample.src} alt={sample.label} className="sample-thumb-img" />
+                <span className="sample-thumb-label">{sample.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="manual-toggle-row">
           <button
@@ -411,6 +448,7 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
           authenticityCues={manualTea ? null : scanResult?.extraction ?? null}
           isSaved={savedKeys.includes(getTeaKey(activeTea))}
           onToggleBookmark={onToggleBookmark}
+          showFeedback={!manualTea && Boolean(scanResult)}
         />
       )}
     </div>

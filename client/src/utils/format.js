@@ -68,3 +68,30 @@ export function getEstateMapUrl(teaOrEstate) {
     `${teaOrEstate} Tea Estate Darjeeling`
   )}`;
 }
+
+export function getLiquorSwatchColor(liquorColor) {
+  if (isUnverified(liquorColor)) return null;
+  const s = String(liquorColor).toLowerCase();
+  if (s.includes('copper') || s.includes('deep amber')) return '#B45309';
+  if (s.includes('amber')) return '#D98E04';
+  if (s.includes('bright gold') || s.includes('light gold') || s.includes('pale gold') || s.includes('gold')) {
+    return '#EAB308';
+  }
+  if (s.includes('pale yellow') || s.includes('yellow')) return '#FDE047';
+  if (s.includes('green')) return '#A3B86C';
+  if (s.includes('light') || s.includes('bright')) return '#E5B94E';
+  return '#C97B2A';
+}
+
+export function getConfidenceMeta(confidence) {
+  const num = Number(confidence);
+  if (!Number.isFinite(num)) return null;
+  const pct = Math.round(num * 100);
+  if (num >= 0.8) {
+    return { tier: 'high', symbol: '✓', label: `${pct}% match` };
+  }
+  if (num >= 0.5) {
+    return { tier: 'medium', symbol: '~', label: `${pct}% match` };
+  }
+  return { tier: 'low', symbol: '!', label: `${pct}% low` };
+}

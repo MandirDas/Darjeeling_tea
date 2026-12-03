@@ -55,8 +55,12 @@ function playGentleChime() {
   }
 }
 
-export default function BrewTimer({ brewTimeMin }) {
+const RADIUS = 52;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
+export default function BrewTimer({ brewTimeMin, brewTempC, gramsPerCup, naLabel = 'Not available' }) {
   const defaultSeconds = useMemo(() => parseSteepSeconds(brewTimeMin), [brewTimeMin]);
+  const [expanded, setExpanded] = useState(false);
   const [remaining, setRemaining] = useState(defaultSeconds ?? 0);
   const [running, setRunning] = useState(false);
   const [done, setDone] = useState(false);
@@ -65,6 +69,7 @@ export default function BrewTimer({ brewTimeMin }) {
   useEffect(() => {
     setRunning(false);
     setDone(false);
+    setExpanded(false);
     setRemaining(defaultSeconds ?? 0);
   }, [defaultSeconds]);
 
@@ -94,6 +99,18 @@ export default function BrewTimer({ brewTimeMin }) {
 
   if (!defaultSeconds) return null;
 
+  const progress = defaultSeconds > 0 ? remaining / defaultSeconds : 0;
+  const strokeDashoffset = CIRCUMFERENCE * (1 - progress);
+
+  function handleStartButton() {
+    setExpanded(true);
+    if (done || remaining === 0) {
+      setRemaining(defaultSeconds);
+      setDone(false);
+    }
+    setRunning(true);
+  }
+
   function handleStartPause() {
     if (done) {
       setRemaining(defaultSeconds);
@@ -110,22 +127,54 @@ export default function BrewTimer({ brewTimeMin }) {
     setRemaining(defaultSeconds);
   }
 
+  if (!expanded) {
+    return (
+      <div className="brew-timer-cta">
+        <button type="button" className="btn btn-primary btn-large" onClick={handleStartButton}>
+          Start Brew Timer ({formatClock(defaultSeconds)})
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <div className="brew-timer">
-      <div className="timer-top">
-        <div>
-          <span className="field-label">Steep Timer</span>
+    <div className="brew-timer-card">
+      <div className="circular-timer-wrap">
+        <svg className="circular-timer-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <circle cx="60" cy="60" r={RADIUS} className="timer-ring-bg" />
+          <circle
+            cx="60"
+            cy="60"
+            r={RADIUS}
+            className="timer-ring-progress"
+            strokeDasharray={CIRCUMFERENCE}
+            strokeDashoffset={strokeDashoffset}
+          />
+        </svg>
+        <div className="circular-timer-center">
           <strong className="timer-clock">{formatClock(remaining)}</strong>
-        </div>
-        <div className="timer-actions">
-          <button type="button" className="btn btn-primary btn-sm" onClick={handleStartPause}>
-            {running ? 'Pause' : done ? 'Restart' : 'Start'}
-          </button>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={handleReset}>
-            Reset
-          </button>
+          <span className="timer-sub">of {formatClock(defaultSeconds)}</span>
         </div>
       </div>
+
+      <div className="timer-meta-pills">
+        <span className="timer-meta-pill">
+          Temp: {isUnverified(brewTempC) ? naLabel : `${brewTempC}°C`}
+        </span>
+        <span className="timer-meta-pill">
+          Amount: {isUnverified(gramsPerCup) ? naLabel : `${gramsPerCup} g`}
+        </span>
+      </div>
+
+      <div className="timer-actions-grid">
+        <button type="button" className="btn btn-primary" onClick={handleStartPause}>
+          {running ? 'Pause' : done ? 'Restart' : 'Resume'}
+        </button>
+        <button type="button" className="btn btn-secondary" onClick={handleReset}>
+          Reset
+        </button>
+      </div>
+
       {done && (
         <p className="timer-done" role="status">
           Steep complete! Strain your tea leaves and enjoy.

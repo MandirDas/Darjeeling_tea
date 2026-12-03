@@ -2,7 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadBookmarks, persistBookmarks, toggleBookmarkKey } from '../../client/src/utils/bookmarks.js';
 import { buildEstateGroups } from '../../client/src/utils/discover.js';
-import { getEstateMapUrl, getTeaKey, isUnverified } from '../../client/src/utils/format.js';
+import {
+  getConfidenceMeta,
+  getEstateMapUrl,
+  getLiquorSwatchColor,
+  getTeaKey,
+  isUnverified,
+} from '../../client/src/utils/format.js';
 import { loadTeas } from '../lib/teas.js';
 
 test('getEstateMapUrl uses lat/lng when present and falls back to search URL', () => {
@@ -77,4 +83,15 @@ test('buildEstateGroups loads all 10 estates and filters by flush and strength',
   for (const g of boldSecond) {
     assert.equal(g.rows.every((r) => r.flush === 'second' && Number(r.strength_1to5) >= 4), true);
   }
+});
+
+test('getLiquorSwatchColor and getConfidenceMeta format visual tokens cleanly', () => {
+  assert.equal(getLiquorSwatchColor('deep amber'), '#B45309');
+  assert.equal(getLiquorSwatchColor('radiant amber'), '#D98E04');
+  assert.equal(getLiquorSwatchColor('light gold'), '#EAB308');
+  assert.equal(getLiquorSwatchColor('UNVERIFIED'), null);
+
+  assert.deepEqual(getConfidenceMeta(0.92), { tier: 'high', symbol: '✓', label: '92% match' });
+  assert.deepEqual(getConfidenceMeta(0.65), { tier: 'medium', symbol: '~', label: '65% match' });
+  assert.deepEqual(getConfidenceMeta(0.35), { tier: 'low', symbol: '!', label: '35% low' });
 });

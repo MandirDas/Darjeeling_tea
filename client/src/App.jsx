@@ -2,8 +2,68 @@ import { useEffect, useState } from 'react';
 import CompareTab from './components/CompareTab.jsx';
 import DiscoverTab from './components/DiscoverTab.jsx';
 import RecommendTab from './components/RecommendTab.jsx';
+import SavedTab from './components/SavedTab.jsx';
 import ScanTab from './components/ScanTab.jsx';
 import { loadBookmarks, persistBookmarks, toggleBookmarkKey } from './utils/bookmarks.js';
+
+function NavIcon({ id }) {
+  const common = {
+    width: 20,
+    height: 20,
+    fill: 'none',
+    stroke: 'currentColor',
+    strokeWidth: 2,
+    strokeLinecap: 'round',
+    strokeLinejoin: 'round',
+    viewBox: '0 0 24 24',
+    'aria-hidden': 'true',
+  };
+  if (id === 'scan') {
+    return (
+      <svg {...common}>
+        <path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2" />
+        <circle cx="12" cy="12" r="3" />
+      </svg>
+    );
+  }
+  if (id === 'discover') {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M15.5 8.5 14 14l-5.5 1.5L10 10z" />
+      </svg>
+    );
+  }
+  if (id === 'recommend') {
+    return (
+      <svg {...common}>
+        <path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7z" />
+        <path d="M5 17l.8 1.8L7.5 19.5l-1.7.7L5 22l-.8-1.8-1.7-.7 1.7-.7z" />
+      </svg>
+    );
+  }
+  if (id === 'compare') {
+    return (
+      <svg {...common}>
+        <rect x="3" y="4" width="7" height="16" rx="2" />
+        <rect x="14" y="4" width="7" height="16" rx="2" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+    </svg>
+  );
+}
+
+const NAV_TABS = [
+  { id: 'scan', label: 'Scan' },
+  { id: 'discover', label: 'Discover' },
+  { id: 'recommend', label: 'Recommend' },
+  { id: 'compare', label: 'Compare' },
+  { id: 'saved', label: 'Saved' },
+];
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('scan');
@@ -52,43 +112,23 @@ export default function App() {
     <div className="app-shell">
       <header className="app-header">
         <div className="header-inner">
-          <div>
-            <h1 className="app-title">Darjeeling Tea AI</h1>
-            <p className="app-tagline">Grounded tea pocket guide</p>
+          <div className="brand-lockup">
+            <span className="brand-leaf" aria-hidden="true">
+              <svg width="22" height="22" fill="none" stroke="#D98E04" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24">
+                <path d="M11 20A7 7 0 0 1 4 13C4 6 12 3 20 3c0 8-3 17-9 17z" />
+                <path d="M4 20c3-3 7-7 13-13" />
+              </svg>
+            </span>
+            <div>
+              <h1 className="app-title">Darjeeling Tea AI</h1>
+              <p className="app-tagline">Ghum Festival 2026 · Verified Tea Guide</p>
+            </div>
           </div>
-          {demoMode && <span className="demo-pill">DEMO MODE</span>}
+          <div className="header-badges">
+            {demoMode && <span className="demo-pill">DEMO</span>}
+            {teas.length > 0 && <span className="catalog-pill">{teas.length} teas</span>}
+          </div>
         </div>
-
-        <nav className="tab-bar tab-bar-4" aria-label="Main navigation">
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === 'scan' ? 'active' : ''}`}
-            onClick={() => setActiveTab('scan')}
-          >
-            Scan
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === 'discover' ? 'active' : ''}`}
-            onClick={() => setActiveTab('discover')}
-          >
-            Discover
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === 'recommend' ? 'active' : ''}`}
-            onClick={() => setActiveTab('recommend')}
-          >
-            Recommend
-          </button>
-          <button
-            type="button"
-            className={`tab-btn ${activeTab === 'compare' ? 'active' : ''}`}
-            onClick={() => setActiveTab('compare')}
-          >
-            Compare
-          </button>
-        </nav>
       </header>
 
       <main className="main-content">
@@ -121,7 +161,34 @@ export default function App() {
           />
         )}
         {activeTab === 'compare' && <CompareTab teas={teas} />}
+        {activeTab === 'saved' && (
+          <SavedTab
+            teas={teas}
+            savedKeys={savedKeys}
+            onToggleBookmark={handleToggleBookmark}
+            onExploreEstates={() => setActiveTab('discover')}
+          />
+        )}
       </main>
+
+      <nav className="bottom-nav" aria-label="Main navigation">
+        {NAV_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            className={`bottom-nav-btn ${activeTab === tab.id ? 'active' : ''}`}
+            onClick={() => setActiveTab(tab.id)}
+          >
+            <span className="bottom-nav-pill">
+              <NavIcon id={tab.id} />
+              {tab.id === 'saved' && savedKeys.length > 0 && (
+                <span className="nav-count">{savedKeys.length}</span>
+              )}
+            </span>
+            <span className="bottom-nav-label">{tab.label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }
