@@ -10,7 +10,9 @@ A mobile-first hackathon MVP for **Flutter Siliguri + GDG Siliguri** (in partner
 
 ## Features
 
+- **Discover Estates & History (`Discover` tab)**: Browse all 10 Darjeeling estates, elevations, and stories, filter by flush (`First`, `Second`, `Autumn`) or `Saved`, open any estate on Google Maps, and tap any harvest variant to inspect its full card.
 - **1- or 2-Image Scan + Sample Thumbnails**: Capture or upload front and optional back label photos (client-side JPEG compression `<= 1024px`), or tap one of 4 sample packet thumbnails in `client/public/samples/` for a zero-prop live demo.
+- **Rich Grounded Result Card**: Displays estate, flush, flavor notes, aroma, **Best For**, **Caffeine** level, liquor colour, strength/astringency bars, brewing guide, estate story, packet photo (when available), **View Estate on Map** link, and **Bookmark (`Save` / `Saved`)** stored locally in `localStorage`.
 - **Authenticity Cues**: Reports `seen` / `not seen` / `unclear` for Darjeeling GI Logo, Tea Board Mark, and printed certification number, with the disclaimer: *"Based on what is visible in the photo. This is not proof of authenticity."*
 - **Multilingual Result Card (`POST /api/translate`)**: Switch between **English**, **Hindi**, **Bengali**, and **Nepali** via Gemini JSON mode (translating text only while keeping numbers, units, grades, and URLs untouched), cached in memory per `(row, language)`.
 - **Grounded Tea Chat (`POST /api/chat`)**: *"Ask about this tea"* box under the result card using only the matched row for tea facts, prefixing general serving/pairing ideas with `"General suggestion:"`, declining off-topic questions, capped at 3 sentences and last 4 history messages.

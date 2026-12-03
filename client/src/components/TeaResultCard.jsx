@@ -1,5 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { formatFlush, formatList, formatValue, isUnverified, toRating } from '../utils/format.js';
+import {
+  formatFlush,
+  formatList,
+  formatValue,
+  getEstateMapUrl,
+  getTeaKey,
+  isUnverified,
+  toRating,
+} from '../utils/format.js';
 import BrewTimer from './BrewTimer.jsx';
 import TeaChatBox from './TeaChatBox.jsx';
 
@@ -69,21 +77,22 @@ export default function TeaResultCard({
   sourceLabel = null,
   demo = false,
   authenticityCues = null,
+  isSaved = false,
+  onToggleBookmark = null,
 }) {
   const [language, setLanguage] = useState('English');
   const [translating, setTranslating] = useState(false);
   const [translateError, setTranslateError] = useState('');
   const [translated, setTranslated] = useState(null);
+  const [imgHidden, setImgHidden] = useState(false);
   const clientCacheRef = useRef(new Map());
 
-  const rowKey = useMemo(() => {
-    if (!tea) return '';
-    return `${tea.estate}|${tea.flush}|${(tea.source_urls || [])[0] || ''}`;
-  }, [tea]);
+  const rowKey = useMemo(() => getTeaKey(tea), [tea]);
 
   const baseFields = useMemo(() => {
     if (!tea) return null;
     const flavors = formatList(tea.flavor_notes);
+    const bestFor = formatList(tea.best_for);
     const milkGuidance = isUnverified(tea.milk_recommended)
       ? 'Not available'
       : String(tea.milk_recommended).toLowerCase() === 'yes'
@@ -94,6 +103,8 @@ export default function TeaResultCard({
       tea_type: formatValue(tea.tea_type),
       flush_label: formatFlush(tea.flush),
       flavor_notes: flavors.length > 0 ? flavors : ['Not available'],
+      best_for: bestFor.length > 0 ? bestFor : ['Not available'],
+      caffeine_level: formatValue(tea.caffeine_level),
       aroma: formatValue(tea.aroma),
       liquor_color: formatValue(tea.liquor_color),
       best_time_of_day: formatValue(tea.best_time_of_day),
@@ -108,6 +119,7 @@ export default function TeaResultCard({
     setTranslated(null);
     setTranslateError('');
     setTranslating(false);
+    setImgHidden(false);
   }, [rowKey]);
 
   async function handleLanguageChange(nextLang) {
@@ -152,6 +164,8 @@ export default function TeaResultCard({
   const naLabel = activeFields.not_available_label || 'Not available';
   const grades = formatList(tea.grade_examples);
   const sources = formatList(tea.source_urls);
+  const mapUrl = getEstateMapUrl(tea.estate);
+  const hasPhoto = !isUnverified(tea.image_url) && !imgHidden;
 
   return (
     <div className="result-wrapper">
@@ -185,7 +199,7 @@ export default function TeaResultCard({
         )}
 
         <div className="result-header">
-          <div>
+          <div className="result-title-block">
             <span className="flush-pill">{activeFields.flush_label}</span>
             <h2 className="estate-title">{formatValue(tea.estate)}</h2>
             <p className="tea-subtitle">
@@ -194,6 +208,17 @@ export default function TeaResultCard({
             </p>
           </div>
           <div className="badge-stack">
+            {onToggleBookmark && (
+              <button
+                type="button"
+                className={`bookmark-btn ${isSaved ? 'saved' : ''}`}
+                aria-pressed={isSaved}
+                aria-label={isSaved ? 'Remove bookmark' : 'Save tea bookmark'}
+                onClick={() => onToggleBookmark(tea)}
+              >
+                <span aria-hidden="true">{isSaved ? '★' : '☆'}</span> {isSaved ? 'Saved' : 'Save'}
+              </button>
+            )}
             {confidence !== null && (
               <span className={`confidence-badge ${confidence < 0.5 ? 'low' : ''}`}>
                 {Math.round(confidence * 100)}% confidence
@@ -204,6 +229,18 @@ export default function TeaResultCard({
           </div>
         </div>
 
+        {hasPhoto && (
+          <div className="result-photo-wrap">
+            <img
+              src={tea.image_url}
+              alt={`${tea.estate} ${tea.flush} packet`}
+              className="result-photo"
+              loading="lazy"
+              onError={() => setImgHidden(true)}
+            />
+          </div>
+        )}
+
         <section className="tasting-grid">
           <div className="info-box">
             <span className="field-label">Flavor Notes</span>
@@ -212,6 +249,14 @@ export default function TeaResultCard({
           <div className="info-box">
             <span className="field-label">Aroma</span>
             <p className="field-value">{activeFields.aroma}</p>
+          </div>
+          <div className="info-box">
+            <span className="field-label">Best For</span>
+            <p className="field-value">{(activeFields.best_for || ['Not available']).join(', ')}</p>
+          </div>
+          <div className="info-box">
+            <span className="field-label">Caffeine</span>
+            <p className="field-value">{activeFields.caffeine_level || naLabel}</p>
           </div>
           <div className="info-box">
             <span className="field-label">Liquor Colour</span>
@@ -257,6 +302,18 @@ export default function TeaResultCard({
             </span>
           </div>
           <p className="story-text">{activeFields.estate_story}</p>
+          {mapUrl && (
+            <div className="map-link-row">
+              <a
+                href={mapUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-secondary btn-sm map-btn"
+              >
+                View Estate on Map ↗
+              </a>
+            </div>
+          )}
         </section>
 
         <AuthenticityCues cues={authenticityCues} />

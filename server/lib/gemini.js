@@ -437,6 +437,8 @@ const TRANSLATION_SCHEMA = {
     tea_type: { type: 'STRING' },
     flush_label: { type: 'STRING' },
     flavor_notes: { type: 'ARRAY', items: { type: 'STRING' } },
+    best_for: { type: 'ARRAY', items: { type: 'STRING' } },
+    caffeine_level: { type: 'STRING' },
     aroma: { type: 'STRING' },
     liquor_color: { type: 'STRING' },
     best_time_of_day: { type: 'STRING' },
@@ -448,6 +450,8 @@ const TRANSLATION_SCHEMA = {
     'tea_type',
     'flush_label',
     'flavor_notes',
+    'best_for',
+    'caffeine_level',
     'aroma',
     'liquor_color',
     'best_time_of_day',
@@ -476,6 +480,8 @@ function buildDemoTranslation(fields, targetLanguage) {
     tea_type: mark(fields.tea_type),
     flush_label: mark(fields.flush_label),
     flavor_notes: (fields.flavor_notes || []).map((n) => mark(n)),
+    best_for: (fields.best_for || ['Not available']).map((n) => mark(n)),
+    caffeine_level: mark(fields.caffeine_level || 'Not available'),
     aroma: mark(fields.aroma),
     liquor_color: mark(fields.liquor_color),
     best_time_of_day: mark(fields.best_time_of_day),
@@ -560,6 +566,13 @@ export async function translateTeaFields({
     tea_type: typeof parsed?.tea_type === 'string' ? parsed.tea_type : fields.tea_type,
     flush_label: typeof parsed?.flush_label === 'string' ? parsed.flush_label : fields.flush_label,
     flavor_notes: Array.isArray(parsed?.flavor_notes) ? parsed.flavor_notes.map(String) : fields.flavor_notes,
+    best_for: Array.isArray(parsed?.best_for)
+      ? parsed.best_for.map(String)
+      : fields.best_for || ['Not available'],
+    caffeine_level:
+      typeof parsed?.caffeine_level === 'string'
+        ? parsed.caffeine_level
+        : fields.caffeine_level || 'Not available',
     aroma: typeof parsed?.aroma === 'string' ? parsed.aroma : fields.aroma,
     liquor_color: typeof parsed?.liquor_color === 'string' ? parsed.liquor_color : fields.liquor_color,
     best_time_of_day:

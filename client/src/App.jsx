@@ -1,13 +1,27 @@
 import { useEffect, useState } from 'react';
 import CompareTab from './components/CompareTab.jsx';
+import DiscoverTab from './components/DiscoverTab.jsx';
 import RecommendTab from './components/RecommendTab.jsx';
 import ScanTab from './components/ScanTab.jsx';
+import { loadBookmarks, persistBookmarks } from './utils/bookmarks.js';
+import { getTeaKey } from './utils/format.js';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('scan');
   const [teas, setTeas] = useState([]);
   const [demoMode, setDemoMode] = useState(false);
   const [bootError, setBootError] = useState('');
+  const [savedKeys, setSavedKeys] = useState(() => loadBookmarks());
+
+  function handleToggleBookmark(tea) {
+    const key = getTeaKey(tea);
+    if (!key) return;
+    setSavedKeys((prev) => {
+      const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
+      persistBookmarks(next);
+      return next;
+    });
+  }
 
   useEffect(() => {
     let active = true;
@@ -48,13 +62,20 @@ export default function App() {
           {demoMode && <span className="demo-pill">DEMO MODE</span>}
         </div>
 
-        <nav className="tab-bar" aria-label="Main navigation">
+        <nav className="tab-bar tab-bar-4" aria-label="Main navigation">
           <button
             type="button"
             className={`tab-btn ${activeTab === 'scan' ? 'active' : ''}`}
             onClick={() => setActiveTab('scan')}
           >
             Scan
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${activeTab === 'discover' ? 'active' : ''}`}
+            onClick={() => setActiveTab('discover')}
+          >
+            Discover
           </button>
           <button
             type="button"
@@ -80,8 +101,24 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'scan' && <ScanTab teas={teas} demoMode={demoMode} />}
-        {activeTab === 'recommend' && <RecommendTab />}
+        {activeTab === 'scan' && (
+          <ScanTab
+            teas={teas}
+            demoMode={demoMode}
+            savedKeys={savedKeys}
+            onToggleBookmark={handleToggleBookmark}
+          />
+        )}
+        {activeTab === 'discover' && (
+          <DiscoverTab
+            teas={teas}
+            savedKeys={savedKeys}
+            onToggleBookmark={handleToggleBookmark}
+          />
+        )}
+        {activeTab === 'recommend' && (
+          <RecommendTab savedKeys={savedKeys} onToggleBookmark={handleToggleBookmark} />
+        )}
         {activeTab === 'compare' && <CompareTab teas={teas} />}
       </main>
     </div>

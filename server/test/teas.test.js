@@ -78,6 +78,8 @@ test('loadTeas loads 30 verified rows from data/teas.json without SAMPLE rows', 
     assert.equal(Array.isArray(row.source_urls), true);
     assert.equal(Array.isArray(row.grade_examples), true);
     assert.equal(Array.isArray(row.flavor_notes), true);
+    assert.equal(Array.isArray(row.best_for), true);
+    assert.equal(typeof row.caffeine_level, 'string');
     assert.equal(String(row.estate_story).includes('SAMPLE'), false);
   }
 });

@@ -997,3 +997,150 @@ body {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.tab-bar-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.bookmark-btn {
+  min-height: 36px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  color: var(--tea-green);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bookmark-btn.saved {
+  background: var(--tea-amber-soft);
+  border-color: var(--tea-amber);
+  color: #6a3e0a;
+}
+
+.result-photo-wrap {
+  margin-bottom: 0.9rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  padding: 0.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+.result-photo {
+  max-width: 100%;
+  max-height: 170px;
+  object-fit: contain;
+}
+
+.map-link-row {
+  margin-top: 0.6rem;
+}
+
+.map-btn {
+  text-decoration: none;
+  display: inline-flex;
+}
+
+.discover-search {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  padding: 0.55rem 0.8rem;
+  font-size: 0.95rem;
+  background: #fff;
+  color: var(--text-main);
+  margin-bottom: 0.7rem;
+}
+
+.discover-filters {
+  margin-top: 0.1rem;
+}
+
+.discover-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.discover-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.discover-thumb {
+  width: 68px;
+  height: 82px;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  flex-shrink: 0;
+}
+
+.discover-head-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.discover-story {
+  margin: 0.3rem 0 0.2rem;
+  font-size: 0.88rem;
+  color: var(--text-main);
+}
+
+.discover-map-link {
+  display: inline-block;
+  font-size: 0.84rem;
+}
+
+.discover-variants {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
+}
+
+.variant-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+
+.variant-open-btn {
+  flex: 1;
+  text-align: left;
+  padding: 0.55rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-tint);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.variant-open-btn:hover {
+  border-color: var(--tea-green);
+}
+
+.variant-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--tea-green);
+}
+
+.variant-meta {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.back-btn {
+  align-self: flex-start;
+}

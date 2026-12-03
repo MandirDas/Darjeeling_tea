@@ -3,8 +3,14 @@
     "estate": "Makaibari",
     "flush": "first",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["peach", "fruity", "floral"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "peach",
+      "fruity",
+      "floral"
+    ],
     "aroma": "UNVERIFIED",
     "liquor_color": "light bright with greenish overtone",
     "strength_1to5": 2,
@@ -18,14 +24,25 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://makaibari.in/products/springtime-bloom-1"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://makaibari.in/cdn/shop/files/springtime-bloom-100g-loose-leaf-tea-3392260.png?v=1771633808&width=1946"
   },
   {
     "estate": "Makaibari",
     "flush": "first",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["peach", "fruity", "floral"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "peach",
+      "fruity",
+      "floral"
+    ],
     "aroma": "UNVERIFIED",
     "liquor_color": "light bright with greenish overtone",
     "strength_1to5": 2,
@@ -39,14 +56,26 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://makaibari.in/products/makaibari-springtime-bloom-100-gm-tin-caddy-first-flush-black-loose-tea-pack"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://makaibari.in/cdn/shop/files/springtime_bloom_3.png?v=1786443865&width=600"
   },
   {
     "estate": "Makaibari",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["muscatel", "peach", "plum", "fruity"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "muscatel",
+      "peach",
+      "plum",
+      "fruity"
+    ],
     "aroma": "UNVERIFIED",
     "liquor_color": "deep coppery amber",
     "strength_1to5": 4,
@@ -60,14 +89,27 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://makaibari.in/products/summer-solstice-muscatel"
-    ]
+    ],
+    "best_for": [
+      "energy boost",
+      "pick-me-up"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://makaibari.in/cdn/shop/products/summer-solstice-muscatel-100g-loose-leaf-tea-813174.jpg?v=1679339671&width=1445"
   },
   {
     "estate": "Castleton",
     "flush": "first",
     "tea_type": "Moonlight Tea",
-    "grade_examples": ["FTGFOP1 (Moonlight)", "Whole Leaf"],
-    "flavor_notes": ["aromatic", "smooth", "brisk"],
+    "grade_examples": [
+      "FTGFOP1 (Moonlight)",
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "aromatic",
+      "smooth",
+      "brisk"
+    ],
     "aroma": "flowery and aromatic",
     "liquor_color": "light golden",
     "strength_1to5": 2,
@@ -81,14 +123,28 @@
     "elevation_m": 1524,
     "source_urls": [
       "https://goodricketea.com/products/castleton-spring-moonlight-tea-50gm-first-flush-tea"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://goodricketea.com/cdn/shop/products/Castleton_Premium_Moonlight__2_1024x.jpg?v=1651050472"
   },
   {
     "estate": "Castleton",
     "flush": "first",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["citrus", "raw mango", "wood apple", "orchid", "geranium", "fennel seed"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "citrus",
+      "raw mango",
+      "wood apple",
+      "orchid",
+      "geranium",
+      "fennel seed"
+    ],
     "aroma": "fresh greens, sweet corn, bright citrus peel, earthy undertones",
     "liquor_color": "gold",
     "strength_1to5": 2,
@@ -102,14 +158,26 @@
     "elevation_m": "1000-1830",
     "source_urls": [
       "https://in.teabox.com/products/castleton-china-spring-darjeeling-black-tea"
-    ]
+    ],
+    "best_for": [
+      "gentle energy boost"
+    ],
+    "caffeine_level": "low",
+    "image_url": "https://in.teabox.com/cdn/shop/files/Darjeeling_Castleton_Spring_Chinary_Black_Carousel_Image_01.jpg?v=1780488006&width=2048"
   },
   {
     "estate": "Castleton",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["muscatel", "sweet", "wine-like", "fruity"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "muscatel",
+      "sweet",
+      "wine-like",
+      "fruity"
+    ],
     "aroma": "sweet musk and fruity aroma",
     "liquor_color": "radiant amber",
     "strength_1to5": 4,
@@ -123,14 +191,29 @@
     "elevation_m": 1524,
     "source_urls": [
       "https://thesecretoftea.com/products/goodricke-castleton-vintage-darjeeling-black-tea-the-muscatel-masterpiece"
-    ]
+    ],
+    "best_for": [
+      "alertness and focus",
+      "stress relief",
+      "mood uplift"
+    ],
+    "caffeine_level": "moderate",
+    "image_url": "https://thesecretoftea.com/cdn/shop/files/CasteltonVintageDarjeelingTea1.webp?v=1762844035"
   },
   {
     "estate": "Margaret's Hope",
     "flush": "first",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["wood apple", "ripe mango", "lemon", "vegetal", "nutty"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "wood apple",
+      "ripe mango",
+      "lemon",
+      "vegetal",
+      "nutty"
+    ],
     "aroma": "lemon, soft honeyed sweetness, vegetal tones, ripe tropical fruit",
     "liquor_color": "gold",
     "strength_1to5": 2,
@@ -144,14 +227,25 @@
     "elevation_m": "1067-1829",
     "source_urls": [
       "https://in.teabox.com/products/margaret-s-hope-spring-darjeeling-black-tea"
-    ]
+    ],
+    "best_for": [
+      "gentle energy boost"
+    ],
+    "caffeine_level": "low",
+    "image_url": "https://in.teabox.com/cdn/shop/files/Darjeeling_Margaret_s_Hope_Spring_Chinary_Black_Carousel_Image_01.jpg?v=1779434072&width=2048"
   },
   {
     "estate": "Margaret's Hope",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["fruity", "dried herbs", "floral"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "fruity",
+      "dried herbs",
+      "floral"
+    ],
     "aroma": "floral aroma",
     "liquor_color": "light liquor",
     "strength_1to5": 2,
@@ -165,14 +259,25 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://goodricketea.in/products/margaret-s-hope-100gms-pack-of-2"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://goodricketea.in/cdn/shop/files/Margerate_sHopePackof2.png?v=1712049574"
   },
   {
     "estate": "Margaret's Hope",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["fruity", "smooth", "lingering aftertaste"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "fruity",
+      "smooth",
+      "lingering aftertaste"
+    ],
     "aroma": "fragrant nose",
     "liquor_color": "bright amber",
     "strength_1to5": "UNVERIFIED",
@@ -186,14 +291,23 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://www.goldentipstea.in/products/margarets-hope-summer-tippy-grandeur-darjeeling-tea-second-flush-2026"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://www.goldentipstea.in/cdn/shop/files/3_1_1024x.png?v=1790413823"
   },
   {
     "estate": "Jungpana",
     "flush": "first",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["UNVERIFIED"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "UNVERIFIED"
+    ],
     "aroma": "UNVERIFIED",
     "liquor_color": "UNVERIFIED",
     "strength_1to5": "UNVERIFIED",
@@ -207,14 +321,26 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://in.teabox.com/collections/first-flush"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://in.teabox.com/cdn/shop/files/Darjeeling_Jungpana_Spring_Chinary_Black_Carousel_Image_01.jpg?v=1777876838&width=1080"
   },
   {
     "estate": "Jungpana",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["mild", "honeyed", "clonal", "smooth"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "mild",
+      "honeyed",
+      "clonal",
+      "smooth"
+    ],
     "aroma": "soothing, gentle, lingering aroma",
     "liquor_color": "light glowing amber",
     "strength_1to5": 2,
@@ -228,14 +354,23 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://www.goldentipstea.in/products/jungpana-summer-clonal-majesty-darjeeling-tea-second-flush-2026"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://www.goldentipstea.in/cdn/shop/files/Jungpana--DJ-148---1.png?v=1785928448"
   },
   {
     "estate": "Jungpana",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["UNVERIFIED"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "UNVERIFIED"
+    ],
     "aroma": "UNVERIFIED",
     "liquor_color": "UNVERIFIED",
     "strength_1to5": "UNVERIFIED",
@@ -249,14 +384,27 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://www.flipkart.com/tearaja-jungpana-special-darjeeling-black-tea-50-gms-100-pure-whole-leaf-tea-vacuum-pack/p/itmfbchp7nupgy38"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://rukminim3.flixcart.com/image/480/640/jp02t8w0/tea/r/w/7/50-jungpana-special-darjeeling-black-tea-50-gms-100-pure-whole-original-imafba6apfmsdaaq.jpeg?q=90"
   },
   {
     "estate": "Thurbo",
     "flush": "first",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["vegetal", "melon", "ripe guava", "honey", "earthy"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "vegetal",
+      "melon",
+      "ripe guava",
+      "honey",
+      "earthy"
+    ],
     "aroma": "honeyed sweetness, soft chamomile, fresh greens, lemongrass",
     "liquor_color": "bright gold",
     "strength_1to5": 2,
@@ -270,14 +418,24 @@
     "elevation_m": "980-1890",
     "source_urls": [
       "https://in.teabox.com/products/thurbo-classic-spring-darjeeling-chinary-black"
-    ]
+    ],
+    "best_for": [
+      "gentle energy boost"
+    ],
+    "caffeine_level": "low",
+    "image_url": "https://in.teabox.com/cdn/shop/files/Darjeeling_Thurbo_Spring_Chinary_Black_Carousel_Image_01.jpg?v=1779711038&width=2048"
   },
   {
     "estate": "Thurbo",
     "flush": "autumn",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["gentle", "delicate"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "gentle",
+      "delicate"
+    ],
     "aroma": "delicate aroma",
     "liquor_color": "bright",
     "strength_1to5": 2,
@@ -291,14 +449,24 @@
     "elevation_m": 1981,
     "source_urls": [
       "https://goodricketea.in/products/thurbo-whole-leaf-darjeeling-tea-250-gms"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://goodricketea.in/cdn/shop/files/Thurbo_250g_Carton-01.jpg?v=1746014923"
   },
   {
     "estate": "Thurbo",
     "flush": "autumn",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["gentle", "delicate"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "gentle",
+      "delicate"
+    ],
     "aroma": "rich yet delicate aroma",
     "liquor_color": "UNVERIFIED",
     "strength_1to5": 2,
@@ -312,14 +480,25 @@
     "elevation_m": 1981,
     "source_urls": [
       "https://goodricketea.in/products/thurbo-whole-leaf-100gm-single-estate-darjeeling-tea"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://goodricketea.in/cdn/shop/files/Thurbo-WL-100g-_-250g---side_c14a38e8-ed49-4b3e-a692-7d14fb9e6acc.png?v=1704449473"
   },
   {
     "estate": "Goomtee",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["citrus", "full-bodied", "brisk"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "citrus",
+      "full-bodied",
+      "brisk"
+    ],
     "aroma": "pronounced water lily fragrance with citrus afternotes",
     "liquor_color": "deep amber",
     "strength_1to5": 4,
@@ -333,14 +512,26 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://mittalteas.com/products/goomtee-second-flush-darjeeling"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://mittalteas.com/cdn/shop/files/Render_Mockup_1920_1920_2024-09-09_4.png?v=1760598752"
   },
   {
     "estate": "Goomtee",
     "flush": "first",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["vegetal", "floral", "fruity", "citrus sweetness"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "vegetal",
+      "floral",
+      "fruity",
+      "citrus sweetness"
+    ],
     "aroma": "floral, herbaceous, muscatel bouquet",
     "liquor_color": "light gold",
     "strength_1to5": "UNVERIFIED",
@@ -354,14 +545,23 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://marktwendell.com/products/first-flush-darjeeling-2026-goomtee-estate"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://marktwendell.com/cdn/shop/products/2017_firstflushdarjeeling_teapile_3545_949x600_85.jpg?v=1697291544"
   },
   {
     "estate": "Goomtee",
     "flush": "first",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["UNVERIFIED"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "UNVERIFIED"
+    ],
     "aroma": "UNVERIFIED",
     "liquor_color": "UNVERIFIED",
     "strength_1to5": "UNVERIFIED",
@@ -375,14 +575,26 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://www.teabox.com/blogs/tea-101/first-flush-tea"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://cdn.shopify.com/s/files/1/2001/3521/articles/Baneer-1_f847683a-70fd-4b74-89c2-2a47e786e81f.jpg"
   },
   {
     "estate": "Happy Valley",
     "flush": "first",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["bright", "floral", "light", "refreshing"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "bright",
+      "floral",
+      "light",
+      "refreshing"
+    ],
     "aroma": "fresh delicate spring aroma",
     "liquor_color": "UNVERIFIED",
     "strength_1to5": 2,
@@ -396,14 +608,26 @@
     "elevation_m": 2103,
     "source_urls": [
       "https://happyvalleyorganictea.com/products/spring-bloom-first-flush-black-tea-whole-leaf-100g"
-    ]
+    ],
+    "best_for": [
+      "light refreshment"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://happyvalleyorganictea.com/cdn/shop/files/blacktea.png?v=1786957333"
   },
   {
     "estate": "Happy Valley",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["rich", "aromatic", "full-bodied", "smooth"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "rich",
+      "aromatic",
+      "full-bodied",
+      "smooth"
+    ],
     "aroma": "deep aroma",
     "liquor_color": "UNVERIFIED",
     "strength_1to5": 4,
@@ -417,14 +641,26 @@
     "elevation_m": 2103,
     "source_urls": [
       "https://happyvalleyorganictea.com/products/whole-leaf-black-tea-second-flush"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://happyvalleyorganictea.com/cdn/shop/files/black_tea_whole_leaf_-_Artboard_1.png?v=1785916966"
   },
   {
     "estate": "Happy Valley",
     "flush": "autumn",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["woody warmth", "soft sweetness", "mellow", "smooth finish"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "woody warmth",
+      "soft sweetness",
+      "mellow",
+      "smooth finish"
+    ],
     "aroma": "UNVERIFIED",
     "liquor_color": "UNVERIFIED",
     "strength_1to5": 3,
@@ -438,14 +674,28 @@
     "elevation_m": 2100,
     "source_urls": [
       "https://happyvalleyorganictea.com/products/autumn-gold-flush-darjeeling-autumn-flush-black-tea-100g?section_id=quick-view"
-    ]
+    ],
+    "best_for": [
+      "slow mornings",
+      "afternoon relaxation"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://happyvalleyorganictea.com/cdn/shop/files/goldflush_600x.png?v=1786967957"
   },
   {
     "estate": "Singell",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["muscat grape", "ripe peach", "wildflower honey", "oak", "cinnamon"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "muscat grape",
+      "ripe peach",
+      "wildflower honey",
+      "oak",
+      "cinnamon"
+    ],
     "aroma": "muscat grapes, magnolia, wildflower honey, ripe peach, woody undertones",
     "liquor_color": "deep amber",
     "strength_1to5": 3,
@@ -459,14 +709,23 @@
     "elevation_m": "1000-1500",
     "source_urls": [
       "https://in.teabox.com/products/darjeeling-singell-summer-muscatel-black"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "moderate (40-60 mg/cup)",
+    "image_url": "https://in.teabox.com/cdn/shop/files/DarjeelingSingellSummerMuscatelBlack_CarouselImage_01_e18343bb-a422-484e-bb44-e2a39f7beb6d.jpg?v=1784553822&width=1080"
   },
   {
     "estate": "Singell",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["UNVERIFIED"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "UNVERIFIED"
+    ],
     "aroma": "UNVERIFIED",
     "liquor_color": "UNVERIFIED",
     "strength_1to5": "UNVERIFIED",
@@ -480,14 +739,26 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://avantcha.com/products/organic-darjeeling-summer-singell-silk-teabags?country=JP"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://img-va.myshopline.com/image/store/1710345125154/522-Darjeeling-Summer-Singell-teabag-1200x800.jpg?w=1200&h=800"
   },
   {
     "estate": "Singell",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["woody", "floral", "warm spices", "nutmeg"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "woody",
+      "floral",
+      "warm spices",
+      "nutmeg"
+    ],
     "aroma": "muscatel",
     "liquor_color": "light golden",
     "strength_1to5": 4,
@@ -501,14 +772,27 @@
     "elevation_m": 1850,
     "source_urls": [
       "https://theteagirl.com/products/singell-estate-2nd-flush"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://theteagirl.com/cdn/shop/products/CD65E2E6-8FC5-43F3-A65A-38BFEC91CCF7_1_201_a.jpg?v=1657921474&width=1946"
   },
   {
     "estate": "Glenburn",
     "flush": "first",
     "tea_type": "Oolong Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["floral", "rose", "orchid", "citrus", "fruity"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "floral",
+      "rose",
+      "orchid",
+      "citrus",
+      "fruity"
+    ],
     "aroma": "fruity and floral with spring flowers, citrus zest, green nuances",
     "liquor_color": "light gold",
     "strength_1to5": 4,
@@ -522,14 +806,26 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://in.teabox.com/products/darjeeling-glenburn-spring-moonshine-oolong"
-    ]
+    ],
+    "best_for": [
+      "refreshing uplift"
+    ],
+    "caffeine_level": "moderate (30-50 mg/cup)",
+    "image_url": "https://in.teabox.com/cdn/shop/files/DarjeelingGlenburnSpringMoonshineOolong_CarouselImage_01.jpg?v=1777341725&width=2048"
   },
   {
     "estate": "Glenburn",
     "flush": "autumn",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["berry", "sweet honey", "fruity", "complex"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "berry",
+      "sweet honey",
+      "fruity",
+      "complex"
+    ],
     "aroma": "UNVERIFIED",
     "liquor_color": "UNVERIFIED",
     "strength_1to5": 3,
@@ -543,14 +839,25 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://shop.secret-retreats.com/product/classic-teas-of-india-glenburn-gift-set/"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://shop.secret-retreats.com/wp-content/uploads/2022/01/classic_gift_set_1.jpg"
   },
   {
     "estate": "Glenburn",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["ripe peaches", "fruity", "mellow"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "ripe peaches",
+      "fruity",
+      "mellow"
+    ],
     "aroma": "fragrant nose",
     "liquor_color": "bright golden",
     "strength_1to5": 2,
@@ -564,14 +871,24 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://www.goldentipstea.in/products/glenburn-summer-clonal-delight-darjeeling-tea-second-flush-2026"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://www.goldentipstea.in/cdn/shop/files/goldentips.png?v=1790417678&width=480"
   },
   {
     "estate": "Badamtam",
     "flush": "second",
     "tea_type": "Black Tea",
-    "grade_examples": ["Whole Leaf"],
-    "flavor_notes": ["light", "delicate"],
+    "grade_examples": [
+      "Whole Leaf"
+    ],
+    "flavor_notes": [
+      "light",
+      "delicate"
+    ],
     "aroma": "UNVERIFIED",
     "liquor_color": "UNVERIFIED",
     "strength_1to5": 2,
@@ -585,14 +902,26 @@
     "elevation_m": 1829,
     "source_urls": [
       "https://goodricketea.in/products/badamtam-single-estate-darjeeling-tea-100gm"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://goodricketea.in/cdn/shop/files/FRONT-VIEW02.jpg?v=1780915672&width=1946"
   },
   {
     "estate": "Badamtam",
     "flush": "first",
     "tea_type": "Black Tea",
-    "grade_examples": ["UNVERIFIED"],
-    "flavor_notes": ["tropical fruits", "fruity", "floral", "Oriental lilies"],
+    "grade_examples": [
+      "UNVERIFIED"
+    ],
+    "flavor_notes": [
+      "tropical fruits",
+      "fruity",
+      "floral",
+      "Oriental lilies"
+    ],
     "aroma": "UNVERIFIED",
     "liquor_color": "UNVERIFIED",
     "strength_1to5": "UNVERIFIED",
@@ -606,14 +935,26 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://mittalteas.com/products/badamtam-darjeeling-first-flush-100g"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://mittalteas.com/cdn/shop/files/Render_Mockup_1920_1920_2024-09-06_2_db7038b1-a424-4df9-a661-e01493fc6290.png?v=1760598758"
   },
   {
     "estate": "Badamtam",
     "flush": "first",
     "tea_type": "White Tea",
-    "grade_examples": ["FTGFOP1"],
-    "flavor_notes": ["mellow", "subtle", "soft", "sweetish finish"],
+    "grade_examples": [
+      "FTGFOP1"
+    ],
+    "flavor_notes": [
+      "mellow",
+      "subtle",
+      "soft",
+      "sweetish finish"
+    ],
     "aroma": "delicate and mild floral aroma",
     "liquor_color": "pale yellow",
     "strength_1to5": 1,
@@ -627,6 +968,11 @@
     "elevation_m": "UNVERIFIED",
     "source_urls": [
       "https://www.goldentipstea.in/products/badamtam-white-pride-organic-darjeeling-white-tea-first-flush-2026"
-    ]
+    ],
+    "best_for": [
+      "UNVERIFIED"
+    ],
+    "caffeine_level": "UNVERIFIED",
+    "image_url": "https://www.goldentipstea.in/cdn/shop/files/Badamtam_FTGFOPI_White_tea_01_1_1024x1024.png?v=1774698229"
   }
 ]

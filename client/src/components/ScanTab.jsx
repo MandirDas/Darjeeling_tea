@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { formatFlush } from '../utils/format.js';
+import { formatFlush, getTeaKey } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
 import TeaResultCard, { AuthenticityCues } from './TeaResultCard.jsx';
 
@@ -30,7 +30,7 @@ const SAMPLE_PACKETS = [
   },
 ];
 
-export default function ScanTab({ teas, demoMode }) {
+export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookmark = null }) {
   const frontInputRef = useRef(null);
   const backInputRef = useRef(null);
   const [frontImage, setFrontImage] = useState(null);
@@ -409,6 +409,8 @@ export default function ScanTab({ teas, demoMode }) {
           sourceLabel={manualTea ? 'Manual selection' : null}
           demo={!manualTea && Boolean(scanResult?.demo)}
           authenticityCues={manualTea ? null : scanResult?.extraction ?? null}
+          isSaved={savedKeys.includes(getTeaKey(activeTea))}
+          onToggleBookmark={onToggleBookmark}
         />
       )}
     </div>

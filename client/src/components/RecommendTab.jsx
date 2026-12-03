@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatFlush, formatList, formatValue } from '../utils/format.js';
+import { formatFlush, formatList, formatValue, getTeaKey } from '../utils/format.js';
 import TeaResultCard from './TeaResultCard.jsx';
 
 const QUESTIONS = [
@@ -56,7 +56,7 @@ const QUESTIONS = [
   },
 ];
 
-export default function RecommendTab() {
+export default function RecommendTab({ savedKeys = [], onToggleBookmark = null }) {
   const [step, setStep] = useState(0);
   const [answers, setAnswers] = useState({ strength: '', time: '', milk: '' });
   const [results, setResults] = useState(null);
@@ -151,7 +151,12 @@ export default function RecommendTab() {
                     <p className="rec-reason">{reason}</p>
                     {isOpen && (
                       <div className="rec-expanded">
-                        <TeaResultCard tea={tea} sourceLabel={`#${idx + 1} Recommendation`} />
+                        <TeaResultCard
+                          tea={tea}
+                          sourceLabel={`#${idx + 1} Recommendation`}
+                          isSaved={savedKeys.includes(getTeaKey(tea))}
+                          onToggleBookmark={onToggleBookmark}
+                        />
                       </div>
                     )}
                   </div>

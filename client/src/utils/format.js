@@ -40,3 +40,15 @@ export function toRating(value) {
   if (!Number.isFinite(num) || num < 1 || num > 5) return null;
   return Math.round(num);
 }
+
+export function getTeaKey(tea) {
+  if (!tea) return '';
+  return `${tea.estate}|${tea.flush}|${(tea.source_urls || [])[0] || ''}`;
+}
+
+export function getEstateMapUrl(estate) {
+  if (isUnverified(estate)) return null;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    `${estate} Tea Estate, Darjeeling, India`
+  )}`;
+}
