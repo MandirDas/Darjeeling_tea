@@ -3,8 +3,7 @@ import CompareTab from './components/CompareTab.jsx';
 import DiscoverTab from './components/DiscoverTab.jsx';
 import RecommendTab from './components/RecommendTab.jsx';
 import ScanTab from './components/ScanTab.jsx';
-import { loadBookmarks, persistBookmarks } from './utils/bookmarks.js';
-import { getTeaKey } from './utils/format.js';
+import { loadBookmarks, persistBookmarks, toggleBookmarkKey } from './utils/bookmarks.js';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('scan');
@@ -14,10 +13,8 @@ export default function App() {
   const [savedKeys, setSavedKeys] = useState(() => loadBookmarks());
 
   function handleToggleBookmark(tea) {
-    const key = getTeaKey(tea);
-    if (!key) return;
     setSavedKeys((prev) => {
-      const next = prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key];
+      const next = toggleBookmarkKey(prev, tea);
       persistBookmarks(next);
       return next;
     });
@@ -117,7 +114,11 @@ export default function App() {
           />
         )}
         {activeTab === 'recommend' && (
-          <RecommendTab savedKeys={savedKeys} onToggleBookmark={handleToggleBookmark} />
+          <RecommendTab
+            teas={teas}
+            savedKeys={savedKeys}
+            onToggleBookmark={handleToggleBookmark}
+          />
         )}
         {activeTab === 'compare' && <CompareTab teas={teas} />}
       </main>

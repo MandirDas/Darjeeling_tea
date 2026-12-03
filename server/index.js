@@ -78,11 +78,11 @@ export function createApp({
 
   app.post('/api/recommend', (req, res) => {
     try {
-      const { strength, time, milk } = req.body || {};
+      const { strength, time, milk, bestFor } = req.body || {};
       const teas = loadTeas();
-      const recommendations = recommendTeas({ strength, time, milk }, teas);
+      const recommendations = recommendTeas({ strength, time, milk, bestFor }, teas);
       console.log(
-        `[recommend] strength=${strength} time=${time} milk=${milk} -> top=${recommendations[0]?.tea?.estate || 'none'}`
+        `[recommend] strength=${strength} time=${time} milk=${milk} bestFor=${bestFor || 'any'} -> top=${recommendations[0]?.tea?.estate || 'none'}`
       );
       res.json({ recommendations });
     } catch (error) {

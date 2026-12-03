@@ -164,7 +164,7 @@ export default function TeaResultCard({
   const naLabel = activeFields.not_available_label || 'Not available';
   const grades = formatList(tea.grade_examples);
   const sources = formatList(tea.source_urls);
-  const mapUrl = getEstateMapUrl(tea.estate);
+  const mapUrl = getEstateMapUrl(tea);
   const hasPhoto = !isUnverified(tea.image_url) && !imgHidden;
 
   return (
@@ -216,7 +216,7 @@ export default function TeaResultCard({
                 aria-label={isSaved ? 'Remove bookmark' : 'Save tea bookmark'}
                 onClick={() => onToggleBookmark(tea)}
               >
-                <span aria-hidden="true">{isSaved ? '★' : '☆'}</span> {isSaved ? 'Saved' : 'Save'}
+                <span aria-hidden="true">{isSaved ? '♥' : '♡'}</span> {isSaved ? 'Saved' : 'Save'}
               </button>
             )}
             {confidence !== null && (

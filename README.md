@@ -10,14 +10,14 @@ A mobile-first hackathon MVP for **Flutter Siliguri + GDG Siliguri** (in partner
 
 ## Features
 
-- **Discover Estates & History (`Discover` tab)**: Browse all 10 Darjeeling estates, elevations, and stories, filter by flush (`First`, `Second`, `Autumn`) or `Saved`, open any estate on Google Maps, and tap any harvest variant to inspect its full card.
+- **Discover Estates & History (`Discover` tab)**: Browse all 10 Darjeeling estates as cards (name, elevation, available flushes, one-line story), filter by **Flush** (`First`, `Second`, `Autumn`) and **Strength** (`Mild`, `Medium`, `Bold`), and tap any estate to open its dedicated estate page with all harvest rows, full story, sources, and **View Estate on Map ↗** button.
 - **1- or 2-Image Scan + Sample Thumbnails**: Capture or upload front and optional back label photos (client-side JPEG compression `<= 1024px`), or tap one of 4 sample packet thumbnails in `client/public/samples/` for a zero-prop live demo.
-- **Rich Grounded Result Card**: Displays estate, flush, flavor notes, aroma, **Best For**, **Caffeine** level, liquor colour, strength/astringency bars, brewing guide, estate story, packet photo (when available), **View Estate on Map** link, and **Bookmark (`Save` / `Saved`)** stored locally in `localStorage`.
+- **Rich Grounded Result Card**: Displays estate, flush, flavor notes, aroma, **Best For** (`best_for`), **Caffeine** (`caffeine_level`: `low` / `moderate` / `high` / `UNVERIFIED`), liquor colour, strength/astringency bars, brewing guide, estate story, packet photo (when available), **View Estate on Map ↗** (using `estate_lat`/`estate_lng` when present or Google Maps search fallback), and **Bookmark (`♡ Save` / `♥ Saved`)** stored locally in `localStorage`.
 - **Authenticity Cues**: Reports `seen` / `not seen` / `unclear` for Darjeeling GI Logo, Tea Board Mark, and printed certification number, with the disclaimer: *"Based on what is visible in the photo. This is not proof of authenticity."*
 - **Multilingual Result Card (`POST /api/translate`)**: Switch between **English**, **Hindi**, **Bengali**, and **Nepali** via Gemini JSON mode (translating text only while keeping numbers, units, grades, and URLs untouched), cached in memory per `(row, language)`.
 - **Grounded Tea Chat (`POST /api/chat`)**: *"Ask about this tea"* box under the result card using only the matched row for tea facts, prefixing general serving/pairing ideas with `"General suggestion:"`, declining off-topic questions, capped at 3 sentences and last 4 history messages.
 - **Interactive Brew Timer**: Countdown timer in the result card initialized from `brew_time_min` with Start, Pause, Reset, and gentle chime/vibration completion alert.
-- **Personalised 3-Question Quiz & Flush Comparison**: Deterministic scoring (`Recommend`) and side-by-side First vs Second Flush comparison (`Compare`).
+- **Personalised Quiz, Saved Teas & Flush Comparison**: Deterministic scoring (`Recommend`) with an optional 4th `best_for` cup-goal question (`relaxation` / `focus` / `refreshment`) when catalog rows contain `best_for` data, a **Saved** section directly under `Recommend` backed by `localStorage`, and side-by-side First vs Second Flush comparison (`Compare`).
 
 ## Quick Start
 
@@ -54,7 +54,7 @@ To test on a phone on the same Wi-Fi, open the Network URL printed by Vite (`vit
 
 ## Dataset (`data/teas.json`)
 
-Contains 30 verified rows across 10 Darjeeling estates (`Makaibari`, `Castleton`, `Margaret's Hope`, `Jungpana`, `Thurbo`, `Goomtee`, `Happy Valley`, `Singell`, `Glenburn`, `Badamtam`), read live on each request. Any field set to `"UNVERIFIED"` (or empty `source_urls: []`) renders as `Not available` in the UI.
+Contains 30 verified rows across 10 Darjeeling estates (`Makaibari`, `Castleton`, `Margaret's Hope`, `Jungpana`, `Thurbo`, `Goomtee`, `Happy Valley`, `Singell`, `Glenburn`, `Badamtam`), read live on each request. Includes optional `best_for` (array of strings), `caffeine_level` (`"low"` | `"moderate"` | `"high"` | `"UNVERIFIED"`), `estate_lat` / `estate_lng` (`number | null`), and `image_url`. Any field set to `"UNVERIFIED"` or `null` (or empty `source_urls: []`) renders as `Not available` in the UI.
 
 ## Scripts
 

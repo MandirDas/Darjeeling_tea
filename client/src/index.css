@@ -1144,3 +1144,44 @@ body {
 .back-btn {
   align-self: flex-start;
 }
+
+.filter-group {
+  margin-top: 0.55rem;
+}
+
+.estate-summary-btn {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.estate-summary-btn:hover {
+  border-color: var(--tea-green);
+}
+
+.estate-flushes {
+  margin-top: 0.35rem;
+}
+
+.one-line-story {
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.estate-detail-story {
+  margin-top: 0.85rem;
+}
+
+.estate-detail-sources {
+  margin-top: 0.9rem;
+}
+
+.rec-actions {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  flex-shrink: 0;
+}

@@ -1,8 +1,11 @@
+import { getTeaKey } from './format.js';
+
 const STORAGE_KEY = 'darjeeling_tea_ai_saved_v1';
 
-export function loadBookmarks() {
+export function loadBookmarks(storage = typeof localStorage !== 'undefined' ? localStorage : null) {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!storage) return [];
+    const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
@@ -11,10 +14,21 @@ export function loadBookmarks() {
   }
 }
 
-export function persistBookmarks(keys) {
+export function persistBookmarks(
+  keys,
+  storage = typeof localStorage !== 'undefined' ? localStorage : null
+) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(keys));
+    if (!storage) return false;
+    storage.setItem(STORAGE_KEY, JSON.stringify(keys));
+    return true;
   } catch {
-    // Ignore storage quota / private mode restrictions
+    return false;
   }
+}
+
+export function toggleBookmarkKey(keys, teaOrKey) {
+  const key = typeof teaOrKey === 'string' ? teaOrKey : getTeaKey(teaOrKey);
+  if (!key) return keys;
+  return keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key];
 }

@@ -1,20 +1,27 @@
 import { useMemo, useState } from 'react';
+import { buildEstateGroups } from '../utils/discover.js';
 import {
   formatFlush,
   formatList,
   formatValue,
-  getEstateMapUrl,
   getTeaKey,
   isUnverified,
+  toRating,
 } from '../utils/format.js';
 import TeaResultCard from './TeaResultCard.jsx';
 
-const FILTERS = [
-  { id: 'all', label: 'All Estates' },
-  { id: 'first', label: 'First Flush' },
-  { id: 'second', label: 'Second Flush' },
+const FLUSH_FILTERS = [
+  { id: 'all', label: 'All Flushes' },
+  { id: 'first', label: 'First' },
+  { id: 'second', label: 'Second' },
   { id: 'autumn', label: 'Autumn' },
-  { id: 'saved', label: 'Saved' },
+];
+
+const STRENGTH_FILTERS = [
+  { id: 'all', label: 'All Strengths' },
+  { id: 'mild', label: 'Mild (1–2)' },
+  { id: 'medium', label: 'Medium (3)' },
+  { id: 'bold', label: 'Bold (4–5)' },
 ];
 
 function EstateThumb({ src, alt }) {
@@ -33,62 +40,23 @@ function EstateThumb({ src, alt }) {
 
 export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('all');
+  const [flushFilter, setFlushFilter] = useState('all');
+  const [strengthFilter, setStrengthFilter] = useState('all');
+  const [selectedEstateName, setSelectedEstateName] = useState('');
   const [selectedTea, setSelectedTea] = useState(null);
 
   const savedSet = useMemo(() => new Set(savedKeys), [savedKeys]);
 
-  const estateGroups = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const groups = new Map();
+  const estateGroups = useMemo(
+    () => buildEstateGroups(teas, { flush: flushFilter, strength: strengthFilter, query }),
+    [teas, flushFilter, strengthFilter, query]
+  );
 
-    for (const tea of teas) {
-      const flush = String(tea.flush || '').toLowerCase();
-      const key = getTeaKey(tea);
-
-      if (filter === 'saved' && !savedSet.has(key)) continue;
-      if (filter !== 'all' && filter !== 'saved' && flush !== filter) continue;
-
-      if (q) {
-        const haystack = [
-          tea.estate,
-          tea.flush,
-          tea.tea_type,
-          tea.estate_story,
-          ...(Array.isArray(tea.flavor_notes) ? tea.flavor_notes : []),
-          ...(Array.isArray(tea.best_for) ? tea.best_for : []),
-        ]
-          .join(' ')
-          .toLowerCase();
-        if (!haystack.includes(q)) continue;
-      }
-
-      if (!groups.has(tea.estate)) {
-        groups.set(tea.estate, {
-          estate: tea.estate,
-          rows: [],
-          story: null,
-          elevation: null,
-          imageUrl: null,
-        });
-      }
-      const g = groups.get(tea.estate);
-      g.rows.push(tea);
-
-      // Prefer richest verified story/elevation/image across the estate's rows
-      if (!isUnverified(tea.estate_story) && (!g.story || tea.estate_story.length > g.story.length)) {
-        g.story = tea.estate_story;
-      }
-      if (!isUnverified(tea.elevation_m) && !g.elevation) {
-        g.elevation = tea.elevation_m;
-      }
-      if (!isUnverified(tea.image_url) && !g.imageUrl) {
-        g.imageUrl = tea.image_url;
-      }
-    }
-
-    return [...groups.values()];
-  }, [teas, filter, query, savedSet]);
+  // When viewing an estate page, show all rows for that estate from the full catalog
+  const activeEstateGroup = useMemo(() => {
+    if (!selectedEstateName) return null;
+    return buildEstateGroups(teas).find((g) => g.estate === selectedEstateName) || null;
+  }, [teas, selectedEstateName]);
 
   if (selectedTea) {
     return (
@@ -98,7 +66,7 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
           className="btn btn-secondary back-btn"
           onClick={() => setSelectedTea(null)}
         >
-          &larr; Back to Discover Estates
+          &larr; Back to {selectedEstateName || 'Estates'}
         </button>
 
         <TeaResultCard
@@ -111,12 +79,119 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
     );
   }
 
+  if (activeEstateGroup) {
+    return (
+      <div className="tab-stack">
+        <button
+          type="button"
+          className="btn btn-secondary back-btn"
+          onClick={() => setSelectedEstateName('')}
+        >
+          &larr; All Tea Estates
+        </button>
+
+        <section className="card">
+          <div className="discover-head">
+            <EstateThumb src={activeEstateGroup.imageUrl} alt={`${activeEstateGroup.estate} packet`} />
+            <div className="discover-head-info">
+              <h2 className="estate-title">{activeEstateGroup.estate}</h2>
+              <p className="elevation-tag">
+                Elevation:{' '}
+                {activeEstateGroup.elevation ? `${activeEstateGroup.elevation} m` : 'Not available'}
+              </p>
+              <div className="chip-row estate-flushes">
+                {activeEstateGroup.flushes.map((f) => (
+                  <span key={f} className="flush-pill">
+                    {formatFlush(f)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="story-box estate-detail-story">
+            <h3 className="section-heading">Estate Story</h3>
+            <p className="story-text">
+              {activeEstateGroup.story || 'Verified estate history not available yet.'}
+            </p>
+            {activeEstateGroup.mapUrl && (
+              <div className="map-link-row">
+                <a
+                  href={activeEstateGroup.mapUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-secondary btn-sm map-btn"
+                >
+                  View Estate on Map ↗
+                </a>
+              </div>
+            )}
+          </div>
+
+          <div className="discover-variants">
+            <h3 className="section-heading">Available Harvests ({activeEstateGroup.rows.length})</h3>
+            {activeEstateGroup.rows.map((row, idx) => {
+              const rowKey = getTeaKey(row);
+              const isSaved = savedSet.has(rowKey);
+              const flavors = formatList(row.flavor_notes);
+              const strength = toRating(row.strength_1to5);
+              return (
+                <div key={`${rowKey}-${idx}`} className="variant-row">
+                  <button
+                    type="button"
+                    className="variant-open-btn"
+                    onClick={() => setSelectedTea(row)}
+                  >
+                    <span className="variant-title">
+                      {formatFlush(row.flush)} · {formatValue(row.tea_type)}
+                      {strength ? ` · Strength ${strength}/5` : ''}
+                    </span>
+                    <span className="variant-meta">
+                      {flavors.length > 0 ? flavors.slice(0, 4).join(', ') : 'View tasting & brew details'}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`bookmark-btn ${isSaved ? 'saved' : ''}`}
+                    aria-pressed={isSaved}
+                    aria-label={isSaved ? 'Remove bookmark' : 'Save tea bookmark'}
+                    onClick={() => onToggleBookmark(row)}
+                  >
+                    {isSaved ? '♥' : '♡'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+
+          <footer className="sources-row estate-detail-sources">
+            <span className="field-label">Sources: </span>
+            {activeEstateGroup.sources.length > 0 ? (
+              <span className="source-links">
+                {activeEstateGroup.sources.map((url, idx) => (
+                  <span key={url}>
+                    {idx > 0 ? ', ' : ''}
+                    <a href={url} target="_blank" rel="noreferrer">
+                      {url}
+                    </a>
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span className="muted-inline">Not available</span>
+            )}
+          </footer>
+        </section>
+      </div>
+    );
+  }
+
   return (
     <div className="tab-stack">
       <section className="card">
-        <h2 className="card-title">Discover Tea Estates &amp; History</h2>
+        <h2 className="card-title">Discover Tea Estates</h2>
         <p className="card-subtitle">
-          Explore Darjeeling gardens, elevations, harvest stories, and your saved teas.
+          Explore Darjeeling gardens, elevations, and stories. Tap any estate to view its flushes and map.
         </p>
 
         <input
@@ -127,93 +202,74 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
           onChange={(e) => setQuery(e.target.value)}
         />
 
-        <div className="chip-row discover-filters" role="group" aria-label="Filter estates">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              className={`lang-pill ${filter === f.id ? 'active' : ''}`}
-              onClick={() => setFilter(f.id)}
-            >
-              {f.id === 'saved' ? `Saved (${savedKeys.length})` : f.label}
-            </button>
-          ))}
+        <div className="filter-group">
+          <span className="field-label">Flush</span>
+          <div className="chip-row discover-filters" role="group" aria-label="Filter by flush">
+            {FLUSH_FILTERS.map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                className={`lang-pill ${flushFilter === f.id ? 'active' : ''}`}
+                onClick={() => setFlushFilter(f.id)}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="filter-group">
+          <span className="field-label">Strength</span>
+          <div className="chip-row discover-filters" role="group" aria-label="Filter by strength">
+            {STRENGTH_FILTERS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className={`lang-pill ${strengthFilter === s.id ? 'active' : ''}`}
+                onClick={() => setStrengthFilter(s.id)}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
       {estateGroups.length === 0 ? (
         <section className="card">
-          <p className="card-subtitle">
-            {filter === 'saved'
-              ? 'No saved teas yet. Tap ☆ Save on any tea card to bookmark it here.'
-              : 'No estates match your current search or filter.'}
-          </p>
+          <p className="card-subtitle">No estates match your current search or filters.</p>
         </section>
       ) : (
-        estateGroups.map((group) => {
-          const mapUrl = getEstateMapUrl(group.estate);
-          return (
-            <article key={group.estate} className="card discover-card">
-              <div className="discover-head">
-                <EstateThumb src={group.imageUrl} alt={`${group.estate} packet`} />
-                <div className="discover-head-info">
-                  <div className="story-header">
-                    <h3 className="estate-title">{group.estate}</h3>
-                    <span className="elevation-tag">
-                      Elevation: {group.elevation ? `${group.elevation} m` : 'Not available'}
-                    </span>
-                  </div>
-                  <p className="discover-story">
-                    {group.story || 'Verified estate history not available yet.'}
-                  </p>
-                  {mapUrl && (
-                    <a
-                      href={mapUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn-link discover-map-link"
-                    >
-                      View Estate on Map ↗
-                    </a>
-                  )}
+        estateGroups.map((group) => (
+          <button
+            key={group.estate}
+            type="button"
+            className="card discover-card estate-summary-btn"
+            onClick={() => setSelectedEstateName(group.estate)}
+          >
+            <div className="discover-head">
+              <EstateThumb src={group.imageUrl} alt={`${group.estate} packet`} />
+              <div className="discover-head-info">
+                <div className="story-header">
+                  <h3 className="estate-title">{group.estate}</h3>
+                  <span className="elevation-tag">
+                    {group.elevation ? `${group.elevation} m` : 'Elevation N/A'}
+                  </span>
                 </div>
+                <div className="chip-row estate-flushes">
+                  {group.flushes.map((f) => (
+                    <span key={f} className="flush-pill">
+                      {formatFlush(f)}
+                    </span>
+                  ))}
+                </div>
+                <p className="discover-story one-line-story">
+                  {group.story || 'Verified estate history not available yet.'}
+                </p>
               </div>
-
-              <div className="discover-variants">
-                {group.rows.map((row, idx) => {
-                  const rowKey = getTeaKey(row);
-                  const isSaved = savedSet.has(rowKey);
-                  const flavors = formatList(row.flavor_notes);
-                  return (
-                    <div key={`${rowKey}-${idx}`} className="variant-row">
-                      <button
-                        type="button"
-                        className="variant-open-btn"
-                        onClick={() => setSelectedTea(row)}
-                      >
-                        <span className="variant-title">
-                          {formatFlush(row.flush)} · {formatValue(row.tea_type)}
-                        </span>
-                        <span className="variant-meta">
-                          {flavors.length > 0 ? flavors.slice(0, 3).join(', ') : 'View tasting & brew details'}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`bookmark-btn ${isSaved ? 'saved' : ''}`}
-                        aria-pressed={isSaved}
-                        aria-label={isSaved ? 'Remove bookmark' : 'Save bookmark'}
-                        onClick={() => onToggleBookmark(row)}
-                      >
-                        {isSaved ? '★' : '☆'}
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </article>
-          );
-        })
+            </div>
+          </button>
+        ))
       )}
     </div>
   );

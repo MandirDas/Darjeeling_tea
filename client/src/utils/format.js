@@ -46,9 +46,25 @@ export function getTeaKey(tea) {
   return `${tea.estate}|${tea.flush}|${(tea.source_urls || [])[0] || ''}`;
 }
 
-export function getEstateMapUrl(estate) {
-  if (isUnverified(estate)) return null;
+export function getEstateMapUrl(teaOrEstate) {
+  if (!teaOrEstate) return null;
+  if (typeof teaOrEstate === 'object') {
+    const { estate, estate_lat: lat, estate_lng: lng } = teaOrEstate;
+    if (
+      typeof lat === 'number' &&
+      Number.isFinite(lat) &&
+      typeof lng === 'number' &&
+      Number.isFinite(lng)
+    ) {
+      return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    }
+    if (isUnverified(estate)) return null;
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `${estate} Tea Estate Darjeeling`
+    )}`;
+  }
+  if (isUnverified(teaOrEstate)) return null;
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${estate} Tea Estate, Darjeeling, India`
+    `${teaOrEstate} Tea Estate Darjeeling`
   )}`;
 }

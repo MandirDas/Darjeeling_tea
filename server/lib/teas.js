@@ -256,74 +256,105 @@ export function matchTea(extraction, teas) {
     return Number.isFinite(num) && num >= 1 && num <= 5 ? num : fallback;
   }
 
-  function isUnverified(value) {
-    return typeof value === 'string' && value.trim().toUpperCase() === 'UNVERIFIED';
+function isUnverified(value) {
+  return typeof value === 'string' && value.trim().toUpperCase() === 'UNVERIFIED';
+}
+
+const BEST_FOR_KEYWORDS = {
+  relaxation: ['relax', 'calm', 'stress', 'sooth', 'slow morning'],
+  focus: ['focus', 'clarity', 'alert', 'mental'],
+  refreshment: ['refresh', 'uplift', 'energy', 'pick me up', 'bright'],
+};
+
+function matchesBestFor(bestForList, keywords) {
+  if (!Array.isArray(bestForList) || keywords.length === 0) return [];
+  const matched = [];
+  for (const entry of bestForList) {
+    if (isUnverified(entry)) continue;
+    const norm = normalizeText(entry);
+    if (keywords.some((kw) => norm.includes(kw))) {
+      matched.push(entry);
+    }
   }
+  return matched;
+}
 
-  /**
-   * Deterministic scoring for the 3-question quiz.
-   * preferences: { strength: 'mild'|'bold', time: 'morning'|'evening', milk: 'yes'|'no' }
-   */
-  export function recommendTeas(preferences, teas) {
-    const prefStrength = preferences?.strength === 'bold' ? 'bold' : 'mild';
-    const prefTime = preferences?.time === 'evening' ? 'evening' : 'morning';
-    const prefMilk = preferences?.milk === 'yes' ? 'yes' : 'no';
+/**
+ * Deterministic scoring for the 3- or 4-question quiz.
+ * preferences: { strength: 'mild'|'bold', time: 'morning'|'evening', milk: 'yes'|'no', bestFor?: 'relaxation'|'focus'|'refreshment' }
+ */
+export function recommendTeas(preferences, teas) {
+  const prefStrength = preferences?.strength === 'bold' ? 'bold' : 'mild';
+  const prefTime = preferences?.time === 'evening' ? 'evening' : 'morning';
+  const prefMilk = preferences?.milk === 'yes' ? 'yes' : 'no';
+  const prefGoal = normalizeText(preferences?.bestFor);
+  const goalKeywords = BEST_FOR_KEYWORDS[prefGoal] || [];
+  const hasGoalMatches =
+    goalKeywords.length > 0 && teas.some((t) => matchesBestFor(t.best_for, goalKeywords).length > 0);
 
-    const scored = teas.map((tea) => {
-      let score = 0;
-      const reasons = [];
+  const scored = teas.map((tea) => {
+    let score = 0;
+    const reasons = [];
 
-      const strength = toNumberOrDefault(tea.strength_1to5, 3);
-      const astringency = toNumberOrDefault(tea.astringency_1to5, 3);
-      const intensity = (strength + astringency) / 2;
+    const strength = toNumberOrDefault(tea.strength_1to5, 3);
+    const astringency = toNumberOrDefault(tea.astringency_1to5, 3);
+    const intensity = (strength + astringency) / 2;
 
-      if (prefStrength === 'mild') {
-        const mildPoints = (6 - intensity) * 2; // 2..10
-        score += mildPoints;
-        if (intensity <= 3) {
-          reasons.push(`gentle strength (${strength}/5) & astringency (${astringency}/5)`);
-        }
-      } else {
-        const boldPoints = intensity * 2; // 2..10
-        score += boldPoints;
-        if (intensity >= 3) {
-          reasons.push(`richer body (strength ${strength}/5, astringency ${astringency}/5)`);
-        }
+    if (prefStrength === 'mild') {
+      const mildPoints = (6 - intensity) * 2; // 2..10
+      score += mildPoints;
+      if (intensity <= 3) {
+        reasons.push(`gentle strength (${strength}/5) & astringency (${astringency}/5)`);
       }
-
-      const bestTime = normalizeText(tea.best_time_of_day);
-      if (bestTime && !isUnverified(tea.best_time_of_day)) {
-        if (bestTime.includes(prefTime)) {
-          score += 5;
-          reasons.push(`suited for ${prefTime} (${tea.best_time_of_day})`);
-        } else if (bestTime.includes('anytime') || bestTime.includes('all day')) {
-          score += 2;
-          reasons.push(`flexible timing (${tea.best_time_of_day})`);
-        }
+    } else {
+      const boldPoints = intensity * 2; // 2..10
+      score += boldPoints;
+      if (intensity >= 3) {
+        reasons.push(`richer body (strength ${strength}/5, astringency ${astringency}/5)`);
       }
+    }
 
-      const milkRec = normalizeText(tea.milk_recommended);
-      if (milkRec && !isUnverified(tea.milk_recommended)) {
-        const supportsMilk = milkRec === 'yes' || milkRec === 'true';
-        const wantsMilk = prefMilk === 'yes';
-        if (supportsMilk === wantsMilk) {
-          score += 5;
-          reasons.push(wantsMilk ? 'pairs well with milk' : 'best enjoyed without milk');
-        }
+    const bestTime = normalizeText(tea.best_time_of_day);
+    if (bestTime && !isUnverified(tea.best_time_of_day)) {
+      if (bestTime.includes(prefTime)) {
+        score += 5;
+        reasons.push(`suited for ${prefTime} (${tea.best_time_of_day})`);
+      } else if (bestTime.includes('anytime') || bestTime.includes('all day')) {
+        score += 2;
+        reasons.push(`flexible timing (${tea.best_time_of_day})`);
       }
+    }
 
-      const reasonText =
-        reasons.length > 0
-          ? `Matches your taste: ${reasons.join('; ')}.`
-          : `Closest available option in the current catalog (${tea.flush} flush).`;
+    const milkRec = normalizeText(tea.milk_recommended);
+    if (milkRec && !isUnverified(tea.milk_recommended)) {
+      const supportsMilk = milkRec === 'yes' || milkRec === 'true';
+      const wantsMilk = prefMilk === 'yes';
+      if (supportsMilk === wantsMilk) {
+        score += 5;
+        reasons.push(wantsMilk ? 'pairs well with milk' : 'best enjoyed without milk');
+      }
+    }
 
-      return {
-        tea,
-        score: Number(score.toFixed(2)),
-        reason: reasonText,
-      };
-    });
+    if (hasGoalMatches) {
+      const matchedGoals = matchesBestFor(tea.best_for, goalKeywords);
+      if (matchedGoals.length > 0) {
+        score += 4;
+        reasons.push(`best for ${prefGoal} (${matchedGoals.join(', ')})`);
+      }
+    }
 
-    scored.sort((a, b) => b.score - a.score);
-    return scored.slice(0, 3);
-  }
+    const reasonText =
+      reasons.length > 0
+        ? `Matches your taste: ${reasons.join('; ')}.`
+        : `Closest available option in the current catalog (${tea.flush} flush).`;
+
+    return {
+      tea,
+      score: Number(score.toFixed(2)),
+      reason: reasonText,
+    };
+  });
+
+  scored.sort((a, b) => b.score - a.score);
+  return scored.slice(0, 3);
+}

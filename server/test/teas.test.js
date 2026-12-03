@@ -79,7 +79,9 @@ test('loadTeas loads 30 verified rows from data/teas.json without SAMPLE rows', 
     assert.equal(Array.isArray(row.grade_examples), true);
     assert.equal(Array.isArray(row.flavor_notes), true);
     assert.equal(Array.isArray(row.best_for), true);
-    assert.equal(typeof row.caffeine_level, 'string');
+    assert.equal(['low', 'moderate', 'high', 'UNVERIFIED'].includes(row.caffeine_level), true);
+    assert.equal(row.estate_lat === null || typeof row.estate_lat === 'number', true);
+    assert.equal(row.estate_lng === null || typeof row.estate_lng === 'number', true);
     assert.equal(String(row.estate_story).includes('SAMPLE'), false);
   }
 });
@@ -175,4 +177,26 @@ test('recommendTeas ranks top 3 deterministically with reasons', () => {
   );
   assert.equal(boldEveningMilk[0].tea.flush, 'second');
   assert.match(boldEveningMilk[0].reason, /milk/i);
+});
+
+test('recommendTeas uses best_for when matching rows have best_for data and skips cleanly otherwise', () => {
+  const teasWithBestFor = [
+    { ...SAMPLE_TEAS[0], estate: 'A', best_for: ['gentle energy boost'] },
+    { ...SAMPLE_TEAS[1], estate: 'B', best_for: ['alertness and focus', 'stress relief'] },
+    { ...SAMPLE_TEAS[2], estate: 'C', best_for: ['UNVERIFIED'] },
+  ];
+
+  const focusPicks = recommendTeas(
+    { strength: 'bold', time: 'evening', milk: 'yes', bestFor: 'focus' },
+    teasWithBestFor
+  );
+  assert.equal(focusPicks[0].tea.estate, 'B');
+  assert.match(focusPicks[0].reason, /best for focus/i);
+
+  const unverifiedTeas = SAMPLE_TEAS.map((t) => ({ ...t, best_for: ['UNVERIFIED'] }));
+  const withoutBestFor = recommendTeas(
+    { strength: 'mild', time: 'morning', milk: 'no', bestFor: 'focus' },
+    unverifiedTeas
+  );
+  assert.doesNotMatch(withoutBestFor[0].reason, /best for focus/i);
 });
