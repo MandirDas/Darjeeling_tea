@@ -30,17 +30,50 @@ const EXTRACTION_SCHEMA = {
       type: 'NUMBER',
       description: 'Confidence score from 0.0 to 1.0 in the extraction accuracy.',
     },
+    darjeeling_logo_visible: {
+      type: 'BOOLEAN',
+      nullable: true,
+      description: 'true if the official Darjeeling GI emblem/logo (woman holding tea leaves / "Darjeeling" GI circular logo) is clearly visible, false if clearly absent on visible panels, null if unclear.',
+    },
+    tea_board_mark_visible: {
+      type: 'BOOLEAN',
+      nullable: true,
+      description: 'true if a Tea Board of India seal/mark/text is clearly visible, false if clearly absent, null if unclear.',
+    },
+    certification_number_text: {
+      type: 'STRING',
+      nullable: true,
+      description: 'GI or Tea Board certification/license number printed on the packet if visible, otherwise null.',
+    },
+    notes: {
+      type: 'STRING',
+      description: 'Brief factual note describing only what packaging/certification cues are visible in the photo.',
+    },
   },
-  required: ['estate', 'flush', 'grade', 'tea_type', 'visible_text', 'confidence'],
+  required: [
+    'estate',
+    'flush',
+    'grade',
+    'tea_type',
+    'visible_text',
+    'confidence',
+    'darjeeling_logo_visible',
+    'tea_board_mark_visible',
+    'certification_number_text',
+    'notes',
+  ],
 };
 
 const EXTRACTION_PROMPT = [
   'You are reading 1 or 2 photos of a Darjeeling tea packet or tin (front and/or back label).',
-  'Extract ONLY text and details that are actually visible across the provided label image(s) and merge them into one result.',
+  'Extract ONLY text and visual cues that are actually visible across the provided image(s) and merge them into one result.',
   'Rules:',
   '- Do NOT guess or infer tea details from memory.',
   '- Use null for any field that is not clearly visible on the packet.',
   '- For flush, only use one of: "first", "second", "monsoon", "autumn", or null.',
+  '- For darjeeling_logo_visible and tea_board_mark_visible, return true only if clearly visible, false if clearly not shown on the visible surface, or null if uncertain/cropped/back not shown.',
+  '- For certification_number_text, extract exact printed GI/Tea Board certification or license numbers if visible, else null.',
+  '- For notes, summarize only observable label/certification cues in one short sentence.',
   '- Set confidence between 0 and 1 based on image clarity and text legibility.',
   '- In visible_text, list the key text you can read across the image(s).',
 ].join('\n');
@@ -52,6 +85,10 @@ export const DEMO_EXTRACTION = {
   tea_type: 'Black Tea',
   visible_text: "DEMO MODE: Margaret's Hope Darjeeling First Flush FTGFOP1",
   confidence: 0.92,
+  darjeeling_logo_visible: true,
+  tea_board_mark_visible: null,
+  certification_number_text: null,
+  notes: 'DEMO MODE: Darjeeling emblem visible on sample front label; back certification marks not shown.',
 };
 
 function clampConfidence(value) {
@@ -69,6 +106,13 @@ function sanitizeExtraction(raw) {
     tea_type: typeof raw?.tea_type === 'string' && raw.tea_type.trim() ? raw.tea_type.trim() : null,
     visible_text: typeof raw?.visible_text === 'string' ? raw.visible_text.trim() : '',
     confidence: clampConfidence(raw?.confidence),
+    darjeeling_logo_visible: typeof raw?.darjeeling_logo_visible === 'boolean' ? raw.darjeeling_logo_visible : null,
+    tea_board_mark_visible: typeof raw?.tea_board_mark_visible === 'boolean' ? raw.tea_board_mark_visible : null,
+    certification_number_text:
+      typeof raw?.certification_number_text === 'string' && raw.certification_number_text.trim()
+        ? raw.certification_number_text.trim()
+        : null,
+    notes: typeof raw?.notes === 'string' ? raw.notes.trim() : '',
   };
 }
 

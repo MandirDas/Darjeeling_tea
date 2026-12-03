@@ -20,7 +20,51 @@ function RatingBar({ label, value }) {
   );
 }
 
-export default function TeaResultCard({ tea, confidence = null, sourceLabel = null, demo = false }) {
+function cueStatus(val) {
+  if (val === true) return { label: 'seen', cls: 'cue-seen' };
+  if (val === false) return { label: 'not seen', cls: 'cue-not-seen' };
+  return { label: 'unclear', cls: 'cue-unclear' };
+}
+
+export function AuthenticityCues({ cues }) {
+  if (!cues) return null;
+  const logo = cueStatus(cues.darjeeling_logo_visible);
+  const board = cueStatus(cues.tea_board_mark_visible);
+
+  return (
+    <section className="cues-box">
+      <h3 className="section-heading">Authenticity cues</h3>
+      <div className="cues-grid">
+        <div className="cue-item">
+          <span className="field-label">Darjeeling GI Logo</span>
+          <span className={`cue-pill ${logo.cls}`}>{logo.label}</span>
+        </div>
+        <div className="cue-item">
+          <span className="field-label">Tea Board Mark</span>
+          <span className={`cue-pill ${board.cls}`}>{board.label}</span>
+        </div>
+        <div className="cue-item cue-wide">
+          <span className="field-label">Certification Number</span>
+          <span className="field-value">
+            {cues.certification_number_text || 'Not seen / unclear'}
+          </span>
+        </div>
+      </div>
+      {cues.notes && <p className="cue-notes">{cues.notes}</p>}
+      <p className="cue-disclaimer">
+        Based on what is visible in the photo. This is not proof of authenticity.
+      </p>
+    </section>
+  );
+}
+
+export default function TeaResultCard({
+  tea,
+  confidence = null,
+  sourceLabel = null,
+  demo = false,
+  authenticityCues = null,
+}) {
   if (!tea) return null;
 
   const grades = formatList(tea.grade_examples);
@@ -110,6 +154,8 @@ export default function TeaResultCard({ tea, confidence = null, sourceLabel = nu
         </div>
         <p className="story-text">{formatValue(tea.estate_story)}</p>
       </section>
+
+      <AuthenticityCues cues={authenticityCues} />
 
       <footer className="sources-row">
         <span className="field-label">Sources: </span>

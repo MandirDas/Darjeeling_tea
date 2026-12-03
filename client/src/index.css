@@ -723,3 +723,65 @@ body {
   max-height: 180px;
   object-fit: contain;
 }
+
+.cues-box {
+  background: #f8f5ee;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.8rem;
+  margin: 0.85rem 0;
+}
+
+.cues-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+}
+
+.cue-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.cue-wide {
+  grid-column: 1 / -1;
+}
+
+.cue-pill {
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.cue-seen {
+  background: #dff1e5;
+  color: var(--tea-green);
+}
+
+.cue-not-seen {
+  background: #ece8df;
+  color: var(--text-muted);
+}
+
+.cue-unclear {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.cue-notes {
+  margin: 0.55rem 0 0;
+  font-size: 0.86rem;
+  color: var(--text-main);
+}
+
+.cue-disclaimer {
+  margin: 0.45rem 0 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  font-style: italic;
+}

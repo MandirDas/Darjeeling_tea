@@ -303,3 +303,45 @@ test('extractPacketWithGemini sends up to 2 images in one request and merges ext
   assert.equal(result.extraction.estate, 'Makaibari');
   assert.equal(result.extraction.grade, 'FTGFOP1');
 });
+
+test('extractPacketWithGemini returns sanitized authenticity cues', async () => {
+  const result = await extractPacketWithGemini({
+    images: [{ imageBase64: 'ZmFrZQ==', mimeType: 'image/jpeg' }],
+    apiKey: 'test-key',
+    model: 'gemini-4-hydrogen',
+    demoMode: false,
+    log: () => {},
+    fetchImpl: async () => ({
+      ok: true,
+      json: async () => ({
+        candidates: [
+          {
+            content: {
+              parts: [
+                {
+                  text: JSON.stringify({
+                    estate: 'Castleton',
+                    flush: 'first',
+                    grade: null,
+                    tea_type: 'Black Tea',
+                    visible_text: 'Castleton Darjeeling GI Logo Tea Board India CTM-1234',
+                    confidence: 0.9,
+                    darjeeling_logo_visible: true,
+                    tea_board_mark_visible: true,
+                    certification_number_text: 'CTM-1234',
+                    notes: 'Darjeeling GI emblem and Tea Board seal visible on label.',
+                  }),
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    }),
+  });
+
+  assert.equal(result.extraction.darjeeling_logo_visible, true);
+  assert.equal(result.extraction.tea_board_mark_visible, true);
+  assert.equal(result.extraction.certification_number_text, 'CTM-1234');
+  assert.match(result.extraction.notes, /Darjeeling GI emblem/);
+});

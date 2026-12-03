@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { formatFlush } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
-import TeaResultCard from './TeaResultCard.jsx';
+import TeaResultCard, { AuthenticityCues } from './TeaResultCard.jsx';
 
 export default function ScanTab({ teas, demoMode }) {
   const frontInputRef = useRef(null);
@@ -281,6 +281,10 @@ export default function ScanTab({ teas, demoMode }) {
           </div>
         )}
 
+        {!activeTea && scanResult?.extraction && (
+          <AuthenticityCues cues={scanResult.extraction} />
+        )}
+
         <div className="manual-toggle-row">
           <button
             type="button"
@@ -336,6 +340,7 @@ export default function ScanTab({ teas, demoMode }) {
           confidence={manualTea ? null : scanResult?.extraction?.confidence ?? null}
           sourceLabel={manualTea ? 'Manual selection' : null}
           demo={!manualTea && Boolean(scanResult?.demo)}
+          authenticityCues={manualTea ? null : scanResult?.extraction ?? null}
         />
       )}
     </div>
