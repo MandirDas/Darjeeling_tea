@@ -2835,3 +2835,105 @@ h3,
 .chat-rec-pill:hover {
   background: var(--surface-sage);
 }
+
+/* Seasonal "Fresh Now" Harvest Badge */
+.season-badge-block {
+  margin-top: 0.42rem;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+
+.season-badge-block.is-compact {
+  margin-top: 0.3rem;
+}
+
+.season-pills-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.season-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 0.18rem 0.58rem;
+  border-radius: 999px;
+}
+
+.season-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #1f7a4c;
+  display: inline-block;
+}
+
+.season-in_season {
+  background: #dff0e4;
+  color: #1f4d3a;
+  border: 1px solid #b4d8be;
+}
+
+.season-recently_ended {
+  background: #edf3ee;
+  color: #2b5a45;
+  border: 1px solid #c7d8cb;
+}
+
+/* Neutral styling only (never warning amber/red) */
+.season-off_season {
+  background: #f3efe6;
+  color: #555c56;
+  border: 1px solid #dbd3c3;
+}
+
+.demo-date-chip {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  background: #e8edf2;
+  color: #3b4b59;
+  border: 1px solid #cbd5df;
+}
+
+.season-helper-line {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  line-height: 1.3;
+}
+
+.result-card-dark .season-in_season {
+  background: #1d4a35;
+  color: #c8f1d4;
+  border-color: #327456;
+}
+
+.result-card-dark .season-recently_ended {
+  background: #1d352b;
+  color: #d4e6da;
+  border-color: #345c4b;
+}
+
+.result-card-dark .season-off_season {
+  background: #1b2d25;
+  color: #b7c6bc;
+  border-color: #314b40;
+}
+
+.result-card-dark .demo-date-chip {
+  background: #233845;
+  color: #d3e3f0;
+  border-color: #3a5769;
+}
+
+.result-card-dark .season-helper-line {
+  color: #a8c1b1;
+}

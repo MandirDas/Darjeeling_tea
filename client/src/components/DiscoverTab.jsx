@@ -8,6 +8,7 @@ import {
   isUnverified,
   toRating,
 } from '../utils/format.js';
+import SeasonBadge from './SeasonBadge.jsx';
 import TeaResultCard from './TeaResultCard.jsx';
 
 const FLUSH_FILTERS = [
@@ -153,6 +154,7 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
                     <span className="variant-meta">
                       {flavors.length > 0 ? flavors.slice(0, 4).join(', ') : 'View tasting & brew details'}
                     </span>
+                    <SeasonBadge flush={row.flush} compact />
                   </button>
                   <button
                     type="button"
@@ -267,6 +269,7 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
                     </span>
                   ))}
                 </div>
+                <SeasonBadge flushes={group.flushes} />
                 <p className="discover-story one-line-story">
                   {group.story || 'Verified estate history not available yet.'}
                 </p>

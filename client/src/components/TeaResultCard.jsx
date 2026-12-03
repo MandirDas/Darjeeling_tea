@@ -11,6 +11,7 @@ import {
   isUnverified,
 } from '../utils/format.js';
 import BrewTimer from './BrewTimer.jsx';
+import SeasonBadge from './SeasonBadge.jsx';
 import TeaChatBox from './TeaChatBox.jsx';
 import {
   BrewingInfographicGrid,
@@ -383,6 +384,7 @@ export default function TeaResultCard({
                 {activeFields.tea_type}
                 {!isUnverified(activeTea.elevation_m) ? ` · ${activeTea.elevation_m} m` : ''}
               </p>
+              <SeasonBadge flush={activeTea.flush} />
             </div>
             <div className="badge-stack">
               {onToggleBookmark && (

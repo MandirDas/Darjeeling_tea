@@ -1,0 +1,8 @@
+{
+  "verified": false,
+  "note": "These are typical Darjeeling flush harvest windows and should be verified against Tea Board / estate sources.",
+  "first": { "startMonth": 3, "endMonth": 4, "verified": false },
+  "second": { "startMonth": 5, "endMonth": 6, "verified": false },
+  "monsoon": { "startMonth": 7, "endMonth": 9, "verified": false },
+  "autumn": { "startMonth": 10, "endMonth": 11, "verified": false }
+}
