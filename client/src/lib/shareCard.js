@@ -127,6 +127,70 @@ function drawContainedImage(ctx, img, cx, cy, maxW, maxH) {
   return true;
 }
 
+function drawFeatheredImage(
+  ctx,
+  img,
+  dx,
+  dy,
+  dw,
+  dh,
+  { fadeLeft = 0.36, fadeTop = 0.2, fadeBottom = 0, alpha = 1 } = {}
+) {
+  if (!img || typeof document === 'undefined') return false;
+  const off = document.createElement('canvas');
+  off.width = Math.max(1, Math.round(dw));
+  off.height = Math.max(1, Math.round(dh));
+  const octx = off.getContext('2d');
+  octx.drawImage(img, 0, 0, off.width, off.height);
+
+  // Soft horizontal gradient fade from left edge into card/sky background
+  if (fadeLeft > 0) {
+    octx.globalCompositeOperation = 'destination-in';
+    const hGrad = octx.createLinearGradient(0, 0, off.width * fadeLeft, 0);
+    hGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    hGrad.addColorStop(0.55, 'rgba(0,0,0,0.45)');
+    hGrad.addColorStop(1, 'rgba(0,0,0,1)');
+    octx.fillStyle = hGrad;
+    octx.fillRect(0, 0, off.width, off.height);
+  }
+
+  // Soft vertical gradient fade from top or bottom edges
+  if (fadeTop > 0 || fadeBottom > 0) {
+    octx.globalCompositeOperation = 'destination-in';
+    const vGrad = octx.createLinearGradient(0, 0, 0, off.height);
+    if (fadeTop > 0) {
+      vGrad.addColorStop(0, 'rgba(0,0,0,0)');
+      vGrad.addColorStop(Math.min(0.45, fadeTop), 'rgba(0,0,0,1)');
+    } else {
+      vGrad.addColorStop(0, 'rgba(0,0,0,1)');
+    }
+    if (fadeBottom > 0) {
+      vGrad.addColorStop(Math.max(0.55, 1 - fadeBottom), 'rgba(0,0,0,1)');
+      vGrad.addColorStop(1, 'rgba(0,0,0,0)');
+    } else {
+      vGrad.addColorStop(1, 'rgba(0,0,0,1)');
+    }
+    octx.fillStyle = vGrad;
+    octx.fillRect(0, 0, off.width, off.height);
+  }
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.drawImage(off, dx, dy, dw, dh);
+  ctx.restore();
+  return true;
+}
+
+function fitSingleStringLine(ctx, rawText, maxWidth) {
+  let clean = String(rawText || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  if (ctx.measureText(clean).width <= maxWidth) return clean;
+  while (clean.length > 4 && ctx.measureText(`${clean}…`).width > maxWidth) {
+    clean = clean.slice(0, -1).trimEnd();
+  }
+  return `${clean}…`;
+}
+
 function drawRoundedRect(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -383,18 +447,21 @@ export async function renderTeaCardPng(
   ctx.closePath();
   ctx.fill();
 
-  // Subtle Himalayan ridges peeking behind the right carved card shoulder
+  // Subtle Himalayan ridges peeking behind the right carved card shoulder (gradient-feathered)
   if (peaksImg) {
-    ctx.save();
-    ctx.globalAlpha = 0.54;
-    ctx.drawImage(peaksImg, 355, 48, 745, 168);
-    ctx.restore();
+    drawFeatheredImage(ctx, peaksImg, 355, 48, 745, 168, {
+      fadeLeft: 0.34,
+      fadeTop: 0.08,
+      fadeBottom: 0.25,
+      alpha: 0.56,
+    });
   }
   if (hillTopImg) {
-    ctx.save();
-    ctx.globalAlpha = 0.72;
-    ctx.drawImage(hillTopImg, 548, 120, 540, 182);
-    ctx.restore();
+    drawFeatheredImage(ctx, hillTopImg, 540, 120, 548, 182, {
+      fadeLeft: 0.38,
+      fadeTop: 0.1,
+      alpha: 0.74,
+    });
   }
 
   const footerGrad = ctx.createLinearGradient(0, 1135, 0, CARD_HEIGHT);
@@ -454,12 +521,14 @@ export async function renderTeaCardPng(
   traceSculptedCardPath(ctx, cardX, cardY, cardW, cardH);
   ctx.clip();
 
-  // Subtle botanical contour art inside card
+  // Subtle gradient-faded botanical contour scenery inside lower-right card corner
   if (mistyTerraceImg) {
-    ctx.save();
-    ctx.globalAlpha = 0.88;
-    ctx.drawImage(mistyTerraceImg, cardX + 435, cardY + 860, 550, 102);
-    ctx.restore();
+    drawFeatheredImage(ctx, mistyTerraceImg, cardX + 355, cardY + 835, 625, 134, {
+      fadeLeft: 0.44,
+      fadeTop: 0.28,
+      fadeBottom: 0.14,
+      alpha: 0.94,
+    });
   }
   if (sageBrushImg) {
     ctx.save();
@@ -686,7 +755,7 @@ export async function renderTeaCardPng(
     ctx.fillText(col.label, centerX - lw / 2, innerBrewY + 110);
   });
 
-  // 8. Verified Context Tags & Single Editorial Story Line
+  // 8. Best For Row (always aligned cleanly) + Single Italic Story Tagline
   const bestItems = [];
   if (!isUnverified(tea?.best_time_of_day)) {
     bestItems.push({ kind: 'sun', label: String(tea.best_time_of_day).split(',')[0].trim() });
@@ -695,15 +764,14 @@ export async function renderTeaCardPng(
     bestItems.push({ kind: 'lotus', label: goal });
   }
 
-  let storyStartY = brewBoxY + 238;
-  if (bestItems.length > 0) {
-    const bestRowY = brewBoxY + 238;
-    ctx.fillStyle = CHARCOAL;
-    ctx.font = `500 22px ${sansFont}`;
-    ctx.fillText('Best for:', badgeX, bestRowY + 6);
+  const bestRowY = brewBoxY + 236;
+  ctx.fillStyle = CHARCOAL;
+  ctx.font = `500 22px ${sansFont}`;
+  ctx.fillText('Best for:', badgeX, bestRowY + 6);
 
-    let bx = badgeX + 106;
-    ctx.font = `500 20px ${sansFont}`;
+  let bx = badgeX + 106;
+  ctx.font = `500 20px ${sansFont}`;
+  if (bestItems.length > 0) {
     for (const item of bestItems.slice(0, 3)) {
       const capLabel = item.label.charAt(0).toUpperCase() + item.label.slice(1);
       const pw = ctx.measureText(capLabel).width + 62;
@@ -719,62 +787,84 @@ export async function renderTeaCardPng(
       ctx.fillText(capLabel, bx + 42, bestRowY + 6);
       bx += pw + 12;
     }
-    storyStartY = bestRowY + 48;
+  } else {
+    const naText = 'Not available';
+    const pw = ctx.measureText(naText).width + 44;
+    drawRoundedRect(ctx, bx, bestRowY - 21, pw, 40, 20);
+    ctx.fillStyle = '#EFECE2';
+    ctx.fill();
+    ctx.fillStyle = MUTED;
+    ctx.fillText(naText, bx + 22, bestRowY + 6);
   }
 
   if (!isUnverified(tea?.estate_story)) {
     ctx.fillStyle = CHARCOAL;
-    ctx.font = `italic 400 23px ${serifFont}`;
-    const storyLines = wrapTextLines(ctx, tea.estate_story, 515).slice(0, 2);
-    if (storyLines.length === 2 && tea.estate_story.length > 90) {
-      storyLines[1] = `${storyLines[1].replace(/[.,;:\s]+$/, '')}…`;
-    }
-    let sy = storyStartY;
-    for (const line of storyLines) {
-      if (sy > barY - 20) break;
-      ctx.fillText(line, badgeX, sy);
-      sy += 29;
+    ctx.font = `italic 400 24px ${serifFont}`;
+    const singleStoryTag = fitSingleStringLine(ctx, tea.estate_story, 515);
+    const storyY = Math.min(bestRowY + 58, barY - 28);
+    if (singleStoryTag) {
+      ctx.fillText(singleStoryTag, badgeX, storyY);
     }
   }
 
-  // 9. Clear Footer Pill: Shield Verification + Festival Identity + Scan QR Asset
+  // 9. Clear Non-Overlapping Footer Pill: Shield Verification + Festival Identity + QR Scan Prompt
   const barH = 68;
   drawRoundedRect(ctx, badgeX, barY, brewBoxW, barH, 34);
   ctx.fillStyle = SAGE_SURFACE;
   ctx.fill();
 
+  const qrZoneDivX = badgeX + brewBoxW - 172;
+  const qrIconX = qrZoneDivX + 34;
+
   if (iconVerifiedImg) {
-    drawContainedImage(ctx, iconVerifiedImg, badgeX + 35, barY + barH / 2, 32, 34);
+    drawContainedImage(ctx, iconVerifiedImg, badgeX + 34, barY + barH / 2, 30, 32);
   } else {
-    drawFallbackShield(ctx, badgeX + 35, barY + barH / 2, DEEP_GREEN);
+    drawFallbackShield(ctx, badgeX + 34, barY + barH / 2, DEEP_GREEN);
   }
 
+  const verText = 'Verified Darjeeling tea data';
   ctx.fillStyle = DEEP_FOREST;
-  ctx.font = `600 21px ${sansFont}`;
-  ctx.fillText('Verified Darjeeling tea data', badgeX + 64, barY + 41);
+  ctx.font = `600 19.5px ${sansFont}`;
+  const verTextX = badgeX + 58;
+  ctx.fillText(verText, verTextX, barY + 41);
+  const verWidth = ctx.measureText(verText).width;
 
-  const midDivX = badgeX + 362;
+  const div1X = verTextX + verWidth + 16;
   ctx.strokeStyle = '#C9D6C4';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.moveTo(midDivX, barY + 14);
-  ctx.lineTo(midDivX, barY + barH - 14);
+  ctx.moveTo(div1X, barY + 14);
+  ctx.lineTo(div1X, barY + barH - 14);
   ctx.stroke();
 
+  // Middle festival text strictly bounded between div1X and qrZoneDivX
+  const festText = 'Darjeeling Tea AI · Ghum Festival 2026';
+  const festStartX = div1X + 16;
+  const maxFestW = Math.max(120, qrZoneDivX - 16 - festStartX);
+  let festFontSize = 19;
+  ctx.font = `500 ${festFontSize}px ${sansFont}`;
+  while (ctx.measureText(festText).width > maxFestW && festFontSize > 14) {
+    festFontSize -= 0.5;
+    ctx.font = `500 ${festFontSize}px ${sansFont}`;
+  }
   ctx.fillStyle = '#384D41';
-  ctx.font = `500 20px ${sansFont}`;
-  ctx.fillText('Darjeeling Tea AI · Ghum Festival 2026', midDivX + 18, barY + 41);
+  ctx.fillText(festText, festStartX, barY + 41);
 
-  const qrX = badgeX + brewBoxW - 142;
+  ctx.strokeStyle = '#C9D6C4';
+  ctx.beginPath();
+  ctx.moveTo(qrZoneDivX, barY + 14);
+  ctx.lineTo(qrZoneDivX, barY + barH - 14);
+  ctx.stroke();
+
   if (iconScanImg) {
-    drawContainedImage(ctx, iconScanImg, qrX + 22, barY + barH / 2, 38, 38);
+    drawContainedImage(ctx, iconScanImg, qrIconX, barY + barH / 2, 38, 38);
   } else {
-    drawFallbackQr(ctx, qrX + 22, barY + barH / 2, DEEP_FOREST);
+    drawFallbackQr(ctx, qrIconX, barY + barH / 2, DEEP_FOREST);
   }
   ctx.fillStyle = DEEP_FOREST;
-  ctx.font = `600 17px ${sansFont}`;
-  ctx.fillText('Scan your', qrX + 54, barY + 31);
-  ctx.fillText('own tea', qrX + 54, barY + 51);
+  ctx.font = `600 16.5px ${sansFont}`;
+  ctx.fillText('Scan your', qrIconX + 30, barY + 30);
+  ctx.fillText('own tea', qrIconX + 30, barY + 50);
 
   ctx.restore();
 
