@@ -170,3 +170,85 @@ export async function extractPacketWithGemini({
 
   return { extraction: sanitizeExtraction(parsed), demo: false };
 }
+
+/**
+ * Verify that GEMINI_API_KEY is valid, check available models (including "hydrogen" / gemini-4-hydrogen),
+ * and run a minimal JSON-mode generateContent ping.
+ */
+export async function verifyGeminiApiKey({
+  apiKey = process.env.GEMINI_API_KEY,
+  model = process.env.GEMINI_MODEL || 'gemini-4-hydrogen',
+  timeoutMs = 10000,
+  fetchImpl = fetch,
+} = {}) {
+  if (!apiKey || apiKey === 'your_gemini_api_key_here') {
+    const err = new Error('GEMINI_API_KEY is missing or still set to the placeholder in .env.');
+    err.code = 'MISSING_API_KEY';
+    throw err;
+  }
+
+  const modelsRes = await fetchImpl('https://generativelanguage.googleapis.com/v1beta/models?pageSize=100', {
+    method: 'GET',
+    headers: { 'x-goog-api-key': apiKey },
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+
+  if (!modelsRes.ok) {
+    const detail = await modelsRes.text().catch(() => '');
+    const err = new Error(`Model list check failed with HTTP ${modelsRes.status}: ${detail.slice(0, 200)}`);
+    err.code = 'API_KEY_INVALID';
+    throw err;
+  }
+
+  const modelsData = await modelsRes.json();
+  const modelNames = (modelsData?.models || []).map((m) => String(m.name || '').replace(/^models\//, ''));
+  const hydrogenModels = modelNames.filter((name) => name.toLowerCase().includes('hydrogen'));
+
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const pingRes = await fetchImpl(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    signal: AbortSignal.timeout(timeoutMs),
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: 'Return JSON {"ok": true} to confirm API connectivity.' }] }],
+      generationConfig: {
+        temperature: 0,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: 'OBJECT',
+          properties: { ok: { type: 'BOOLEAN' } },
+          required: ['ok'],
+        },
+      },
+    }),
+  });
+
+  if (!pingRes.ok) {
+    const detail = await pingRes.text().catch(() => '');
+    const err = new Error(`generateContent on "${model}" failed with HTTP ${pingRes.status}: ${detail.slice(0, 240)}`);
+    err.code = 'MODEL_CALL_FAILED';
+    err.hydrogenModels = hydrogenModels;
+    throw err;
+  }
+
+  const pingData = await pingRes.json();
+  const text = pingData?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  let parsed = null;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    parsed = null;
+  }
+
+  return {
+    ok: parsed?.ok === true,
+    model,
+    hydrogenAvailable: hydrogenModels.length > 0,
+    hydrogenModels,
+    totalModels: modelNames.length,
+    rawReply: text,
+  };
+}

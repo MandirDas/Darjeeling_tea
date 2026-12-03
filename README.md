@@ -50,6 +50,7 @@ Any field set to `"UNVERIFIED"` (or empty `source_urls: []`) is automatically di
 
 - `npm run dev` — Run Express server and Vite client concurrently
 - `npm test` — Run server matching, scoring, and API tests (`node --test`)
+- `npm run check:gemini` — Verify `GEMINI_API_KEY` in `.env` and test `gemini-4-hydrogen` (or `-- --model <name>`)
 - `npm run build` — Build production client bundle into `client/dist`
 
 ## Sensible MVP Assumptions

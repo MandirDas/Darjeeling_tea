@@ -149,3 +149,36 @@ test('POST /api/scan rejects missing image or invalid mimeType when DEMO_MODE is
     }
   }
 });
+
+test('verifyGeminiApiKey checks hydrogen models and JSON generateContent ping', async () => {
+  const { verifyGeminiApiKey } = await import('../lib/gemini.js');
+
+  const result = await verifyGeminiApiKey({
+    apiKey: 'AIzaTestKey123456',
+    model: 'gemini-4-hydrogen',
+    fetchImpl: async (url) => {
+      if (url.includes('/v1beta/models?')) {
+        return {
+          ok: true,
+          json: async () => ({
+            models: [
+              { name: 'models/gemini-3.8-flash' },
+              { name: 'models/gemini-4-hydrogen' },
+            ],
+          }),
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [{ content: { parts: [{ text: '{"ok":true}' }] } }],
+        }),
+      };
+    },
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.model, 'gemini-4-hydrogen');
+  assert.equal(result.hydrogenAvailable, true);
+  assert.deepEqual(result.hydrogenModels, ['gemini-4-hydrogen']);
+});
