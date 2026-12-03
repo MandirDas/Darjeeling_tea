@@ -64,3 +64,21 @@ Contains 30 verified rows across 10 Darjeeling estates (`Makaibari`, `Castleton`
 - `npm run check:gemini` — Verify `GEMINI_API_KEY` in `.env` and test `gemini-4-hydrogen` (or `-- --model <name>`)
 - `npm run build` — Build production client bundle into `client/dist`
 # Darjeeling_tea
+
+## Deploying to GitHub & Vercel
+
+1. Push the repository to GitHub (`.env` is gitignored so your API key stays local):
+   ```bash
+   git remote add origin <your-github-repo-url>
+   git push -u origin main
+   ```
+2. Import the repository in **Vercel** (configured via [vercel.json](./vercel.json) and [api/index.js](./api/index.js)):
+   - Build Command: `npm run build`
+   - Output Directory: `client/dist`
+   - Add Environment Variables in Vercel Project Settings:
+     - `GEMINI_API_KEY` (required for live scan, translate, and chat)
+     - `GEMINI_MODEL=gemini-4-hydrogen`
+     - `GEMINI_FALLBACK_MODELS=gemini-3.8-flash,gemini-3.5-flash-lite,gemini-3.1-flash-lite`
+     - `GEMINI_TEXT_MODEL=gemini-3.5-flash-lite`
+     - `DEMO_MODE=false` (or `true` as an offline/stage fallback)
+   - Note: Vercel serverless functions have a 4.5 MB request body limit; client-side `<= 1024px` JPEG compression keeps 1–2 attached photos well under 1 MB.

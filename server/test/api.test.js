@@ -706,3 +706,21 @@ test('chatAboutTea returns catalog-grounded suggestedTeas and uses memory in DEM
   assert.equal(liveRec.usedMemory, true);
   assert.equal(liveRec.suggestedTeas.length, 2);
 });
+
+test('Vercel serverless entry api/index.js exports working Express handler', async () => {
+  const { default: vercelApp } = await import('../../api/index.js');
+  const http = await import('node:http');
+  const server = http.createServer(vercelApp).listen(0);
+  const { port } = server.address();
+
+  try {
+    const health = await fetch(`http://127.0.0.1:${port}/api/health`);
+    assert.equal(health.status, 200);
+    const teasRes = await fetch(`http://127.0.0.1:${port}/api/teas`);
+    assert.equal(teasRes.status, 200);
+    const teasBody = await teasRes.json();
+    assert.equal(teasBody.teas.length, 30);
+  } finally {
+    server.close();
+  }
+});

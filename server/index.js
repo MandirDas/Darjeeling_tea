@@ -55,6 +55,7 @@ export function createApp({
   fetchImpl = fetch,
 } = {}) {
   const app = express();
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '10mb' }));
   app.use('/api', createRateLimiter({ maxRequests: rateLimitMax, windowMs: rateLimitWindowMs }));
 

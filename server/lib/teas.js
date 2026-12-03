@@ -7,12 +7,20 @@ export const DEFAULT_DATA_PATH = path.resolve(__dirname, '..', '..', 'data', 'te
 
 const VALID_FLUSHES = ['first', 'second', 'monsoon', 'autumn'];
 
+function resolveDataPath(dataPath) {
+  if (dataPath !== DEFAULT_DATA_PATH) return dataPath;
+  if (fs.existsSync(DEFAULT_DATA_PATH)) return DEFAULT_DATA_PATH;
+  const cwdPath = path.join(process.cwd(), 'data', 'teas.json');
+  if (fs.existsSync(cwdPath)) return cwdPath;
+  return DEFAULT_DATA_PATH;
+}
+
 /**
  * Load tea rows from a JSON file.
  * Re-reads from disk by default so swapping data/teas.json requires no restart.
  */
 export function loadTeas(dataPath = DEFAULT_DATA_PATH) {
-  const raw = fs.readFileSync(dataPath, 'utf8');
+  const raw = fs.readFileSync(resolveDataPath(dataPath), 'utf8');
   const parsed = JSON.parse(raw);
   if (!Array.isArray(parsed)) {
     throw new Error('data/teas.json must contain a JSON array');
