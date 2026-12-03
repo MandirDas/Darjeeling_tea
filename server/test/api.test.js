@@ -182,3 +182,76 @@ test('verifyGeminiApiKey checks hydrogen models and JSON generateContent ping', 
   assert.equal(result.hydrogenAvailable, true);
   assert.deepEqual(result.hydrogenModels, ['gemini-4-hydrogen']);
 });
+
+test('extractPacketWithGemini falls back to flash model when primary returns 503', async () => {
+  const calls = [];
+  const result = await extractPacketWithGemini({
+    imageBase64: 'ZmFrZQ==',
+    mimeType: 'image/jpeg',
+    apiKey: 'test-key',
+    model: 'gemini-4-hydrogen',
+    fallbackModels: ['gemini-3.8-flash'],
+    retryDelayMs: 0,
+    demoMode: false,
+    log: () => {},
+    fetchImpl: async (url) => {
+      calls.push(url);
+      if (url.includes('gemini-4-hydrogen')) {
+        return {
+          ok: false,
+          status: 503,
+          text: async () => '{"error":{"code":503,"message":"high demand"}}',
+        };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          candidates: [
+            {
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      estate: "Margaret's Hope",
+                      flush: 'second',
+                      grade: null,
+                      tea_type: 'Black Tea',
+                      visible_text: "Margaret's Deck Goodricke",
+                      confidence: 0.78,
+                    }),
+                  },
+                ],
+              },
+            },
+          ],
+        }),
+      };
+    },
+  });
+
+  assert.equal(calls.length, 2);
+  assert.equal(result.modelUsed, 'gemini-3.8-flash');
+  assert.equal(result.extraction.estate, "Margaret's Hope");
+});
+
+test('extractPacketWithGemini returns friendly 503 error if all models are busy', async () => {
+  await assert.rejects(
+    () =>
+      extractPacketWithGemini({
+        imageBase64: 'ZmFrZQ==',
+        mimeType: 'image/jpeg',
+        apiKey: 'test-key',
+        model: 'gemini-4-hydrogen',
+        fallbackModels: ['gemini-3.8-flash'],
+        retryDelayMs: 0,
+        demoMode: false,
+        log: () => {},
+        fetchImpl: async () => ({
+          ok: false,
+          status: 503,
+          text: async () => 'overloaded',
+        }),
+      }),
+    (err) => err.status === 503 && err.code === 'GEMINI_UNAVAILABLE'
+  );
+});

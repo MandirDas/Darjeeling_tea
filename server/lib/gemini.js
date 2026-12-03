@@ -72,30 +72,22 @@ function sanitizeExtraction(raw) {
   };
 }
 
-/**
- * Call Gemini Vision API (or return DEMO_EXTRACTION when demoMode is enabled).
- */
-export async function extractPacketWithGemini({
+const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function callGeminiVisionOnce({
   imageBase64,
   mimeType,
-  apiKey = process.env.GEMINI_API_KEY,
-  model = process.env.GEMINI_MODEL || 'gemini-3.8-flash',
-  demoMode = process.env.DEMO_MODE === 'true',
-  timeoutMs = 12000,
-  fetchImpl = fetch,
+  apiKey,
+  model,
+  timeoutMs,
+  fetchImpl,
 }) {
-  if (demoMode) {
-    return { extraction: { ...DEMO_EXTRACTION }, demo: true };
-  }
-
-  if (!apiKey || apiKey === 'your_gemini_api_key_here') {
-    const err = new Error('GEMINI_API_KEY is not configured on the server.');
-    err.code = 'MISSING_API_KEY';
-    err.status = 500;
-    throw err;
-  }
-
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const startedAt = Date.now();
 
   let response;
   try {
@@ -128,24 +120,39 @@ export async function extractPacketWithGemini({
       }),
     });
   } catch (error) {
+    const elapsedMs = Date.now() - startedAt;
     if (error?.name === 'TimeoutError' || error?.name === 'AbortError') {
       const err = new Error('Gemini vision request timed out. Please try again or pick your tea manually.');
       err.code = 'TIMEOUT';
       err.status = 504;
+      err.retryable = true;
+      err.elapsedMs = elapsedMs;
       throw err;
     }
     const err = new Error('Could not reach Gemini API. Check network or enable DEMO_MODE.');
     err.code = 'NETWORK_ERROR';
     err.status = 502;
+    err.retryable = true;
+    err.elapsedMs = elapsedMs;
     throw err;
   }
 
+  const elapsedMs = Date.now() - startedAt;
+
   if (!response.ok) {
     const detail = await response.text().catch(() => '');
-    const err = new Error(`Gemini API returned status ${response.status}.`);
-    err.code = 'GEMINI_API_ERROR';
-    err.status = 502;
-    err.detail = detail.slice(0, 300);
+    const isBusy = response.status === 503 || response.status === 429;
+    const err = new Error(
+      isBusy
+        ? `Gemini is temporarily busy (${response.status}). Please retry in a moment or pick your tea manually.`
+        : `Gemini API returned status ${response.status}.`
+    );
+    err.code = isBusy ? 'GEMINI_UNAVAILABLE' : 'GEMINI_API_ERROR';
+    err.status = isBusy ? response.status : 502;
+    err.upstreamStatus = response.status;
+    err.retryable = RETRYABLE_STATUSES.has(response.status);
+    err.detail = detail.slice(0, 400);
+    err.elapsedMs = elapsedMs;
     throw err;
   }
 
@@ -155,6 +162,8 @@ export async function extractPacketWithGemini({
     const err = new Error('Gemini returned an empty response.');
     err.code = 'EMPTY_RESPONSE';
     err.status = 502;
+    err.retryable = false;
+    err.elapsedMs = elapsedMs;
     throw err;
   }
 
@@ -165,10 +174,82 @@ export async function extractPacketWithGemini({
     const err = new Error('Gemini returned invalid JSON.');
     err.code = 'INVALID_JSON';
     err.status = 502;
+    err.retryable = false;
+    err.elapsedMs = elapsedMs;
     throw err;
   }
 
-  return { extraction: sanitizeExtraction(parsed), demo: false };
+  return { extraction: sanitizeExtraction(parsed), elapsedMs };
+}
+
+/**
+ * Call Gemini Vision API (or return DEMO_EXTRACTION when demoMode is enabled).
+ * Retries transient 503/429/timeout failures across fallback models.
+ */
+export async function extractPacketWithGemini({
+  imageBase64,
+  mimeType,
+  apiKey = process.env.GEMINI_API_KEY,
+  model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+  fallbackModels = (process.env.GEMINI_FALLBACK_MODELS || 'gemini-3.8-flash,gemini-4-hydrogen')
+    .split(',')
+    .map((m) => m.trim())
+    .filter(Boolean),
+  demoMode = process.env.DEMO_MODE === 'true',
+  timeoutMs = 12000,
+  retryDelayMs = 400,
+  fetchImpl = fetch,
+  log = console.log,
+}) {
+  if (demoMode) {
+    log('[gemini] DEMO_MODE=true -> returning cached sample extraction');
+    return { extraction: { ...DEMO_EXTRACTION }, demo: true, modelUsed: 'demo' };
+  }
+
+  if (!apiKey || apiKey === 'your_gemini_api_key_here') {
+    const err = new Error('GEMINI_API_KEY is not configured on the server.');
+    err.code = 'MISSING_API_KEY';
+    err.status = 500;
+    throw err;
+  }
+
+  const candidateModels = [...new Set([model, ...fallbackModels].filter(Boolean))];
+  // If only one model is configured, retry it once on transient errors
+  const attempts = candidateModels.length === 1 ? [candidateModels[0], candidateModels[0]] : candidateModels;
+
+  let lastError = null;
+  for (let i = 0; i < attempts.length; i += 1) {
+    const currentModel = attempts[i];
+    const perAttemptTimeout = Math.max(4000, Math.min(timeoutMs, 8000));
+    try {
+      log(`[gemini] attempt ${i + 1}/${attempts.length} model=${currentModel} mime=${mimeType}`);
+      const { extraction, elapsedMs } = await callGeminiVisionOnce({
+        imageBase64,
+        mimeType,
+        apiKey,
+        model: currentModel,
+        timeoutMs: perAttemptTimeout,
+        fetchImpl,
+      });
+      log(
+        `[gemini] success model=${currentModel} elapsed=${elapsedMs}ms estate=${JSON.stringify(extraction.estate)} flush=${extraction.flush} confidence=${extraction.confidence}`
+      );
+      return { extraction, demo: false, modelUsed: currentModel };
+    } catch (error) {
+      lastError = error;
+      log(
+        `[gemini] failed model=${currentModel} code=${error.code} status=${error.upstreamStatus || error.status} elapsed=${error.elapsedMs || 0}ms detail=${JSON.stringify(error.detail || error.message)}`
+      );
+      if (!error.retryable || i === attempts.length - 1) {
+        break;
+      }
+      if (retryDelayMs > 0) {
+        await sleep(retryDelayMs);
+      }
+    }
+  }
+
+  throw lastError;
 }
 
 /**

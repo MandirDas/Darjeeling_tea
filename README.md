@@ -27,7 +27,8 @@ To test on a phone on the same Wi-Fi, open the Network URL printed by Vite (`vit
 | Variable | Default | Description |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | — | Server-side Google AI Studio API key (never exposed to browser) |
-| `GEMINI_MODEL` | `gemini-3.8-flash` | Gemini Flash model used for `/api/scan` |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Fast Gemini Flash model used for `/api/scan` |
+| `GEMINI_FALLBACK_MODELS` | `gemini-3.8-flash,gemini-4-hydrogen` | Comma-separated fallback models on transient 503/429/timeout |
 | `DEMO_MODE` | `false` | Set `true` to return a cached extraction without calling Gemini |
 | `PORT` | `3001` | Express server port |
 
