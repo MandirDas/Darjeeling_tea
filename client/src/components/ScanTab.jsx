@@ -7,6 +7,7 @@ import { stopSpeech } from '../lib/speech.js';
 import { formatFlush, getTeaKey } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
 import { BuyLocalCard } from './CommunityPanels.jsx';
+import { HomeGardenClosingBanner, WhyThisAppStrip } from './HomePanels.jsx';
 import { DarjeelingRailwayBanner } from './TeaInfographics.jsx';
 import TeaResultCard, { AuthenticityCues } from './TeaResultCard.jsx';
 
@@ -44,6 +45,7 @@ export default function ScanTab({
   savedKeys = [],
   onToggleBookmark = null,
   onOpenChatbot = null,
+  onNavigateTheme = null,
 }) {
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
@@ -269,6 +271,11 @@ export default function ScanTab({
   return (
     <div className="tab-stack">
       <section className="card scan-box">
+        <svg className="scan-topo-bg" viewBox="0 0 420 260" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M-20 48 Q110 8 220 44 T440 24" fill="none" stroke="rgba(31,77,58,0.08)" strokeWidth="1.2" />
+          <path d="M-20 110 Q135 66 260 108 T440 82" fill="none" stroke="rgba(217,142,4,0.12)" strokeWidth="1" />
+          <path d="M-20 206 Q95 168 235 204 T440 176" fill="none" stroke="rgba(31,77,58,0.07)" strokeWidth="1.1" />
+        </svg>
         <input
           ref={cameraInputRef}
           type="file"
@@ -608,7 +615,11 @@ export default function ScanTab({
         )}
       </section>
 
+      <WhyThisAppStrip onSelectTheme={onNavigateTheme} />
+
       <BuyLocalCard compact id="home-buy-local" />
+
+      <HomeGardenClosingBanner />
 
       {onOpenChatbot && (
         <button

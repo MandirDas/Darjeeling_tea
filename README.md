@@ -65,6 +65,34 @@ Contains 30 verified rows across 10 Darjeeling estates (`Makaibari`, `Castleton`
 
 Defines typical monthly windows (`first`: 3–4, `second`: 5–6, `monsoon`: 7–9, `autumn`: 10–11) for the Seasonal badge and `?date=YYYY-MM-DD` demo override. Marked `"verified": false` with a verification note—these are typical harvest windows that should be confirmed against Tea Board / individual estate sources before treating them as exact dates.
 
+### Community Shops & Estate Counters (`data/places.json`)
+
+Stores local Darjeeling tea counters and estate tasting rooms rendered in **"Where to buy"** sections (Discover and estate pages). By default, `data/places.json` ships with clearly labelled `SAMPLE` entries set to `"verified": false` so unverified shops stay hidden cleanly.
+
+To add a real verified location:
+1. Add an object to `data/places.json` with:
+   ```json
+   {
+     "id": "unique-slug",
+     "name": "Verified Shop or Tasting Room Name",
+     "type": "shop",
+     "area": "Neighbourhood / Valley",
+     "estate": "Makaibari",
+     "mapUrl": "https://www.google.com/maps/search/?api=1&query=...",
+     "website": "https://example.com",
+     "verified": true,
+     "addedOn": "YYYY-MM-DD"
+   }
+   ```
+   (`type` must be `"shop"` or `"estate_counter"`; `estate` and `website` are optional).
+2. Remove `"SAMPLE"` / `"UNVERIFIED"` markers and set `"verified": true` only after confirming the place. `/api/places` and `getVerifiedPlaces()` automatically hide empty results and unverified entries.
+
+### Editorial Copy & Configurable Links (`client/src/config/content.js`)
+
+Static copy for the Ghum Festival theme panels (`Buy local, buy authentic`, `What is a flush?`, `Darjeeling Tea Glossary`, `Darjeeling GI Protection`, and the Home `Why This App` strip) lives in [client/src/config/content.js](./client/src/config/content.js).
+- Glossary definitions include a verification TODO comment until confirmed against Tea Board / estate references.
+- Set `VITE_TEA_BOARD_URL` in `.env` (or Vercel Env Vars) to display the Tea Board external link inside the GI explainer card; leave it unset to hide the button cleanly.
+
 ## Scripts
 
 - `npm run dev` — Run Express server and Vite client concurrently

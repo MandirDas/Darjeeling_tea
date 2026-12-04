@@ -104,3 +104,33 @@ export const GI_EXPLAINER_CONTENT = {
   teaBoardUrl: configuredTeaBoardUrl,
   linkLabel: 'Tea Board GI Information ↗',
 };
+
+export const WHY_THIS_APP_ITEMS = [
+  {
+    id: 'heritage',
+    title: 'Heritage',
+    caption: 'Estate stories, flushes & audio lore',
+    target: 'heritage',
+  },
+  {
+    id: 'visitor',
+    title: 'Visitor experience',
+    caption: 'Listen, translate & brew by cup',
+    target: 'visitor',
+  },
+  {
+    id: 'communities',
+    title: 'Local communities',
+    caption: 'Hill counters & GI check guidance',
+    target: 'communities',
+  },
+  {
+    id: 'tourism',
+    title: 'Sustainable tourism',
+    caption: 'Protected GI & garden trail maps',
+    target: 'tourism',
+  },
+];
+
+export const HOME_GARDEN_TAGLINE =
+  'Misty Himalayan ridges, heritage bushes, and four harvests in every cup.';

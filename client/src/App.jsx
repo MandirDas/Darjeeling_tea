@@ -9,7 +9,7 @@ import ScanTab from './components/ScanTab.jsx';
 import TeaResultCard from './components/TeaResultCard.jsx';
 import { stopSpeech } from './lib/speech.js';
 import { loadBookmarks, persistBookmarks, toggleBookmarkKey } from './utils/bookmarks.js';
-import { getTeaKey } from './utils/format.js';
+import { getTeaKey, isUnverified } from './utils/format.js';
 
 function NavIcon({ id }) {
   const common = {
@@ -80,6 +80,38 @@ export default function App() {
   const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
   const [chatDrawerOpts, setChatDrawerOpts] = useState({ initialQuery: '', startWithQuiz: false });
   const [drawerTeaItem, setDrawerTeaItem] = useState(null);
+  const [discoverNav, setDiscoverNav] = useState({ view: 'gardens', anchor: '', nonce: 0 });
+
+  function handleNavigateTheme(target) {
+    setChatDrawerOpen(false);
+    setDrawerTeaItem(null);
+
+    if (target === 'heritage') {
+      setDiscoverNav({ view: 'stories', anchor: 'discover-stories', nonce: Date.now() });
+      setActiveTab('discover');
+      return;
+    }
+    if (target === 'communities') {
+      const targetAnchor = places.length > 0 ? 'discover-places' : 'discover-buy-local';
+      setDiscoverNav({ view: 'gardens', anchor: targetAnchor, nonce: Date.now() });
+      setActiveTab('discover');
+      return;
+    }
+    if (target === 'tourism') {
+      setDiscoverNav({ view: 'gardens', anchor: 'gi-explainer', nonce: Date.now() });
+      setActiveTab('discover');
+      return;
+    }
+    if (target === 'visitor') {
+      const showcase =
+        teas.find((t) => !isUnverified(t.grams_per_cup)) || teas[0] || null;
+      if (showcase) {
+        setDrawerTeaItem({ tea: showcase, sourceLabel: 'Visitor Experience' });
+      } else {
+        setActiveTab('recommend');
+      }
+    }
+  }
 
   function openHomepageChatbot(opts = {}) {
     setChatDrawerOpts({
@@ -195,6 +227,7 @@ export default function App() {
                 savedKeys={savedKeys}
                 onToggleBookmark={handleToggleBookmark}
                 onOpenChatbot={openHomepageChatbot}
+                onNavigateTheme={handleNavigateTheme}
               />
             )}
             {activeTab === 'discover' && (
@@ -203,6 +236,9 @@ export default function App() {
                 places={places}
                 savedKeys={savedKeys}
                 onToggleBookmark={handleToggleBookmark}
+                initialSubView={discoverNav.view}
+                targetAnchor={discoverNav.anchor}
+                subViewNonce={discoverNav.nonce}
               />
             )}
             {activeTab === 'recommend' && (

@@ -5802,22 +5802,52 @@ h3,
 }
 
 /* =========================================================
-   GHUM FESTIVAL THEMES — COMMUNITIES, HERITAGE, TOURISM
+   GHUM FESTIVAL THEMES — COMMUNITIES, HERITAGE, TOURISM, HOME
    ========================================================= */
+.scan-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+}
+
+.scan-box > * {
+  position: relative;
+  z-index: 1;
+}
+
+.scan-topo-bg,
+.why-topo-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.viewfinder-frame {
+  border-radius: 24px;
+  border-color: rgba(31, 77, 58, 0.22);
+}
+
+.vf-corner {
+  border-radius: 10px;
+}
+
 .community-buy-card {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr);
   gap: 14px;
   align-items: center;
-  border-radius: 22px;
-  background: linear-gradient(135deg, rgba(250, 245, 233, 0.96), rgba(242, 235, 217, 0.84));
-  border: 1px solid rgba(31, 77, 58, 0.14);
-  box-shadow: 0 6px 20px rgba(31, 77, 58, 0.06);
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(247, 232, 201, 0.42));
+  border: 1px solid rgba(31, 77, 58, 0.12);
+  box-shadow: 0 8px 24px rgba(31, 77, 58, 0.05);
 }
 
 .community-buy-card.is-compact {
   grid-template-columns: 92px minmax(0, 1fr);
-  padding: 14px;
+  padding: 14px 16px;
 }
 
 .community-buy-media {
@@ -5825,7 +5855,7 @@ h3,
   aspect-ratio: 1 / 1;
   border-radius: 18px;
   overflow: hidden;
-  background: var(--cream);
+  background: var(--bg-cream);
   border: 1px solid rgba(31, 77, 58, 0.1);
 }
 
@@ -5847,7 +5877,7 @@ h3,
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--teal);
+  color: var(--tea-green-soft);
 }
 
 .community-title {
@@ -5855,14 +5885,14 @@ h3,
   font-family: var(--font-display);
   font-size: 1.08rem;
   line-height: 1.2;
-  color: var(--ink);
+  color: var(--text-main);
 }
 
 .community-copy {
   margin: 0;
   font-size: 0.84rem;
   line-height: 1.45;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .community-marks-row {
@@ -5881,21 +5911,21 @@ h3,
   font-size: 0.74rem;
   font-weight: 600;
   background: rgba(31, 77, 58, 0.08);
-  color: var(--forest);
+  color: var(--tea-green);
 }
 
 .community-disclaimer {
   margin: 2px 0 0;
   font-size: 0.76rem;
   line-height: 1.38;
-  color: var(--muted);
+  color: var(--text-muted);
   font-style: italic;
 }
 
 .where-to-buy-card {
   display: grid;
   gap: 12px;
-  border-radius: 22px;
+  border-radius: 24px;
 }
 
 .where-to-buy-head {
@@ -5917,7 +5947,7 @@ h3,
   gap: 12px;
   padding: 12px 14px;
   border-radius: 18px;
-  background: var(--cream);
+  background: var(--bg-cream);
   border: 1px solid rgba(31, 77, 58, 0.12);
 }
 
@@ -5932,7 +5962,7 @@ h3,
   margin: 0;
   font-size: 0.94rem;
   font-weight: 700;
-  color: var(--ink);
+  color: var(--text-main);
 }
 
 .place-type-pill {
@@ -5940,14 +5970,14 @@ h3,
   border-radius: 999px;
   font-size: 0.7rem;
   font-weight: 700;
-  background: rgba(217, 142, 4, 0.14);
-  color: #7c4d03;
+  background: var(--tea-amber-soft);
+  color: var(--warn-amber-text);
 }
 
 .place-area {
   margin: 3px 0 0;
   font-size: 0.82rem;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .place-estate-tag {
@@ -5955,21 +5985,13 @@ h3,
   margin-top: 4px;
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--forest);
+  color: var(--tea-green);
 }
 
 .place-actions {
   display: flex;
   gap: 6px;
   flex-shrink: 0;
-}
-
-@media (max-width: 520px) {
-  .community-buy-card,
-  .community-buy-card.is-compact {
-    grid-template-columns: 76px minmax(0, 1fr);
-    gap: 12px;
-  }
 }
 
 .discover-subnav {
@@ -5990,15 +6012,15 @@ h3,
   font: inherit;
   font-size: 0.86rem;
   font-weight: 700;
-  color: var(--muted);
+  color: var(--text-muted);
   background: transparent;
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .discover-subnav-btn.active {
-  background: var(--forest);
-  color: var(--cream);
+  background: var(--tea-green);
+  color: var(--bg-cream);
   box-shadow: 0 3px 10px rgba(31, 77, 58, 0.18);
 }
 
@@ -6014,7 +6036,7 @@ h3,
 .story-estate-card {
   display: grid;
   gap: 12px;
-  border-radius: 22px;
+  border-radius: 24px;
 }
 
 .story-card-top {
@@ -6029,7 +6051,7 @@ h3,
   height: 64px;
   border-radius: 18px;
   object-fit: cover;
-  background: var(--cream);
+  background: var(--bg-cream);
   border: 1px solid rgba(31, 77, 58, 0.12);
 }
 
@@ -6044,11 +6066,11 @@ h3,
   margin: 0;
   padding: 12px 14px;
   border-radius: 18px;
-  background: var(--cream);
-  border-left: 3px solid var(--amber);
+  background: var(--bg-cream);
+  border-left: 3px solid var(--tea-amber);
   font-size: 0.91rem;
   line-height: 1.55;
-  color: var(--ink);
+  color: var(--text-main);
 }
 
 .story-card-actions {
@@ -6071,8 +6093,8 @@ h3,
   border-radius: 999px;
   font-size: 0.74rem;
   font-weight: 700;
-  background: rgba(217, 142, 4, 0.14);
-  color: #7c4d03;
+  background: var(--tea-amber-soft);
+  color: var(--warn-amber-text);
   white-space: nowrap;
 }
 
@@ -6080,12 +6102,12 @@ h3,
   margin: 4px 0 12px;
   font-size: 0.85rem;
   line-height: 1.45;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .flush-explainer-card,
 .glossary-card {
-  border-radius: 22px;
+  border-radius: 24px;
 }
 
 .flush-season-grid {
@@ -6099,7 +6121,7 @@ h3,
   gap: 6px;
   padding: 12px 14px;
   border-radius: 18px;
-  background: var(--cream);
+  background: var(--bg-cream);
   border: 1px solid rgba(31, 77, 58, 0.1);
 }
 
@@ -6113,7 +6135,7 @@ h3,
   margin: 0;
   font-size: 0.9rem;
   font-weight: 700;
-  color: var(--ink);
+  color: var(--text-main);
 }
 
 .flush-typical-chip {
@@ -6123,14 +6145,14 @@ h3,
   font-size: 0.7rem;
   font-weight: 700;
   background: rgba(31, 77, 58, 0.08);
-  color: var(--forest);
+  color: var(--tea-green);
 }
 
 .flush-season-desc {
   margin: 0;
   font-size: 0.8rem;
   line-height: 1.42;
-  color: var(--muted);
+  color: var(--text-muted);
 }
 
 .glossary-summary {
@@ -6158,38 +6180,27 @@ h3,
   gap: 10px;
   padding: 10px 12px;
   border-radius: 16px;
-  background: var(--cream);
+  background: var(--bg-cream);
 }
 
 .glossary-term {
   font-weight: 700;
   font-size: 0.85rem;
-  color: var(--forest);
+  color: var(--tea-green);
 }
 
 .glossary-def {
   margin: 0;
   font-size: 0.82rem;
   line-height: 1.42;
-  color: var(--ink);
-}
-
-@media (max-width: 520px) {
-  .flush-season-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .glossary-row {
-    grid-template-columns: 1fr;
-    gap: 3px;
-  }
+  color: var(--text-main);
 }
 
 .gi-explainer-card {
   display: grid;
   gap: 10px;
-  border-radius: 22px;
-  background: linear-gradient(135deg, rgba(238, 244, 240, 0.92), rgba(250, 245, 233, 0.96));
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(237, 243, 238, 0.92), rgba(250, 245, 233, 0.96));
   border: 1px solid rgba(31, 77, 58, 0.14);
 }
 
@@ -6223,7 +6234,7 @@ h3,
   margin-top: 12px;
   padding: 12px 14px;
   border-radius: 18px;
-  background: var(--cream);
+  background: var(--bg-cream);
   border: 1px solid rgba(31, 77, 58, 0.12);
   display: grid;
   gap: 10px;
@@ -6239,7 +6250,7 @@ h3,
 
 .cup-calc-result {
   font-size: 0.88rem;
-  color: var(--forest);
+  color: var(--tea-green);
 }
 
 .cup-calc-pills {
@@ -6256,14 +6267,278 @@ h3,
   font: inherit;
   font-size: 0.84rem;
   font-weight: 700;
-  background: var(--paper);
-  color: var(--ink);
+  background: var(--surface);
+  color: var(--text-main);
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
 }
 
 .cup-calc-pill.active {
-  background: var(--forest);
-  color: var(--cream);
-  border-color: var(--forest);
+  background: var(--tea-green);
+  color: var(--bg-cream);
+  border-color: var(--tea-green);
+}
+
+/* Home — Why This App Strip (soft aesthetic adaptation of Ghum Festival poster) */
+.why-app-card {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 14px;
+  border-radius: 26px;
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(237, 243, 238, 0.82));
+  border: 1px solid rgba(31, 77, 58, 0.12);
+  box-shadow: 0 10px 28px rgba(31, 77, 58, 0.06);
+}
+
+.why-app-head,
+.why-app-list {
+  position: relative;
+  z-index: 1;
+}
+
+.why-app-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.why-app-title {
+  margin: 2px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.32rem;
+  line-height: 1.15;
+  color: var(--tea-green);
+}
+
+.why-festival-pill {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: rgba(31, 77, 58, 0.1);
+  color: var(--tea-green);
+}
+
+.why-app-list {
+  display: grid;
+  gap: 10px;
+}
+
+.why-theme-row {
+  appearance: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 112px 36px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 22px;
+  border: 1px solid rgba(31, 77, 58, 0.1);
+  background: rgba(255, 255, 255, 0.86);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.why-theme-row:hover {
+  transform: translateY(-1px);
+  border-color: rgba(31, 77, 58, 0.28);
+  box-shadow: 0 6px 18px rgba(31, 77, 58, 0.08);
+}
+
+.why-theme-row.is-alt {
+  grid-template-columns: 18px minmax(0, 1fr) 36px 112px;
+  padding: 8px 8px 8px 14px;
+}
+
+.why-theme-row.is-alt .why-theme-arrow {
+  order: 1;
+  transform: scaleX(-1);
+  opacity: 0.45;
+}
+
+.why-theme-row.is-alt .why-theme-copy {
+  order: 2;
+  text-align: right;
+}
+
+.why-theme-row.is-alt .why-theme-icon-badge {
+  order: 3;
+}
+
+.why-theme-row.is-alt .why-theme-thumb-wrap {
+  order: 4;
+}
+
+.why-theme-thumb-wrap {
+  width: 112px;
+  height: 70px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--bg-cream);
+}
+
+.why-theme-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.why-theme-icon-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--surface-sage);
+  color: var(--tea-green);
+  border: 1px solid rgba(31, 77, 58, 0.12);
+  box-shadow: 0 2px 8px rgba(31, 77, 58, 0.08);
+}
+
+.why-theme-copy {
+  display: grid;
+  gap: 2px;
+}
+
+.why-theme-title {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.2;
+}
+
+.why-theme-caption {
+  font-size: 0.77rem;
+  line-height: 1.32;
+  color: var(--text-muted);
+}
+
+.why-theme-arrow {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--tea-green-soft);
+}
+
+/* Home — Iconic Tea Garden Panoramic Footer shaded softly off to right */
+.home-garden-banner {
+  position: relative;
+  min-height: 164px;
+  border-radius: 26px;
+  overflow: hidden;
+  background: linear-gradient(105deg, #f3ecda 0%, var(--bg-cream) 72%, #faf5e9 100%);
+  border: 1px solid rgba(31, 77, 58, 0.1);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 20px;
+}
+
+.home-garden-art {
+  position: absolute;
+  inset: 0;
+  width: 78%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(95deg, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0.36) 72%, rgba(0, 0, 0, 0) 98%);
+  mask-image: linear-gradient(95deg, rgba(0, 0, 0, 1) 42%, rgba(0, 0, 0, 0.36) 72%, rgba(0, 0, 0, 0) 98%);
+}
+
+.home-garden-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    95deg,
+    rgba(250, 245, 233, 0) 24%,
+    rgba(250, 245, 233, 0.78) 60%,
+    rgba(250, 245, 233, 0.96) 85%
+  );
+  pointer-events: none;
+}
+
+.home-garden-tagline-wrap {
+  position: relative;
+  z-index: 1;
+  max-width: 56%;
+  text-align: right;
+  display: grid;
+  gap: 5px;
+}
+
+.home-garden-kicker {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tea-green-soft);
+}
+
+.home-garden-tagline {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.98rem;
+  line-height: 1.4;
+  color: var(--tea-green);
+}
+
+@media (max-width: 520px) {
+  .community-buy-card,
+  .community-buy-card.is-compact {
+    grid-template-columns: 78px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .flush-season-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .glossary-row {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+
+  .why-theme-row {
+    grid-template-columns: 88px 32px minmax(0, 1fr) 14px;
+    gap: 8px;
+  }
+
+  .why-theme-row.is-alt {
+    grid-template-columns: 14px minmax(0, 1fr) 32px 88px;
+  }
+
+  .why-theme-thumb-wrap {
+    width: 88px;
+    height: 60px;
+    border-radius: 14px;
+  }
+
+  .why-theme-icon-badge {
+    width: 32px;
+    height: 32px;
+  }
+
+  .home-garden-banner {
+    min-height: 150px;
+    padding: 16px;
+  }
+
+  .home-garden-art {
+    width: 84%;
+  }
+
+  .home-garden-tagline-wrap {
+    max-width: 64%;
+  }
+
+  .home-garden-tagline {
+    font-size: 0.88rem;
+  }
 }

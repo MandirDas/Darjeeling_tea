@@ -9,7 +9,9 @@ import {
   FLUSH_EXPLAINER,
   GI_EXPLAINER_CONTENT,
   GLOSSARY_TERMS,
+  HOME_GARDEN_TAGLINE,
   resolveConfigurableUrl,
+  WHY_THIS_APP_ITEMS,
 } from '../../client/src/config/content.js';
 import {
   buildFlushExplainerRows,
@@ -209,4 +211,18 @@ test('buildStorySpeechText supports English, Hindi, Bengali, and Nepali scripts'
     });
     assert.match(script, new RegExp(`${lang} translated story\\.`));
   }
+});
+
+test('Home page Why This App strip covers all 4 themes and closing garden tagline', () => {
+  assert.equal(WHY_THIS_APP_ITEMS.length, 4);
+  assert.deepEqual(
+    WHY_THIS_APP_ITEMS.map((item) => item.title),
+    ['Heritage', 'Visitor experience', 'Local communities', 'Sustainable tourism']
+  );
+  assert.deepEqual(
+    WHY_THIS_APP_ITEMS.map((item) => item.target),
+    ['heritage', 'visitor', 'communities', 'tourism']
+  );
+  assert.equal(typeof HOME_GARDEN_TAGLINE, 'string');
+  assert.equal(HOME_GARDEN_TAGLINE.length > 15, true);
 });
