@@ -5971,3 +5971,216 @@ h3,
     gap: 12px;
   }
 }
+
+.discover-subnav {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(31, 77, 58, 0.08);
+  border: 1px solid rgba(31, 77, 58, 0.12);
+}
+
+.discover-subnav-btn {
+  appearance: none;
+  border: none;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.discover-subnav-btn.active {
+  background: var(--forest);
+  color: var(--cream);
+  box-shadow: 0 3px 10px rgba(31, 77, 58, 0.18);
+}
+
+.stories-lang-bar {
+  margin-top: 10px;
+}
+
+.stories-stack {
+  display: grid;
+  gap: 12px;
+}
+
+.story-estate-card {
+  display: grid;
+  gap: 12px;
+  border-radius: 22px;
+}
+
+.story-card-top {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+
+.story-thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
+  object-fit: cover;
+  background: var(--cream);
+  border: 1px solid rgba(31, 77, 58, 0.12);
+}
+
+.story-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.story-body-quote {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--cream);
+  border-left: 3px solid var(--amber);
+  font-size: 0.91rem;
+  line-height: 1.55;
+  color: var(--ink);
+}
+
+.story-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.explainer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.typical-window-pill,
+.glossary-count-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  background: rgba(217, 142, 4, 0.14);
+  color: #7c4d03;
+  white-space: nowrap;
+}
+
+.explainer-subtitle {
+  margin: 4px 0 12px;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.flush-explainer-card,
+.glossary-card {
+  border-radius: 22px;
+}
+
+.flush-season-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.flush-season-tile {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--cream);
+  border: 1px solid rgba(31, 77, 58, 0.1);
+}
+
+.flush-season-top {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.flush-season-name {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.flush-typical-chip {
+  align-self: flex-start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(31, 77, 58, 0.08);
+  color: var(--forest);
+}
+
+.flush-season-desc {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.42;
+  color: var(--muted);
+}
+
+.glossary-summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.glossary-summary::-webkit-details-marker {
+  display: none;
+}
+
+.glossary-list {
+  margin: 14px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.glossary-row {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--cream);
+}
+
+.glossary-term {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--forest);
+}
+
+.glossary-def {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.42;
+  color: var(--ink);
+}
+
+@media (max-width: 520px) {
+  .flush-season-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .glossary-row {
+    grid-template-columns: 1fr;
+    gap: 3px;
+  }
+}

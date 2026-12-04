@@ -1,7 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import himalayaPeaksImg from '../assets/share/himalaya-peaks.png';
 import teaHillTopImg from '../assets/share/tea-hill-top.png';
 import teaSprigImg from '../assets/share/tea-sprig.png';
+import {
+  isSpeechSupported,
+  startSpeechUtterance,
+  stopSpeech,
+  subscribeVoices,
+} from '../lib/speech.js';
 import { buildEstateGroups } from '../utils/discover.js';
 import { cleanDomainLabel, getEffectiveBrewSpecs } from '../utils/flushGuide.js';
 import {
@@ -13,7 +19,9 @@ import {
   isUnverified,
   toRating,
 } from '../utils/format.js';
+import { buildStorySpeechText } from '../utils/heritage.js';
 import { BuyLocalCard, WhereToBuySection } from './CommunityPanels.jsx';
+import { FlushExplainerCard, GlossaryAccordion, StoriesView } from './HeritagePanels.jsx';
 import SeasonBadge from './SeasonBadge.jsx';
 import TeaResultCard from './TeaResultCard.jsx';
 
@@ -45,14 +53,46 @@ function EstateThumb({ src, alt }) {
   );
 }
 
-export default function DiscoverTab({ teas, places = [], savedKeys, onToggleBookmark }) {
+export default function DiscoverTab({
+  teas,
+  places = [],
+  savedKeys,
+  onToggleBookmark,
+  initialSubView = 'gardens',
+  subViewNonce = 0,
+}) {
+  const [subView, setSubView] = useState(initialSubView || 'gardens');
   const [query, setQuery] = useState('');
   const [flushFilter, setFlushFilter] = useState('all');
   const [strengthFilter, setStrengthFilter] = useState('all');
   const [selectedEstateName, setSelectedEstateName] = useState('');
   const [selectedTea, setSelectedTea] = useState(null);
 
+  const [storyLang, setStoryLang] = useState('English');
+  const [translatingStories, setTranslatingStories] = useState(false);
+  const [storyTranslateError, setStoryTranslateError] = useState('');
+  const [translatedStories, setTranslatedStories] = useState({});
+  const [speakingEstate, setSpeakingEstate] = useState('');
+  const [voices, setVoices] = useState([]);
+  const storyCacheRef = useRef(new Map());
+  const storyUtteranceRef = useRef(null);
+
+  useEffect(() => subscribeVoices(setVoices), []);
+
+  useEffect(() => {
+    if (subViewNonce > 0) {
+      setSubView(initialSubView || 'gardens');
+      setSelectedEstateName('');
+      setSelectedTea(null);
+    }
+  }, [initialSubView, subViewNonce]);
+
+  useEffect(() => () => {
+    stopSpeech();
+  }, [subView, selectedEstateName, storyLang]);
+
   const savedSet = useMemo(() => new Set(savedKeys), [savedKeys]);
+  const allEstateGroups = useMemo(() => buildEstateGroups(teas), [teas]);
 
   const estateGroups = useMemo(
     () => buildEstateGroups(teas, { flush: flushFilter, strength: strengthFilter, query }),
@@ -62,8 +102,94 @@ export default function DiscoverTab({ teas, places = [], savedKeys, onToggleBook
   // When viewing an estate page, show all rows for that estate from the full catalog
   const activeEstateGroup = useMemo(() => {
     if (!selectedEstateName) return null;
-    return buildEstateGroups(teas).find((g) => g.estate === selectedEstateName) || null;
-  }, [teas, selectedEstateName]);
+    return allEstateGroups.find((g) => g.estate === selectedEstateName) || null;
+  }, [allEstateGroups, selectedEstateName]);
+
+  async function translateStoryEntry(item, targetLanguage) {
+    const cacheKey = `${item.estate}::${targetLanguage}`;
+    if (storyCacheRef.current.has(cacheKey)) {
+      return storyCacheRef.current.get(cacheKey);
+    }
+    const row = item.primaryRow || {};
+    const fields = {
+      estate_story: item.story,
+      flavor_notes: formatList(row.flavor_notes),
+      best_time_of_day: formatValue(row.best_time_of_day),
+    };
+    const res = await fetch('/api/translate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        rowKey: `story-${item.estate}`,
+        fields,
+        targetLanguage,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      throw new Error(data.error || 'Story translation unavailable.');
+    }
+    storyCacheRef.current.set(cacheKey, data.translated);
+    return data.translated;
+  }
+
+  async function handleSelectStoryLanguage(nextLang) {
+    setStoryLang(nextLang);
+    setStoryTranslateError('');
+    setSpeakingEstate('');
+    stopSpeech();
+
+    if (nextLang === 'English') {
+      setTranslatedStories({});
+      return;
+    }
+
+    setTranslatingStories(true);
+    try {
+      const nextMap = {};
+      for (const group of allEstateGroups) {
+        if (!group.story || isUnverified(group.story)) continue;
+        const translated = await translateStoryEntry(
+          { estate: group.estate, story: group.story, primaryRow: group.rows?.[0] },
+          nextLang
+        );
+        nextMap[group.estate] = translated;
+      }
+      setTranslatedStories(nextMap);
+    } catch (err) {
+      setStoryTranslateError(err.message || 'Could not translate estate stories.');
+      setStoryLang('English');
+      setTranslatedStories({});
+    } finally {
+      setTranslatingStories(false);
+    }
+  }
+
+  function handleToggleStoryListen(item, translatedObj) {
+    if (speakingEstate === item.estate) {
+      stopSpeech();
+      storyUtteranceRef.current = null;
+      setSpeakingEstate('');
+      return;
+    }
+    const script = buildStorySpeechText(item, storyLang, translatedObj);
+    if (!script || !isSpeechSupported()) return;
+
+    setSpeakingEstate(item.estate);
+    const utterance = startSpeechUtterance({
+      text: script,
+      language: storyLang,
+      voices,
+      onEnd: (doneUtterance) => {
+        if (storyUtteranceRef.current === doneUtterance) {
+          storyUtteranceRef.current = null;
+          setSpeakingEstate('');
+        }
+      },
+    });
+    storyUtteranceRef.current = utterance;
+    if (!utterance) setSpeakingEstate('');
+  }
 
   if (selectedTea) {
     return (
@@ -257,7 +383,46 @@ export default function DiscoverTab({ teas, places = [], savedKeys, onToggleBook
 
   return (
     <div className="tab-stack">
-      <section className="card atlas-header-card">
+      <div className="discover-subnav" role="tablist" aria-label="Discover section view">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subView === 'gardens'}
+          className={`discover-subnav-btn ${subView === 'gardens' ? 'active' : ''}`}
+          onClick={() => setSubView('gardens')}
+        >
+          Tea Gardens
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={subView === 'stories'}
+          className={`discover-subnav-btn ${subView === 'stories' ? 'active' : ''}`}
+          onClick={() => setSubView('stories')}
+        >
+          Stories &amp; Heritage
+        </button>
+      </div>
+
+      {subView === 'stories' ? (
+        <StoriesView
+          estateGroups={allEstateGroups}
+          language={storyLang}
+          translating={translatingStories}
+          translateError={storyTranslateError}
+          translatedStories={translatedStories}
+          speakingEstate={speakingEstate}
+          voiceAvailable={isSpeechSupported()}
+          onSelectLanguage={handleSelectStoryLanguage}
+          onToggleListen={handleToggleStoryListen}
+          onOpenEstate={(estate) => {
+            setSelectedEstateName(estate);
+            setSubView('gardens');
+          }}
+        />
+      ) : (
+        <>
+          <section className="card atlas-header-card">
         <div className="atlas-header-peaks" aria-hidden="true">
           <img src={himalayaPeaksImg} alt="" className="atlas-peaks-bg" />
         </div>
@@ -377,6 +542,8 @@ export default function DiscoverTab({ teas, places = [], savedKeys, onToggleBook
 
       <WhereToBuySection places={places} id="discover-places" />
       <BuyLocalCard id="discover-buy-local" />
+        </>
+      )}
     </div>
   );
 }

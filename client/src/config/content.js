@@ -14,3 +14,68 @@ export const BUY_LOCAL_CONTENT = {
   ],
   disclaimer: 'This app reads what is visible on a pack. It cannot prove authenticity.',
 };
+
+export const FLUSH_EXPLAINER = {
+  kicker: 'Seasonal Harvest Rhythm',
+  title: 'What is a flush?',
+  subtitle:
+    'A flush marks a distinct harvest window on Darjeeling slopes. Typical months shift each season with rain and altitude.',
+  seasons: [
+    {
+      id: 'first',
+      title: 'First Flush (Spring)',
+      summary: 'Delicate silvery buds, crisp spring floral lift, and a pale golden liquor.',
+      tone: 'spring',
+    },
+    {
+      id: 'second',
+      title: 'Second Flush (Summer)',
+      summary: 'Slow-grown summer leaves famous for ripe stone fruit and amber muscatel character.',
+      tone: 'summer',
+    },
+    {
+      id: 'monsoon',
+      title: 'Monsoon Flush (Rains)',
+      summary: 'Lush rain-fed leaves brewing a smooth, fuller cup suited to everyday and spiced tea.',
+      tone: 'monsoon',
+    },
+    {
+      id: 'autumn',
+      title: 'Autumn Flush',
+      summary: 'Clear post-monsoon harvests yielding warm woody notes and gentle honeyed sweetness.',
+      tone: 'autumn',
+    },
+  ],
+};
+
+// TODO(source-verification): Verify each one-line tea glossary definition against Tea Board of India / domain sources.
+export const GLOSSARY_TERMS = [
+  {
+    term: 'Flush',
+    definition: 'A distinct seasonal tea-picking window across the Darjeeling harvest year.',
+  },
+  {
+    term: 'Muscatel',
+    definition: 'Signature grape-and-stone-fruit sweetness prized in summer Second Flush lots.',
+  },
+  {
+    term: 'Liquor',
+    definition: 'The brewed tea infusion itself, judged by its colour, clarity, and mouthfeel.',
+  },
+  {
+    term: 'Astringency',
+    definition: 'Crisp, brisk drying sensation on the palate rather than unpleasant bitterness.',
+  },
+  {
+    term: 'FTGFOP',
+    definition: 'Finest Tippy Golden Flowery Orange Pekoe — whole-leaf grading noting abundant buds.',
+  },
+  {
+    term: 'Orthodox',
+    definition: 'Traditional rolling and oxidation process preserving whole twisted Darjeeling leaves.',
+  },
+  {
+    term: 'Chinary',
+    definition: 'Slow-growing small-leaf Camellia sinensis var. sinensis heritage bushes in hill gardens.',
+  },
+];

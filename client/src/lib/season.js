@@ -173,3 +173,5 @@ export function getEstateSeasonSummary(flushes = [], date = new Date(), seasonsC
   if (recent) return recent;
   return statuses[0];
 }
+
+export { seasonsData };

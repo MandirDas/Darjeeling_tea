@@ -1,5 +1,7 @@
 import { formatFlush, formatList, isUnverified } from '../utils/format.js';
 
+export const SPEECH_LANGUAGES = ['English', 'Hindi', 'Bengali', 'Nepali'];
+
 export const SPEECH_LANG_MAP = {
   English: { key: 'English', code: 'en-IN', base: 'en' },
   Hindi: { key: 'Hindi', code: 'hi-IN', base: 'hi' },
@@ -222,4 +224,37 @@ export function stopSpeech() {
   } catch {
     // Ignore speechSynthesis errors
   }
+}
+
+export function subscribeVoices(onVoices) {
+  if (!isSpeechSupported() || typeof onVoices !== 'function') return () => {};
+  const synth = window.speechSynthesis;
+  const sync = () => {
+    try {
+      onVoices(synth.getVoices() || []);
+    } catch {
+      onVoices([]);
+    }
+  };
+  sync();
+  if (typeof synth.addEventListener === 'function') {
+    synth.addEventListener('voiceschanged', sync);
+    return () => synth.removeEventListener('voiceschanged', sync);
+  }
+  return () => {};
+}
+
+export function startSpeechUtterance({ text, language = 'English', voices = [], onEnd }) {
+  if (!isSpeechSupported() || !text) return null;
+  stopSpeech();
+  const { code } = resolveSpeechLang(language);
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = code;
+  const matched = findMatchingVoice(voices, language);
+  if (matched) utterance.voice = matched;
+  utterance.rate = 0.96;
+  utterance.onend = () => onEnd && onEnd(utterance);
+  utterance.onerror = () => onEnd && onEnd(utterance);
+  window.speechSynthesis.speak(utterance);
+  return utterance;
 }

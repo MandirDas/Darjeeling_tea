@@ -1,10 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
   buildSpeechScript,
-  findMatchingVoice,
   isSpeechSupported,
-  resolveSpeechLang,
+  SPEECH_LANGUAGES,
+  startSpeechUtterance,
   stopSpeech,
+  subscribeVoices,
 } from '../lib/speech.js';
 import { loadBookmarks } from '../utils/bookmarks.js';
 import { cleanDomainLabel, getEffectiveBrewSpecs, resolveEstateElevation } from '../utils/flushGuide.js';
@@ -32,7 +33,6 @@ import {
   TeaCupInfographic,
 } from './TeaInfographics.jsx';
 
-const LANGUAGES = ['English', 'Hindi', 'Bengali', 'Nepali'];
 const FEEDBACK_STORAGE_KEY = 'darjeeling_tea_ai_feedback_v1';
 
 function cueStatus(val) {
@@ -252,25 +252,7 @@ export default function TeaResultCard({
     };
   }, [rowKey]);
 
-  useEffect(() => {
-    if (!isSpeechSupported()) return undefined;
-    const synth = window.speechSynthesis;
-    const syncVoices = () => {
-      try {
-        setVoices(synth.getVoices() || []);
-      } catch {
-        setVoices([]);
-      }
-    };
-    syncVoices();
-    if (typeof synth.addEventListener === 'function') {
-      synth.addEventListener('voiceschanged', syncVoices);
-      return () => {
-        synth.removeEventListener('voiceschanged', syncVoices);
-      };
-    }
-    return undefined;
-  }, []);
+  useEffect(() => subscribeVoices(setVoices), []);
 
   useEffect(() => {
     stopSpeech();
@@ -326,11 +308,7 @@ export default function TeaResultCard({
     }
   }
 
-  const matchingVoice = useMemo(
-    () => findMatchingVoice(voices, language),
-    [voices, language]
-  );
-  const voiceAvailable = Boolean(isSpeechSupported() && matchingVoice);
+  const voiceAvailable = isSpeechSupported();
 
   if (!activeTea || !baseFields) return null;
 
@@ -362,35 +340,26 @@ export default function TeaResultCard({
       setSpeaking(false);
       return;
     }
-    if (!voiceAvailable || !isSpeechSupported()) return;
+    if (!voiceAvailable) return;
 
     const localized = language !== 'English' ? translated : null;
     const script = buildSpeechScript(activeTea, language, localized);
     if (!script) return;
 
-    stopSpeech();
-    const { code } = resolveSpeechLang(language);
-    const utterance = new SpeechSynthesisUtterance(script);
-    utterance.lang = code;
-    utterance.voice = matchingVoice;
-    utterance.rate = 0.96;
-
-    utterance.onend = () => {
-      if (utteranceRef.current === utterance) {
-        utteranceRef.current = null;
-        setSpeaking(false);
-      }
-    };
-    utterance.onerror = () => {
-      if (utteranceRef.current === utterance) {
-        utteranceRef.current = null;
-        setSpeaking(false);
-      }
-    };
-
-    utteranceRef.current = utterance;
     setSpeaking(true);
-    window.speechSynthesis.speak(utterance);
+    const utterance = startSpeechUtterance({
+      text: script,
+      language,
+      voices,
+      onEnd: (doneUtterance) => {
+        if (utteranceRef.current === doneUtterance) {
+          utteranceRef.current = null;
+          setSpeaking(false);
+        }
+      },
+    });
+    utteranceRef.current = utterance;
+    if (!utterance) setSpeaking(false);
   }
 
   return (
@@ -418,7 +387,7 @@ export default function TeaResultCard({
 
         <div className="lang-bar" role="group" aria-label="Result card controls">
           <div className="lang-pills">
-            {LANGUAGES.map((lang) => (
+            {SPEECH_LANGUAGES.map((lang) => (
               <button
                 key={lang}
                 type="button"

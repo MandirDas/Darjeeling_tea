@@ -2,8 +2,15 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { formatPlaceType, getVerifiedPlaces, isVerifiedPlace } from '../../client/src/utils/places.js';
-import { BUY_LOCAL_CONTENT } from '../../client/src/config/content.js';
+import { BUY_LOCAL_CONTENT, FLUSH_EXPLAINER, GLOSSARY_TERMS } from '../../client/src/config/content.js';
+import {
+  buildFlushExplainerRows,
+  buildStorySpeechText,
+  filterValidStoryEstates,
+  isValidEstateStory,
+} from '../../client/src/utils/heritage.js';
 import { DEFAULT_PLACES_PATH, loadVerifiedPlaces } from '../lib/places.js';
 import { createApp } from '../index.js';
 
@@ -97,4 +104,55 @@ test('GET /api/places returns empty verified array when data/places.json has onl
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }
+});
+
+test('filterValidStoryEstates skips missing, UNVERIFIED, short, and SAMPLE stories', () => {
+  const groups = [
+    { estate: 'Castleton', story: 'Founded in 1885 in the Kurseong hills overlooking misty ridges.', elevation: '1524', flushes: ['first'], rows: [{ estate: 'Castleton', flush: 'first' }] },
+    { estate: 'MissingOne', story: '', elevation: '1200', flushes: ['first'], rows: [] },
+    { estate: 'UnverifiedOne', story: 'UNVERIFIED', elevation: '1200', flushes: ['first'], rows: [] },
+    { estate: 'SampleEstate', story: 'SAMPLE placeholder history text for testing purposes only.', elevation: 'UNVERIFIED', flushes: ['second'], rows: [] },
+    { estate: 'TbdEstate', story: 'TODO write history here for estate card', elevation: null, flushes: ['autumn'], rows: [] },
+    { estate: 'NoElevEstate', story: 'Certified organic slope with heritage Chinary bushes since 1859.', elevation: 'UNVERIFIED', flushes: ['first'], rows: [{ estate: 'NoElevEstate', flush: 'first' }] },
+  ];
+
+  const valid = filterValidStoryEstates(groups);
+  assert.deepEqual(
+    valid.map((g) => g.estate),
+    ['Castleton', 'NoElevEstate']
+  );
+  assert.equal(valid[0].elevation, '1524');
+  assert.equal(valid[1].elevation, null);
+  assert.equal(isValidEstateStory('Not available'), false);
+
+  const speech = buildStorySpeechText(valid[0], 'English', null);
+  assert.match(speech, /Castleton/);
+  assert.match(speech, /Founded in 1885/);
+});
+
+test('Flush explainer maps all 4 seasons from data/seasons.json with typical label', () => {
+  const rows = buildFlushExplainerRows();
+  assert.deepEqual(
+    rows.map((r) => r.id),
+    ['first', 'second', 'monsoon', 'autumn']
+  );
+  assert.equal(rows[0].monthsLabel, 'Typically March–April');
+  assert.equal(rows[1].monthsLabel, 'Typically May–June');
+  assert.equal(rows[2].monthsLabel, 'Typically July–September');
+  assert.equal(rows[3].monthsLabel, 'Typically October–November');
+  assert.equal(FLUSH_EXPLAINER.title, 'What is a flush?');
+});
+
+test('Glossary has 6-8 terms with concise definitions and verification comment', () => {
+  assert.equal(GLOSSARY_TERMS.length >= 6 && GLOSSARY_TERMS.length <= 8, true);
+  const terms = GLOSSARY_TERMS.map((t) => t.term.toLowerCase());
+  for (const required of ['flush', 'muscatel', 'liquor', 'astringency', 'ftgfop', 'orthodox']) {
+    assert.equal(terms.includes(required), true);
+  }
+  const testDir = path.dirname(fileURLToPath(import.meta.url));
+  const contentSource = fs.readFileSync(
+    path.resolve(testDir, '..', '..', 'client', 'src', 'config', 'content.js'),
+    'utf8'
+  );
+  assert.match(contentSource, /source-verification|verify/i);
 });
