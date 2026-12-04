@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import {
   earnStamp,
   formatStampDisplayDate,
@@ -286,4 +289,32 @@ test('Progress counter supports N != 10 and rotation angle is deterministic in -
     assert.equal(degA >= -8 && degA <= 8, true);
   }
   assert.equal(formatStampDisplayDate('2026-12-04'), '04.12.2026');
+});
+
+test('Estate SVG stamp artwork uses dynamic estate props, --stamp-red, and grit SVG filter', () => {
+  const testDir = path.dirname(fileURLToPath(import.meta.url));
+  const stampsDir = path.resolve(testDir, '..', '..', 'client', 'src', 'components', 'stamps');
+  const frameSrc = fs.readFileSync(path.join(stampsDir, 'StampFrameSVG.jsx'), 'utf8');
+  assert.match(frameSrc, /feTurbulence/);
+  assert.match(frameSrc, /feDisplacementMap/);
+  assert.match(frameSrc, /--stamp-red/);
+
+  const stampFiles = [
+    'MakaibariStamp.jsx',
+    'CastletonStamp.jsx',
+    'MargaretsHopeStamp.jsx',
+    'JungpanaStamp.jsx',
+    'ThurboStamp.jsx',
+    'GoomteeStamp.jsx',
+    'HappyValleyStamp.jsx',
+    'SingellStamp.jsx',
+    'GlenburnStamp.jsx',
+    'BadamtamStamp.jsx',
+    'GenericStamp.jsx',
+  ];
+  for (const file of stampFiles) {
+    const src = fs.readFileSync(path.join(stampsDir, file), 'utf8');
+    assert.match(src, /StampFrameSVG/);
+    assert.equal(/\b(Makaibari|Castleton|Margaret's Hope|Jungpana|Thurbo|Goomtee|Happy Valley|Singell|Glenburn|Badamtam)\b/.test(src.replace(/export default function \w+/, '')), false);
+  }
 });

@@ -1,4 +1,28 @@
-import { formatStampDisplayDate } from '../../lib/passport.js';
+import { normalizeText } from '../../utils/format.js';
+import BadamtamStamp from './BadamtamStamp.jsx';
+import CastletonStamp from './CastletonStamp.jsx';
+import GenericStamp from './GenericStamp.jsx';
+import GlenburnStamp from './GlenburnStamp.jsx';
+import GoomteeStamp from './GoomteeStamp.jsx';
+import HappyValleyStamp from './HappyValleyStamp.jsx';
+import JungpanaStamp from './JungpanaStamp.jsx';
+import MakaibariStamp from './MakaibariStamp.jsx';
+import MargaretsHopeStamp from './MargaretsHopeStamp.jsx';
+import SingellStamp from './SingellStamp.jsx';
+import ThurboStamp from './ThurboStamp.jsx';
+
+export const ESTATE_STAMP_COMPONENTS = {
+  makaibari: MakaibariStamp,
+  castleton: CastletonStamp,
+  'margarets hope': MargaretsHopeStamp,
+  jungpana: JungpanaStamp,
+  thurbo: ThurboStamp,
+  goomtee: GoomteeStamp,
+  'happy valley': HappyValleyStamp,
+  singell: SingellStamp,
+  glenburn: GlenburnStamp,
+  badamtam: BadamtamStamp,
+};
 
 export function TeaExplorerSeal({ className = '' }) {
   const pts = [];
@@ -64,7 +88,7 @@ export function TeaExplorerSeal({ className = '' }) {
 }
 
 /**
- * Render an inline SVG passport stamp for a Darjeeling estate (or dotted uncollected slot).
+ * Resolves the bespoke SVG stamp component for any catalog estate, or falls back to GenericStamp.
  */
 export default function TeaStamp({
   estate = '',
@@ -72,67 +96,15 @@ export default function TeaStamp({
   collected = false,
   size = 'md',
 }) {
-  const displayDate = collected && date ? formatStampDisplayDate(date) : '';
+  const key = normalizeText(estate);
+  const StampComponent = ESTATE_STAMP_COMPONENTS[key] || GenericStamp;
 
   return (
-    <svg
-      viewBox="0 0 140 140"
-      className={`tea-stamp-svg is-${size} ${collected ? 'is-collected' : 'is-uncollected'}`}
-      aria-hidden="true"
-    >
-      <circle
-        cx="70"
-        cy="70"
-        r="60"
-        fill={collected ? 'rgba(200, 55, 45, 0.04)' : 'rgba(90, 98, 91, 0.03)'}
-        stroke="currentColor"
-        strokeWidth={collected ? '2.6' : '1.8'}
-        strokeDasharray={collected ? undefined : '4 4'}
-      />
-      <circle
-        cx="70"
-        cy="70"
-        r="53"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={collected ? '1.3' : '1'}
-        strokeDasharray={collected ? undefined : '3 3'}
-        opacity={collected ? '0.85' : '0.55'}
-      />
-      {collected && (
-        <path
-          d="M58 46 Q70 30 82 46 Q70 52 58 46 Z M70 32 L70 49"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-        />
-      )}
-      <text
-        x="70"
-        y={collected ? '74' : '68'}
-        textAnchor="middle"
-        fill="currentColor"
-        fontSize={estate.length > 13 ? '11.5' : '13.5'}
-        fontWeight="700"
-        fontFamily="Fraunces, Georgia, serif"
-      >
-        {estate}
-      </text>
-      {collected && displayDate && (
-        <text
-          x="70"
-          y="94"
-          textAnchor="middle"
-          fill="currentColor"
-          fontSize="10.2"
-          fontWeight="600"
-          fontFamily="DM Sans, sans-serif"
-          letterSpacing="0.8"
-        >
-          {displayDate}
-        </text>
-      )}
-    </svg>
+    <StampComponent
+      estate={estate}
+      date={date}
+      collected={collected}
+      size={size}
+    />
   );
 }

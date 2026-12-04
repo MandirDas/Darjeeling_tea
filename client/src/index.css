@@ -6580,12 +6580,12 @@ h3,
 }
 
 .passport-toast-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
   display: grid;
   place-items: center;
-  background: rgba(200, 55, 45, 0.1);
+  background: rgba(255, 253, 248, 0.9);
   color: var(--stamp-red);
   flex-shrink: 0;
 }

@@ -9,6 +9,7 @@ import { formatFlush, getTeaKey } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
 import { BuyLocalCard } from './CommunityPanels.jsx';
 import { HomeGardenClosingBanner, WhyThisAppStrip } from './HomePanels.jsx';
+import TeaStamp from './stamps/TeaStamp.jsx';
 import { DarjeelingRailwayBanner } from './TeaInfographics.jsx';
 import TeaResultCard, { AuthenticityCues } from './TeaResultCard.jsx';
 
@@ -347,10 +348,7 @@ export default function ScanTab({
         {stampToast && (
           <div className="passport-stamp-toast stamp-press-anim" role="status" aria-live="polite">
             <span className="passport-toast-mark" aria-hidden="true">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="9" strokeDasharray="3 1.5" />
-                <path d="M8.5 12.2l2.3 2.3 4.8-4.8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
+              <TeaStamp estate={stampToast.estate} date={stampToast.firstDate} collected size="sm" />
             </span>
             <div className="passport-toast-body">
               <strong className="passport-toast-title">New stamp: {stampToast.estate}</strong>
