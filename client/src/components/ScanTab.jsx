@@ -1,11 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import chiyaGuideImg from '../assets/brand/chiya-guide.png';
+import chiyaLogoImg from '../assets/brand/chiya-logo.png';
 import scanHeroImg from '../assets/brand/scan-hero.png';
 import tasteMatcherImg from '../assets/brand/taste-matcher.png';
 import { stopSpeech } from '../lib/speech.js';
 import { formatFlush, getTeaKey } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
-import { MiniRailwayLoader } from './TeaInfographics.jsx';
+import { DarjeelingRailwayBanner } from './TeaInfographics.jsx';
 import TeaResultCard, { AuthenticityCues } from './TeaResultCard.jsx';
 
 const SAMPLE_PACKETS = [
@@ -49,6 +50,7 @@ export default function ScanTab({
   const [frontImage, setFrontImage] = useState(null);
   const [backImage, setBackImage] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [scanningPreview, setScanningPreview] = useState('');
   const [error, setError] = useState('');
   const [scanResult, setScanResult] = useState(null);
 
@@ -95,6 +97,7 @@ export default function ScanTab({
       setShowManual(true);
     } finally {
       setLoading(false);
+      setScanningPreview('');
     }
   }
 
@@ -106,6 +109,7 @@ export default function ScanTab({
     setError('');
     setScanResult(null);
     setManualTea(null);
+    setLoading(true);
 
     try {
       const compressed = await compressImage(file);
@@ -115,6 +119,7 @@ export default function ScanTab({
       if (slot === 'front') {
         nextFront = compressed;
         setFrontImage(compressed);
+        setScanningPreview(compressed.previewUrl || '');
       } else {
         nextBack = compressed;
         setBackImage(compressed);
@@ -128,10 +133,14 @@ export default function ScanTab({
             mimeType: img.mimeType,
           })),
         });
+      } else {
+        setLoading(false);
       }
     } catch (err) {
       setError(err.message || 'Could not process this image.');
       setShowManual(true);
+      setLoading(false);
+      setScanningPreview('');
     } finally {
       event.target.value = '';
     }
@@ -140,6 +149,7 @@ export default function ScanTab({
   async function handleDemoScan() {
     setFrontImage(null);
     setBackImage(null);
+    setScanningPreview(scanHeroImg);
     await submitScanPayload({ images: [] });
   }
 
@@ -150,6 +160,8 @@ export default function ScanTab({
     setScanResult(null);
     setManualTea(null);
     setBackImage(null);
+    setScanningPreview(sample.src);
+    setLoading(true);
 
     try {
       const res = await fetch(sample.src);
@@ -164,6 +176,8 @@ export default function ScanTab({
     } catch (err) {
       setError(err.message || 'Could not scan sample packet.');
       setShowManual(true);
+      setLoading(false);
+      setScanningPreview('');
     }
   }
 
@@ -385,12 +399,48 @@ export default function ScanTab({
         </div>
 
         {loading && (
-          <div className="scanning-panel" role="status">
-            <div className="scanning-title">Reading the label...</div>
-            <p className="scanning-sub">
-              Extracting estate, flush &amp; visible GI marks, then matching our verified dataset.
-            </p>
-            <MiniRailwayLoader caption="Chugging through Darjeeling estates..." />
+          <div className="scan-fullscreen-loader" role="status" aria-live="polite">
+            <svg className="scan-loader-topo-bg" viewBox="0 0 400 700" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M-40 120 Q120 40 260 110 T440 85" fill="none" stroke="rgba(250,245,233,0.18)" strokeWidth="1.2" />
+              <path d="M-40 280 Q140 210 290 270 T440 230" fill="none" stroke="rgba(217,142,4,0.22)" strokeWidth="1" />
+              <path d="M-40 540 Q130 470 280 535 T440 500" fill="none" stroke="rgba(250,245,233,0.16)" strokeWidth="1.2" />
+            </svg>
+
+            <div className="scan-loader-stage">
+              <div className="scan-loader-brand">
+                <img src={chiyaLogoImg} alt="" className="scan-loader-logo" aria-hidden="true" />
+                <span>Chiya · Ghum Heritage Express</span>
+              </div>
+
+              <div className="scan-loader-reticle">
+                <img
+                  src={scanningPreview || frontImage?.previewUrl || scanHeroImg}
+                  alt="Scanning tea label preview"
+                  className="scan-loader-preview"
+                />
+                <div className="scan-reticle-beam" aria-hidden="true" />
+              </div>
+
+              <div className="scan-loader-train-wrap">
+                <DarjeelingRailwayBanner
+                  estate="Darjeeling"
+                  flush="first"
+                  flushLabel="In Transit · Ghum"
+                  elevationM="2258"
+                />
+              </div>
+
+              <h2 className="scan-loader-title">Reading Your Tea Packet...</h2>
+              <p className="scan-loader-sub">
+                Scanning packet stamp &amp; label cues, then verifying estate records.
+              </p>
+
+              <div className="scan-loader-steps" aria-hidden="true">
+                <span className="scan-step-chip is-pulse">1. Read Label</span>
+                <span className="scan-step-chip is-pulse-2">2. Match Garden</span>
+                <span className="scan-step-chip is-pulse-3">3. Brew Guide</span>
+              </div>
+            </div>
           </div>
         )}
 

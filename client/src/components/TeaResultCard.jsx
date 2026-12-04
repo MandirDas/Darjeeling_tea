@@ -25,7 +25,6 @@ import TeaChatBox from './TeaChatBox.jsx';
 import teaSprigImg from '../assets/share/tea-sprig.png';
 import {
   BrewingInfographicGrid,
-  DarjeelingRailwayBanner,
   EstateOriginInfographic,
   SealVector,
   TasteBalanceInfographic,
@@ -450,22 +449,12 @@ export default function TeaResultCard({
           </p>
         )}
 
-        {/* Animated Darjeeling Himalayan Railway Panorama */}
-        <div className="cascade-item" style={{ '--cascade-i': 0 }}>
-          <DarjeelingRailwayBanner
-            estate={activeTea.estate}
-            flush={activeTea.flush}
-            flushLabel={activeFields.flush_label}
-            elevationM={elevInfo.elevation}
-            dark={darkCard}
-          />
-        </div>
-
         {/* Identity + Asymmetric Media Thumbnail + Editorial Tasting Line */}
-        <div className="result-hero-block cascade-item" style={{ '--cascade-i': 1 }}>
+        <div className="result-hero-block cascade-item" style={{ '--cascade-i': 0 }}>
           <div className="result-hero-split">
             <div className="result-hero-main">
               <div className="result-hero-meta-row">
+                <span className="flush-pill">{activeFields.flush_label}</span>
                 {confMeta && (
                   <span className={`confidence-badge ${confMeta.tier}`}>
                     <span aria-hidden="true">{confMeta.symbol}</span> {confMeta.label}
