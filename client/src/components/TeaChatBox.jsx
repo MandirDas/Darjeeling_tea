@@ -6,6 +6,7 @@ import iconLeafImg from '../assets/share/icon-leaf.png';
 import iconTempImg from '../assets/share/icon-temp.png';
 import iconTimeImg from '../assets/share/icon-time.png';
 import { loadBookmarks } from '../utils/bookmarks.js';
+import { getEffectiveBrewSpecs } from '../utils/flushGuide.js';
 import {
   formatFlush,
   formatList,
@@ -28,16 +29,15 @@ function ChatVisualCard({ card }) {
   if (!card || !card.type) return null;
 
   if (card.type === 'brew') {
-    const hasTemp = !isUnverified(card.brew_temp_c);
-    const hasTime = !isUnverified(card.brew_time_min);
-    const hasGrams = !isUnverified(card.grams_per_cup);
-    const hasAnyMetric = hasTemp || hasTime || hasGrams;
+    const specs = getEffectiveBrewSpecs(card);
     const milkPlain = String(card.milk_recommended || '').toLowerCase() === 'no';
-    const milkBadge = milkPlain
-      ? 'Best Plain'
-      : isUnverified(card.milk_recommended)
-        ? 'Serve Plain'
-        : 'Takes Milk';
+    const milkBadge = !specs.allVerified
+      ? `${specs.guideLabel} (Est.)`
+      : milkPlain
+        ? 'Best Plain'
+        : isUnverified(card.milk_recommended)
+          ? 'Serve Plain'
+          : 'Takes Milk';
 
     return (
       <div className="chat-visual-card chat-visual-brew" aria-label="Brewing infographic summary">
@@ -47,42 +47,30 @@ function ChatVisualCard({ card }) {
           <span className="chat-vc-sub">{milkBadge}</span>
         </div>
 
-        {hasAnyMetric ? (
-          <div className="chat-brew-metrics">
-            <div className={`chat-brew-cell ${!hasTemp ? 'is-na' : ''}`}>
-              <img src={iconTempImg} alt="" className="chat-brew-icon" aria-hidden="true" />
-              <strong>{hasTemp ? `${card.brew_temp_c}°C` : '—'}</strong>
-              <span>Temp</span>
-            </div>
-            <div className={`chat-brew-cell ${!hasTime ? 'is-na' : ''}`}>
-              <img src={iconTimeImg} alt="" className="chat-brew-icon" aria-hidden="true" />
-              <strong>{hasTime ? `${card.brew_time_min}m` : '—'}</strong>
-              <span>Steep</span>
-            </div>
-            <div className={`chat-brew-cell ${!hasGrams ? 'is-na' : ''}`}>
-              <img src={iconLeafImg} alt="" className="chat-brew-icon" aria-hidden="true" />
-              <strong>{hasGrams ? `${card.grams_per_cup}g` : '—'}</strong>
-              <span>Leaf</span>
-            </div>
+        <div className="chat-brew-metrics">
+          <div className={`chat-brew-cell ${specs.tempIsRef ? 'is-ref' : ''}`}>
+            <img src={iconTempImg} alt="" className="chat-brew-icon" aria-hidden="true" />
+            <strong>{specs.tempIsRef ? `~${specs.temp}°C` : `${specs.temp}°C`}</strong>
+            <span>Temp{specs.tempIsRef ? ' · Est.' : ''}</span>
           </div>
-        ) : (
-          <div className="chat-brew-unlisted">
-            <img
-              src={brewRitualImg}
-              alt="Traditional Darjeeling tea infusion illustration"
-              className="chat-brew-unlisted-art"
-            />
-            <div className="chat-brew-unlisted-copy">
-              <strong>Pack brew specs unlisted</strong>
-              <span>Follow packet label or use general flush guidance below</span>
-            </div>
+          <div className={`chat-brew-cell ${specs.timeIsRef ? 'is-ref' : ''}`}>
+            <img src={iconTimeImg} alt="" className="chat-brew-icon" aria-hidden="true" />
+            <strong>{specs.timeIsRef ? `~${specs.time}m` : `${specs.time}m`}</strong>
+            <span>Steep{specs.timeIsRef ? ' · Est.' : ''}</span>
           </div>
-        )}
+          <div className={`chat-brew-cell ${specs.gramsIsRef ? 'is-ref' : ''}`}>
+            <img src={iconLeafImg} alt="" className="chat-brew-icon" aria-hidden="true" />
+            <strong>{specs.gramsIsRef ? `~${specs.grams}g` : `${specs.grams}g`}</strong>
+            <span>Leaf{specs.gramsIsRef ? ' · Est.' : ''}</span>
+          </div>
+        </div>
 
         <div className="chat-ritual-flow" aria-hidden="true">
           <span className="ritual-step">1. Warm cup</span>
           <span className="ritual-arrow">&rarr;</span>
-          <span className="ritual-step">2. Steep {hasTime ? `${card.brew_time_min}m` : 'gently'}</span>
+          <span className="ritual-step">
+            2. Steep {specs.timeIsRef ? `~${specs.time}m` : `${specs.time}m`}
+          </span>
           <span className="ritual-arrow">&rarr;</span>
           <span className="ritual-step">3. Strain &amp; sip</span>
         </div>

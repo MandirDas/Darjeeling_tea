@@ -41,6 +41,7 @@ export default function SavedTab({
 
         <TeaResultCard
           tea={selectedTea}
+          teas={teas}
           sourceLabel="Saved Tea"
           isSaved={savedSet.has(getTeaKey(selectedTea))}
           onToggleBookmark={onToggleBookmark}

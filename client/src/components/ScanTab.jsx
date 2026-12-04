@@ -223,6 +223,7 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
 
         <TeaResultCard
           tea={activeTea}
+          teas={teas}
           confidence={manualTea ? null : scanResult?.extraction?.confidence ?? null}
           sourceLabel={manualTea ? 'Manual selection' : null}
           demo={!manualTea && Boolean(scanResult?.demo)}

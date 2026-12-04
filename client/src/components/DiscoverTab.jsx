@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import himalayaPeaksImg from '../assets/share/himalaya-peaks.png';
 import teaSprigImg from '../assets/share/tea-sprig.png';
 import { buildEstateGroups } from '../utils/discover.js';
+import { getEffectiveBrewSpecs } from '../utils/flushGuide.js';
 import {
   formatFlush,
   formatList,
@@ -75,6 +76,7 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
 
         <TeaResultCard
           tea={selectedTea}
+          teas={teas}
           sourceLabel="Garden Atlas"
           isSaved={savedSet.has(getTeaKey(selectedTea))}
           onToggleBookmark={onToggleBookmark}
@@ -148,6 +150,7 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
               const flavors = formatList(row.flavor_notes);
               const strength = toRating(row.strength_1to5);
               const swatch = getLiquorSwatchColor(row.liquor_color);
+              const brewSpecs = getEffectiveBrewSpecs(row);
               return (
                 <div key={`${rowKey}-${idx}`} className="variant-row">
                   <button
@@ -178,12 +181,12 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
                           {strength}/5
                         </span>
                       )}
-                      {!isUnverified(row.brew_temp_c) && (
-                        <span className="mini-stat-chip">{row.brew_temp_c}°C</span>
-                      )}
-                      {!isUnverified(row.brew_time_min) && (
-                        <span className="mini-stat-chip">{row.brew_time_min}m</span>
-                      )}
+                      <span className={`mini-stat-chip ${brewSpecs.tempIsRef ? 'is-ref' : ''}`}>
+                        {brewSpecs.tempIsRef ? `~${brewSpecs.temp}°C` : `${brewSpecs.temp}°C`}
+                      </span>
+                      <span className={`mini-stat-chip ${brewSpecs.timeIsRef ? 'is-ref' : ''}`}>
+                        {brewSpecs.timeIsRef ? `~${brewSpecs.time}m` : `${brewSpecs.time}m`}
+                      </span>
                     </div>
                     {flavors.length > 0 && (
                       <span className="variant-meta">{flavors.slice(0, 3).join(', ')}</span>

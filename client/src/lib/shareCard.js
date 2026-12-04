@@ -1,3 +1,4 @@
+import { getEffectiveBrewSpecs, resolveEstateElevation } from '../utils/flushGuide.js';
 import { formatFlush, formatList, formatValue, isUnverified, toRating } from '../utils/format.js';
 import { getSeasonStatus, resolveSeasonDate } from './season.js';
 
@@ -363,7 +364,8 @@ function drawFallbackQr(ctx, cx, cy, color) {
 export async function renderTeaCardPng(
   tea,
   appUrl = resolveAppUrl(),
-  providedAssets = null
+  providedAssets = null,
+  catalog = []
 ) {
   if (typeof document === 'undefined') {
     throw new Error('Canvas rendering is only available in a browser environment.');
@@ -611,9 +613,10 @@ export async function renderTeaCardPng(
     yCursor += estateFontSize * 1.03;
   }
 
+  const elevInfo = resolveEstateElevation(tea, catalog);
   const subtitleParts = [formatValue(tea?.tea_type)];
-  if (!isUnverified(tea?.elevation_m)) {
-    subtitleParts.push(`${tea.elevation_m} m`);
+  if (elevInfo.elevation) {
+    subtitleParts.push(`${elevInfo.isRef ? '~' : ''}${elevInfo.elevation} m`);
   }
   ctx.fillStyle = CHARCOAL;
   ctx.font = `500 28px ${sansFont}`;
@@ -693,12 +696,20 @@ export async function renderTeaCardPng(
   ctx.lineWidth = 1.5;
   ctx.stroke();
 
+  const brewSpecs = getEffectiveBrewSpecs(tea);
   if (iconCupImg) {
     drawContainedImage(ctx, iconCupImg, badgeX + 41, brewBoxY + 32, 32, 32);
   }
   ctx.fillStyle = DEEP_FOREST;
   ctx.font = `700 28px ${serifFont}`;
   ctx.fillText('Brewing Guide', badgeX + 68, brewBoxY + 41);
+  if (brewSpecs.hasAnyRef) {
+    ctx.fillStyle = MUTED;
+    ctx.font = `600 18px ${sansFont}`;
+    const refLabel = `${brewSpecs.guideLabel} (Est.)`;
+    const rW = ctx.measureText(refLabel).width;
+    ctx.fillText(refLabel, badgeX + brewBoxW - 22 - rW, brewBoxY + 38);
+  }
 
   const innerBrewX = badgeX + 18;
   const innerBrewY = brewBoxY + 60;
@@ -714,18 +725,21 @@ export async function renderTeaCardPng(
   const brewCols = [
     {
       img: iconTempImg,
-      label: 'Temperature',
-      val: isUnverified(tea?.brew_temp_c) ? 'Not available' : `${tea.brew_temp_c}°C`,
+      label: brewSpecs.tempIsRef ? 'Temp (Est.)' : 'Temperature',
+      val: brewSpecs.tempIsRef ? `~${brewSpecs.temp}°C` : `${brewSpecs.temp}°C`,
+      isRef: brewSpecs.tempIsRef,
     },
     {
       img: iconTimeImg,
-      label: 'Steep Time',
-      val: isUnverified(tea?.brew_time_min) ? 'Not available' : `${tea.brew_time_min} min`,
+      label: brewSpecs.timeIsRef ? 'Steep (Est.)' : 'Steep Time',
+      val: brewSpecs.timeIsRef ? `~${brewSpecs.time} min` : `${brewSpecs.time} min`,
+      isRef: brewSpecs.timeIsRef,
     },
     {
       img: iconLeafImg,
-      label: 'Leaf / Cup',
-      val: isUnverified(tea?.grams_per_cup) ? 'Not available' : `${tea.grams_per_cup} g`,
+      label: brewSpecs.gramsIsRef ? 'Leaf (Est.)' : 'Leaf / Cup',
+      val: brewSpecs.gramsIsRef ? `~${brewSpecs.grams} g` : `${brewSpecs.grams} g`,
+      isRef: brewSpecs.gramsIsRef,
     },
   ];
 
@@ -746,9 +760,8 @@ export async function renderTeaCardPng(
       drawContainedImage(ctx, col.img, centerX, innerBrewY + 31, 30, 30);
     }
 
-    const isNA = col.val === 'Not available';
-    ctx.fillStyle = isNA ? MUTED : CHARCOAL;
-    ctx.font = isNA ? `600 21px ${sansFont}` : `700 35px ${sansFont}`;
+    ctx.fillStyle = col.isRef ? DEEP_GREEN : CHARCOAL;
+    ctx.font = `700 32px ${sansFont}`;
     const vw = ctx.measureText(col.val).width;
     ctx.fillText(col.val, centerX - vw / 2, innerBrewY + 84);
 

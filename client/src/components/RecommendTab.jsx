@@ -341,6 +341,7 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
 
         <TeaResultCard
           tea={selectedTeaItem.tea}
+          teas={teas}
           sourceLabel={selectedTeaItem.sourceLabel}
           isSaved={savedSet.has(getTeaKey(selectedTeaItem.tea))}
           onToggleBookmark={onToggleBookmark}

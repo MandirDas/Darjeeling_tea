@@ -4354,13 +4354,94 @@ h3,
   .brew-col strong {
     font-size: 0.96rem;
   }
+}
 
-  .brew-box-unlisted {
-    gap: 0.65rem;
-  }
+/* Flush Guide & Transparent Estate Reference Styles */
+.brew-ref-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.16rem 0.54rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
 
-  .brew-unlisted-art {
-    width: 60px;
-    height: 70px;
-  }
+.brew-ref-badge.is-verified {
+  background: rgba(31, 77, 58, 0.12);
+  color: var(--tea-green);
+}
+
+.brew-ref-badge.is-ref {
+  background: rgba(217, 142, 4, 0.14);
+  color: #825300;
+}
+
+.brew-col.is-ref strong {
+  color: #274f3d;
+}
+
+.brew-ref-note {
+  margin: 0.55rem 0 0;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  text-align: center;
+  line-height: 1.38;
+}
+
+.sensory-infographic-card.is-reference {
+  background: #f8faf5;
+  border-style: dashed;
+  border-color: rgba(25, 55, 39, 0.18);
+}
+
+.taste-compact-empty.is-guide {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.28rem;
+}
+
+.taste-guide-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.taste-guide-note {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--text-main);
+}
+
+.mini-stat-chip.is-ref,
+.chat-brew-cell.is-ref {
+  border-style: dashed;
+  background: rgba(250, 245, 233, 0.75);
+}
+
+/* Dark Card Parity for Reference Guides */
+.result-card-dark .brew-ref-badge.is-verified {
+  background: rgba(145, 212, 174, 0.16);
+  color: #c9ead7;
+}
+
+.result-card-dark .brew-ref-badge.is-ref {
+  background: rgba(240, 176, 54, 0.18);
+  color: #f8cf7a;
+}
+
+.result-card-dark .brew-col.is-ref strong {
+  color: #dcebe1;
+}
+
+.result-card-dark .brew-ref-note,
+.result-card-dark .taste-guide-note {
+  color: #c2d6c9;
+}
+
+.result-card-dark .sensory-infographic-card.is-reference {
+  background: #172f25;
+  border-color: #365f4d;
 }

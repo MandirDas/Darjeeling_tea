@@ -7,6 +7,7 @@ import {
   stopSpeech,
 } from '../lib/speech.js';
 import { loadBookmarks } from '../utils/bookmarks.js';
+import { getEffectiveBrewSpecs, resolveEstateElevation } from '../utils/flushGuide.js';
 import {
   formatFlush,
   formatList,
@@ -167,6 +168,7 @@ function FeedbackSheet({ tea }) {
 
 export default function TeaResultCard({
   tea,
+  teas = [],
   confidence = null,
   sourceLabel = null,
   demo = false,
@@ -339,6 +341,8 @@ export default function TeaResultCard({
   const hasPhoto = !isUnverified(activeTea.image_url) && !imgHidden;
   const swatchColor = getLiquorSwatchColor(activeTea.liquor_color);
   const confMeta = !overrideTea && confidence !== null ? getConfidenceMeta(confidence) : null;
+  const elevInfo = useMemo(() => resolveEstateElevation(activeTea, teas), [activeTea, teas]);
+  const brewSpecs = useMemo(() => getEffectiveBrewSpecs(activeTea), [activeTea]);
 
   function handleSelectSuggestedTea(nextTea) {
     stopSpeech();
@@ -452,7 +456,7 @@ export default function TeaResultCard({
             estate={activeTea.estate}
             flush={activeTea.flush}
             flushLabel={activeFields.flush_label}
-            elevationM={activeTea.elevation_m}
+            elevationM={elevInfo.elevation}
             dark={darkCard}
           />
         </div>
@@ -474,7 +478,7 @@ export default function TeaResultCard({
               <h2 className="estate-title">{formatValue(activeTea.estate)}</h2>
               <p className="tea-subtitle">
                 {activeFields.tea_type}
-                {!isUnverified(activeTea.elevation_m) ? ` · ${activeTea.elevation_m} m` : ''}
+                {elevInfo.elevation ? ` · ${elevInfo.isRef ? '~' : ''}${elevInfo.elevation} m` : ''}
               </p>
               <SeasonBadge flush={activeTea.flush} />
             </div>
@@ -611,6 +615,7 @@ export default function TeaResultCard({
         {/* Cup Liquor & Sensory Vector Infographic */}
         <div className="cascade-item" style={{ '--cascade-i': 2 }}>
           <TeaCupInfographic
+            tea={activeTea}
             activeFields={activeFields}
             swatchColor={swatchColor}
             milkRaw={activeTea.milk_recommended}
@@ -624,6 +629,7 @@ export default function TeaResultCard({
           <TasteBalanceInfographic
             strengthValue={activeTea.strength_1to5}
             astringencyValue={activeTea.astringency_1to5}
+            tea={activeTea}
             notAvailableLabel={naLabel}
           />
         </div>
@@ -635,9 +641,12 @@ export default function TeaResultCard({
             naLabel={naLabel}
             brewTimerNode={
               <BrewTimer
-                brewTimeMin={activeTea.brew_time_min}
-                brewTempC={activeTea.brew_temp_c}
-                gramsPerCup={activeTea.grams_per_cup}
+                brewTimeMin={brewSpecs.time}
+                brewTempC={brewSpecs.temp}
+                gramsPerCup={brewSpecs.grams}
+                isTimeRef={brewSpecs.timeIsRef}
+                isTempRef={brewSpecs.tempIsRef}
+                isGramsRef={brewSpecs.gramsIsRef}
                 naLabel={naLabel}
               />
             }
@@ -649,6 +658,7 @@ export default function TeaResultCard({
           <EstateOriginInfographic
             tea={activeTea}
             story={activeFields.estate_story}
+            allTeas={teas}
             mapUrl={mapUrl}
             naLabel={naLabel}
           />
@@ -682,7 +692,7 @@ export default function TeaResultCard({
 
       {showFeedback && !overrideTea && <FeedbackSheet tea={activeTea} />}
 
-      {shareOpen && <ShareCardModal tea={activeTea} onClose={() => setShareOpen(false)} />}
+      {shareOpen && <ShareCardModal tea={activeTea} teas={teas} onClose={() => setShareOpen(false)} />}
     </div>
   );
 }

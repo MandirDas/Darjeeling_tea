@@ -22,7 +22,7 @@ function triggerBrowserDownload(blob, fileName) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function ShareCardModal({ tea, onClose }) {
+export default function ShareCardModal({ tea, teas = [], onClose }) {
   const [blob, setBlob] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [rendering, setRendering] = useState(true);
@@ -47,7 +47,7 @@ export default function ShareCardModal({ tea, onClose }) {
     setWhatsappUrl('');
     setBlob(null);
 
-    renderTeaCardPng(tea, appUrl, SHARE_CARD_ASSETS)
+    renderTeaCardPng(tea, appUrl, SHARE_CARD_ASSETS, teas)
       .then((res) => {
         if (!active) return;
         createdUrl = URL.createObjectURL(res.blob);
@@ -65,7 +65,7 @@ export default function ShareCardModal({ tea, onClose }) {
       active = false;
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
-  }, [tea, appUrl]);
+  }, [tea, teas, appUrl]);
 
   useEffect(() => {
     const onKeyDown = (e) => {

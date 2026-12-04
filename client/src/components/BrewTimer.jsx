@@ -58,7 +58,15 @@ function playGentleChime() {
 const RADIUS = 52;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-export default function BrewTimer({ brewTimeMin, brewTempC, gramsPerCup, naLabel = 'Not available' }) {
+export default function BrewTimer({
+  brewTimeMin,
+  brewTempC,
+  gramsPerCup,
+  isTimeRef = false,
+  isTempRef = false,
+  isGramsRef = false,
+  naLabel = 'Not available',
+}) {
   const defaultSeconds = useMemo(() => parseSteepSeconds(brewTimeMin), [brewTimeMin]);
   const [expanded, setExpanded] = useState(false);
   const [remaining, setRemaining] = useState(defaultSeconds ?? 0);
@@ -147,7 +155,7 @@ export default function BrewTimer({ brewTimeMin, brewTempC, gramsPerCup, naLabel
             <path d="M12 9v4l2.5 2.5" />
             <path d="M9 2h6" />
           </svg>
-          Start Brew Timer ({formatClock(defaultSeconds)})
+          Start Brew Timer ({formatClock(defaultSeconds)}){isTimeRef ? ' · Flush Guide' : ''}
         </button>
       </div>
     );
@@ -169,16 +177,19 @@ export default function BrewTimer({ brewTimeMin, brewTempC, gramsPerCup, naLabel
         </svg>
         <div className="circular-timer-center">
           <strong className="timer-clock">{formatClock(remaining)}</strong>
-          <span className="timer-sub">of {formatClock(defaultSeconds)}</span>
+          <span className="timer-sub">
+            {isTimeRef ? 'guide · ' : 'of '}
+            {formatClock(defaultSeconds)}
+          </span>
         </div>
       </div>
 
       <div className="timer-meta-pills">
         <span className="timer-meta-pill">
-          Temp: {isUnverified(brewTempC) ? naLabel : `${brewTempC}°C`}
+          Temp: {isUnverified(brewTempC) ? naLabel : `${isTempRef ? '~' : ''}${brewTempC}°C${isTempRef ? ' (Est.)' : ''}`}
         </span>
         <span className="timer-meta-pill">
-          Amount: {isUnverified(gramsPerCup) ? naLabel : `${gramsPerCup} g`}
+          Amount: {isUnverified(gramsPerCup) ? naLabel : `${isGramsRef ? '~' : ''}${gramsPerCup} g${isGramsRef ? ' (Est.)' : ''}`}
         </span>
       </div>
 

@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import brewRitualImg from '../assets/brand/brew-ritual.png';
 import himalayaPeaksImg from '../assets/share/himalaya-peaks.png';
 import iconCupImg from '../assets/share/icon-cup.png';
 import iconLeafImg from '../assets/share/icon-leaf.png';
@@ -7,6 +6,12 @@ import iconTempImg from '../assets/share/icon-temp.png';
 import iconTimeImg from '../assets/share/icon-time.png';
 import iconVerifiedImg from '../assets/share/icon-verified.png';
 import teaHillTopImg from '../assets/share/tea-hill-top.png';
+import {
+  getEffectiveBrewSpecs,
+  getStandardFlushProfile,
+  resolveEstateElevation,
+  resolveEstateStory,
+} from '../utils/flushGuide.js';
 import { formatFlush, isUnverified, parseNumericRange, toRating } from '../utils/format.js';
 
 function getSeasonPalette(flush, dark) {
@@ -314,6 +319,7 @@ function getCaffeineLevelCount(caffeineStr) {
 }
 
 export function TeaCupInfographic({
+  tea = null,
   activeFields,
   swatchColor,
   milkRaw,
@@ -321,8 +327,8 @@ export function TeaCupInfographic({
   dark = false,
 }) {
   const uid = useId().replace(/:/g, '');
+  const guide = getStandardFlushProfile(tea);
   const hasLiquor = Boolean(swatchColor);
-  const liquidFill = swatchColor || (dark ? '#234436' : '#e6ebe3');
   const caffeinePips = getCaffeineLevelCount(activeFields.caffeine_level);
 
   const liquorKnown = activeFields.liquor_color && activeFields.liquor_color !== naLabel;
@@ -366,35 +372,46 @@ export function TeaCupInfographic({
     });
   }
 
-  // Group unlisted attributes cleanly instead of repeating 4 giant empty "Not available" boxes
-  const unlistedLabels = [];
-  if (!liquorKnown) unlistedLabels.push('Liquor');
-  if (!aromaKnown) unlistedLabels.push('Aroma');
-  if (caffeinePips === 0) unlistedLabels.push('Caffeine');
-  if (!timeKnown && !milkKnown) unlistedLabels.push('Serving');
+  const isGuideOnly = verifiedItems.length === 0;
+  const liquidFill = swatchColor || (isGuideOnly ? guide.liquorSwatch : dark ? '#234436' : '#e6ebe3');
+  const displayItems = isGuideOnly
+    ? [
+        {
+          id: 'liquor',
+          label: `Typical Liquor (${guide.guideLabel})`,
+          value: guide.liquor,
+          swatch: guide.liquorSwatch,
+          isRef: true,
+        },
+        {
+          id: 'serving',
+          label: 'Typical Serving & Caffeine',
+          value: `${guide.servingWindow} · ${guide.milkLabel} · ${guide.caffeine} caffeine`,
+          isRef: true,
+        },
+      ]
+    : verifiedItems;
 
-  // If zero sensory items are verified, show one serene compact summary strip rather than a massive empty widget
-  if (verifiedItems.length === 0) {
-    return (
-      <section className="sensory-compact-empty" aria-label="Tasting profile status">
-        <img src={iconCupImg} alt="" className="compact-empty-icon" aria-hidden="true" />
-        <div>
-          <span className="field-label">Sensory Specs</span>
-          <span className="muted-inline">Liquor, aroma &amp; caffeine: {naLabel}</span>
-        </div>
-      </section>
-    );
+  const unlistedLabels = [];
+  if (!isGuideOnly) {
+    if (!liquorKnown) unlistedLabels.push('Liquor');
+    if (!aromaKnown) unlistedLabels.push('Aroma');
+    if (caffeinePips === 0) unlistedLabels.push('Caffeine');
+    if (!timeKnown && !milkKnown) unlistedLabels.push('Serving');
   }
 
   return (
-    <section className="sensory-infographic-card" aria-label="Cup profile & sensory infographic">
+    <section
+      className={`sensory-infographic-card ${isGuideOnly ? 'is-reference' : ''}`}
+      aria-label="Cup profile & sensory infographic"
+    >
       <div className="teacup-stage">
         <svg className="teacup-svg" viewBox="0 0 116 116" aria-hidden="true">
           <defs>
             <radialGradient id={`tea-pool-${uid}`} cx="42%" cy="38%" r="60%">
-              <stop offset="0%" stopColor="#fff8e1" stopOpacity={hasLiquor ? '0.62' : '0.2'} />
-              <stop offset="55%" stopColor={liquidFill} stopOpacity="0.92" />
-              <stop offset="100%" stopColor={liquidFill} stopOpacity="1" />
+              <stop offset="0%" stopColor="#fff8e1" stopOpacity={hasLiquor ? '0.62' : '0.45'} />
+              <stop offset="55%" stopColor={liquidFill} stopOpacity={isGuideOnly ? '0.78' : '0.92'} />
+              <stop offset="100%" stopColor={liquidFill} stopOpacity={isGuideOnly ? '0.88' : '1'} />
             </radialGradient>
           </defs>
 
@@ -474,7 +491,7 @@ export function TeaCupInfographic({
             stroke={hasLiquor ? 'none' : dark ? '#4d7c66' : '#c0cbbd'}
             strokeDasharray={hasLiquor ? undefined : '3 3'}
           />
-          {hasLiquor && (
+          {(hasLiquor || isGuideOnly) && (
             <ellipse
               cx="53"
               cy="52"
@@ -489,12 +506,12 @@ export function TeaCupInfographic({
           )}
         </svg>
         <span className="teacup-caption">
-          {hasLiquor ? 'Cup Hue' : 'Hue Unlisted'}
+          {hasLiquor ? 'Cup Hue' : isGuideOnly ? 'Typical Hue' : 'Hue Unlisted'}
         </span>
       </div>
 
       <div className="sensory-rows">
-        {verifiedItems.map((item) => (
+        {displayItems.map((item) => (
           <div key={item.id} className="sensory-row">
             <span className="sensory-icon-wrap" aria-hidden="true">
               {item.id === 'liquor' && (
@@ -537,10 +554,16 @@ export function TeaCupInfographic({
             </div>
           </div>
         ))}
-        {unlistedLabels.length > 0 && (
+        {isGuideOnly ? (
           <p className="sensory-footnote">
-            {unlistedLabels.join(' · ')}: {naLabel}
+            Pack liquor, aroma &amp; caffeine unlisted · Showing typical {guide.guideLabel}.
           </p>
+        ) : (
+          unlistedLabels.length > 0 && (
+            <p className="sensory-footnote">
+              {unlistedLabels.join(' · ')}: {naLabel}
+            </p>
+          )
         )}
       </div>
     </section>
@@ -566,16 +589,25 @@ function HorizontalScoreBar({ label, rating, notAvailableLabel }) {
   );
 }
 
-export function TasteBalanceInfographic({ strengthValue, astringencyValue, notAvailableLabel = 'Not available' }) {
+export function TasteBalanceInfographic({
+  strengthValue,
+  astringencyValue,
+  tea = null,
+  notAvailableLabel = 'Not available',
+}) {
   const strength = toRating(strengthValue);
   const astringency = toRating(astringencyValue);
 
-  // If BOTH metrics are unverified, omit empty gauges & empty radar chart — keep 1 honest crisp strip
+  // If BOTH metrics are unverified on the SKU, show a clean flush expectation guide instead of a dead "Not available" bar
   if (!strength && !astringency) {
+    const guide = getStandardFlushProfile(tea);
     return (
-      <section className="taste-compact-empty" aria-label="Strength and astringency status">
-        <span className="field-label">Strength &amp; Astringency</span>
-        <span className="muted-inline">{notAvailableLabel}</span>
+      <section className="taste-compact-empty is-guide" aria-label="Strength and astringency status">
+        <div className="taste-guide-head">
+          <span className="field-label">Body &amp; Briskness</span>
+          <span className="muted-inline">Pack unrated · {guide.guideLabel}</span>
+        </div>
+        <p className="taste-guide-note">{guide.bodyExpectation}</p>
       </section>
     );
   }
@@ -627,35 +659,8 @@ export function TasteBalanceInfographic({ strengthValue, astringencyValue, notAv
   );
 }
 
-export function BrewingInfographicGrid({ tea, naLabel = 'Not available', brewTimerNode }) {
-  const tempRange = parseNumericRange(tea.brew_temp_c);
-  const timeRange = parseNumericRange(tea.brew_time_min);
-  const gramsRange = parseNumericRange(tea.grams_per_cup);
-
-  const allBrewUnverified = !tempRange && !timeRange && !gramsRange;
-
-  // Compact editorial fallback when pack brewing values aren't listed (avoids 3 repetitive "Not available" boxes)
-  if (allBrewUnverified) {
-    return (
-      <section className="brew-box brew-box-unlisted">
-        <img
-          src={brewRitualImg}
-          alt="Darjeeling cup and pouring ritual"
-          className="brew-unlisted-art"
-        />
-        <div className="brew-unlisted-meta">
-          <div className="brew-head-title">
-            <img src={iconCupImg} alt="" className="brew-head-icon-img" aria-hidden="true" />
-            <h3 className="section-heading">Brewing Guide</h3>
-          </div>
-          <p className="brew-unverified-note-left">
-            Temp, steep time &amp; leaf ratio: <strong>{naLabel}</strong> on pack.
-          </p>
-        </div>
-        {brewTimerNode}
-      </section>
-    );
-  }
+export function BrewingInfographicGrid({ tea, brewTimerNode }) {
+  const specs = getEffectiveBrewSpecs(tea);
 
   return (
     <section className="brew-box">
@@ -664,42 +669,69 @@ export function BrewingInfographicGrid({ tea, naLabel = 'Not available', brewTim
           <img src={iconCupImg} alt="" className="brew-head-icon-img" aria-hidden="true" />
           <h3 className="section-heading">Brewing Guide</h3>
         </div>
+        <span className={`brew-ref-badge ${specs.allVerified ? 'is-verified' : 'is-ref'}`}>
+          {specs.allVerified ? 'Pack Verified' : specs.guideLabel}
+        </span>
       </div>
 
       <div className="brew-panel-inner">
-        <div className={`brew-col ${!tempRange ? 'is-muted' : ''}`}>
+        <div className={`brew-col ${specs.tempIsRef ? 'is-ref' : ''}`}>
           <img src={iconTempImg} alt="" className="brew-asset-icon" aria-hidden="true" />
-          <strong className={!tempRange ? 'brew-na-val' : ''}>
-            {isUnverified(tea.brew_temp_c) ? naLabel : `${tea.brew_temp_c}°C`}
+          <strong>
+            {specs.tempIsRef ? `~${specs.temp}°C` : `${specs.temp}°C`}
           </strong>
-          <span className="field-label">Temperature</span>
+          <span className="field-label">
+            Temperature{specs.tempIsRef ? ' (Est.)' : ''}
+          </span>
         </div>
 
-        <div className={`brew-col ${!timeRange ? 'is-muted' : ''}`}>
+        <div className={`brew-col ${specs.timeIsRef ? 'is-ref' : ''}`}>
           <img src={iconTimeImg} alt="" className="brew-asset-icon" aria-hidden="true" />
-          <strong className={!timeRange ? 'brew-na-val' : ''}>
-            {isUnverified(tea.brew_time_min) ? naLabel : `${tea.brew_time_min} min`}
+          <strong>
+            {specs.timeIsRef ? `~${specs.time} min` : `${specs.time} min`}
           </strong>
-          <span className="field-label">Steep Time</span>
+          <span className="field-label">
+            Steep Time{specs.timeIsRef ? ' (Est.)' : ''}
+          </span>
         </div>
 
-        <div className={`brew-col ${!gramsRange ? 'is-muted' : ''}`}>
+        <div className={`brew-col ${specs.gramsIsRef ? 'is-ref' : ''}`}>
           <img src={iconLeafImg} alt="" className="brew-asset-icon" aria-hidden="true" />
-          <strong className={!gramsRange ? 'brew-na-val' : ''}>
-            {isUnverified(tea.grams_per_cup) ? naLabel : `${tea.grams_per_cup} g`}
+          <strong>
+            {specs.gramsIsRef ? `~${specs.grams} g` : `${specs.grams} g`}
           </strong>
-          <span className="field-label">Leaf / Cup</span>
+          <span className="field-label">
+            Leaf / Cup{specs.gramsIsRef ? ' (Est.)' : ''}
+          </span>
         </div>
       </div>
+
+      {specs.hasAnyRef && (
+        <p className="brew-ref-note">
+          {specs.hasAnyVerified
+            ? `Values marked Est. follow standard ${specs.guideLabel}; others are printed for this lot.`
+            : `Pack metrics unlisted · Showing standard ${specs.guideLabel} (${specs.milkLabel.toLowerCase()}).`}
+        </p>
+      )}
 
       {brewTimerNode}
     </section>
   );
 }
 
-export function EstateOriginInfographic({ tea, story, mapUrl, naLabel = 'Not available' }) {
+export function EstateOriginInfographic({
+  tea,
+  story,
+  allTeas = [],
+  mapUrl,
+  naLabel = 'Not available',
+}) {
   const uid = useId().replace(/:/g, '');
-  const elevRange = parseNumericRange(tea.elevation_m);
+  const elevInfo = resolveEstateElevation(tea, allTeas);
+  const elevRange = parseNumericRange(elevInfo.elevation);
+  const storyFallback = resolveEstateStory(tea, allTeas);
+  const displayedStory =
+    story && story !== naLabel ? story : storyFallback.story || naLabel;
 
   // Calibrated slope coordinates with generous left padding (x=54..332) so "1,000m"/"1,800m" never clip!
   const mapElevX = (m) => {
@@ -716,7 +748,9 @@ export function EstateOriginInfographic({ tea, story, mapUrl, naLabel = 'Not ava
       <div className="story-header">
         <h3 className="section-heading">Origin &amp; Story</h3>
         <span className="elevation-pill-badge">
-          {elevRange ? `${tea.elevation_m} m ASL` : `Elevation: ${naLabel}`}
+          {elevInfo.elevation
+            ? `${elevInfo.isRef ? '~' : ''}${elevInfo.elevation} m ASL${elevInfo.isRef ? ` (${elevInfo.label})` : ''}`
+            : `Elevation: ${naLabel}`}
         </span>
       </div>
 
@@ -813,7 +847,7 @@ export function EstateOriginInfographic({ tea, story, mapUrl, naLabel = 'Not ava
       )}
 
       <blockquote className="estate-story-quote">
-        <p className="story-text">{story}</p>
+        <p className="story-text">{displayedStory}</p>
       </blockquote>
 
       {mapUrl && (
