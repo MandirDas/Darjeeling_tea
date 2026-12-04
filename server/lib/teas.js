@@ -1,6 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { normalizeText } from '../../client/src/utils/format.js';
+
+export { normalizeText };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_DATA_PATH = path.resolve(__dirname, '..', '..', 'data', 'teas.json');
@@ -28,20 +31,6 @@ export function loadTeas(dataPath = DEFAULT_DATA_PATH) {
     throw new Error('data/teas.json must contain a JSON array');
   }
   return parsed;
-}
-
-/**
- * Lowercase, strip apostrophes without adding spaces ("Margaret's" -> "margarets"),
- * and replace other punctuation with single spaces.
- */
-export function normalizeText(value) {
-  if (typeof value !== 'string') return '';
-  return value
-    .toLowerCase()
-    .replace(/['’`]/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
 }
 
 /**

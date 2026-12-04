@@ -1,3 +1,13 @@
+export function normalizeText(value) {
+  if (typeof value !== 'string') return '';
+  return value
+    .toLowerCase()
+    .replace(/['’`]/g, '')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 export function isUnverified(value) {
   if (value === null || value === undefined) return true;
   if (typeof value === 'string') {

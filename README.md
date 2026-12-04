@@ -93,6 +93,17 @@ Static copy for the Ghum Festival theme panels (`Buy local, buy authentic`, `Wha
 - Glossary definitions include a verification TODO comment until confirmed against Tea Board / estate references.
 - Set `VITE_TEA_BOARD_URL` in `.env` (or Vercel Env Vars) to display the Tea Board external link inside the GI explainer card; leave it unset to hide the button cleanly.
 
+## Tea Passport Stamp Rules
+
+Stamps are stored offline per browser under `localStorage` key `"teaPassport.v1"` (`"Stamps are saved on this phone only."`). No backend state or additional API calls are used.
+
+A stamp is awarded **only** when all conditions pass:
+1. Scan originates from a real photo submitted to `/api/scan` (blocked for `DEMO_MODE` and sample thumbnails unless `?demo=1` is present in the URL).
+2. Either `matchType === "exact"` with extraction confidence `>= 0.5`, or `matchType === "partial"` where the visitor taps a flush button resolving to a real row in `data/teas.json`.
+3. The estate exists in `data/teas.json` (manually picked teas, Discover pages, recommendations, Saved shelf, and Surprise Me never award stamps).
+
+One stamp is kept per estate; scanning another flush from the same estate appends that flush to the estate record without creating a new stamp or changing its `firstDate`.
+
 ## Scripts
 
 - `npm run dev` — Run Express server and Vite client concurrently

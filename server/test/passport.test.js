@@ -1,0 +1,289 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  earnStamp,
+  formatStampDisplayDate,
+  getEstateFlushesInCatalog,
+  getPassport,
+  getProgress,
+  getStampRotationDeg,
+  getUniqueEstates,
+  hasStamp,
+  PASSPORT_STORAGE_KEY,
+  resetPassport,
+} from '../../client/src/lib/passport.js';
+import { loadTeas } from '../lib/teas.js';
+
+function createMemoryStorage() {
+  const data = new Map();
+  return {
+    getItem: (k) => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => {
+      data.set(k, String(v));
+    },
+    removeItem: (k) => {
+      data.delete(k);
+    },
+  };
+}
+
+function createThrowingStorage() {
+  return {
+    getItem: () => {
+      throw new Error('Storage disabled');
+    },
+    setItem: () => {
+      throw new Error('QuotaExceeded');
+    },
+    removeItem: () => {
+      throw new Error('Storage disabled');
+    },
+  };
+}
+
+test('earnStamp enforces confidence >= 0.5 on scan_exact and allows scan_partial_confirmed', () => {
+  const storage = createMemoryStorage();
+  const teas = loadTeas();
+  resetPassport({ storage });
+
+  // Exact match at 0.49 is rejected
+  const low = earnStamp({
+    estate: 'Castleton',
+    flush: 'first',
+    source: 'scan_exact',
+    confidence: 0.49,
+    teas,
+    storage,
+  });
+  assert.equal(low.isNew, false);
+  assert.equal(low.record, null);
+  assert.equal(hasStamp('Castleton', { storage }), false);
+
+  // Exact match at 0.5 is accepted
+  const boundary = earnStamp({
+    estate: 'Castleton',
+    flush: 'first',
+    source: 'scan_exact',
+    confidence: 0.5,
+    teas,
+    storage,
+    now: new Date('2026-12-04T09:00:00Z'),
+  });
+  assert.equal(boundary.isNew, true);
+  assert.equal(boundary.record.estate, 'Castleton');
+  assert.equal(boundary.record.firstDate, '2026-12-04');
+  assert.deepEqual(boundary.record.flushes, ['first']);
+
+  // Partial scan with confirmed real flush in teas.json
+  const partial = earnStamp({
+    estate: "Margaret's Hope",
+    flush: 'second',
+    source: 'scan_partial_confirmed',
+    teas,
+    storage,
+    now: new Date('2026-12-04T10:00:00Z'),
+  });
+  assert.equal(partial.isNew, true);
+  assert.equal(partial.record.estate, "Margaret's Hope");
+  assert.deepEqual(partial.record.flushes, ['second']);
+
+  // Partial scan with nonexistent flush on that estate (Singell has only second in catalog)
+  const badFlush = earnStamp({
+    estate: 'Singell',
+    flush: 'first',
+    source: 'scan_partial_confirmed',
+    teas,
+    storage,
+  });
+  assert.equal(badFlush.isNew, false);
+  assert.equal(badFlush.record, null);
+});
+
+test('earnStamp rejects manual, discover, quiz, recommend, saved, surprise, demo, sample, and unknown estates', () => {
+  const storage = createMemoryStorage();
+  const teas = loadTeas();
+  resetPassport({ storage });
+
+  for (const badSource of [
+    'manual',
+    'discover',
+    'quiz',
+    'recommend',
+    'saved',
+    'surprise',
+    'demo',
+    'sample',
+    '',
+  ]) {
+    const res = earnStamp({
+      estate: 'Makaibari',
+      flush: 'first',
+      source: badSource,
+      confidence: 0.99,
+      teas,
+      storage,
+    });
+    assert.equal(res.isNew, false, `source "${badSource}" should be rejected`);
+  }
+
+  // DEMO_MODE and sample thumbnail rejected by default
+  const blockedDemo = earnStamp({
+    estate: 'Makaibari',
+    flush: 'first',
+    source: 'scan_exact',
+    confidence: 0.9,
+    demoMode: true,
+    teas,
+    storage,
+  });
+  assert.equal(blockedDemo.isNew, false);
+
+  const blockedSample = earnStamp({
+    estate: 'Makaibari',
+    flush: 'first',
+    source: 'scan_exact',
+    confidence: 0.9,
+    isSample: true,
+    teas,
+    storage,
+  });
+  assert.equal(blockedSample.isNew, false);
+  assert.equal(hasStamp('Makaibari', { storage }), false);
+
+  // Allowed ONLY when ?demo=1 is present in URL
+  const allowedDemo = earnStamp({
+    estate: 'Makaibari',
+    flush: 'first',
+    source: 'scan_exact',
+    confidence: 0.9,
+    demoMode: true,
+    isSample: true,
+    search: '?demo=1',
+    teas,
+    storage,
+    now: new Date('2026-12-04T08:00:00Z'),
+  });
+  assert.equal(allowedDemo.isNew, true);
+  assert.equal(hasStamp('Makaibari', { storage }), true);
+
+  // Unknown estate rejected cleanly
+  const unknown = earnStamp({
+    estate: 'Imaginary Ridge Estate',
+    flush: 'first',
+    source: 'scan_exact',
+    confidence: 0.95,
+    teas,
+    storage,
+  });
+  assert.equal(unknown.isNew, false);
+  assert.equal(unknown.record, null);
+});
+
+test('Duplicate estate with new flush keeps firstDate unchanged and avoids duplicate stamp', () => {
+  const storage = createMemoryStorage();
+  const teas = loadTeas();
+  resetPassport({ storage });
+
+  const first = earnStamp({
+    estate: 'Castleton',
+    flush: 'first',
+    source: 'scan_exact',
+    confidence: 0.88,
+    teas,
+    storage,
+    now: new Date('2026-12-01T10:00:00Z'),
+  });
+  assert.equal(first.isNew, true);
+  assert.equal(first.record.firstDate, '2026-12-01');
+
+  const secondFlush = earnStamp({
+    estate: 'Castleton',
+    flush: 'second',
+    source: 'scan_partial_confirmed',
+    teas,
+    storage,
+    now: new Date('2026-12-05T10:00:00Z'),
+  });
+  assert.equal(secondFlush.isNew, false);
+  assert.equal(secondFlush.record.firstDate, '2026-12-01');
+  assert.deepEqual(secondFlush.record.flushes, ['first', 'second']);
+
+  // Scanning second flush again does not duplicate 'second'
+  const repeat = earnStamp({
+    estate: 'Castleton',
+    flush: 'second',
+    source: 'scan_exact',
+    confidence: 0.91,
+    teas,
+    storage,
+    now: new Date('2026-12-06T10:00:00Z'),
+  });
+  assert.equal(repeat.isNew, false);
+  assert.deepEqual(repeat.record.flushes, ['first', 'second']);
+  assert.equal(repeat.record.firstDate, '2026-12-01');
+});
+
+test('Corrupt localStorage JSON, unavailable storage fallback, and resetPassport work safely', () => {
+  const storage = createMemoryStorage();
+  const teas = loadTeas();
+  storage.setItem(PASSPORT_STORAGE_KEY, '{corrupt json!!!');
+  assert.deepEqual(getPassport({ storage }), {});
+
+  storage.setItem(PASSPORT_STORAGE_KEY, JSON.stringify([{ bogus: true }]));
+  assert.deepEqual(getPassport({ storage }), {});
+
+  // Unavailable/throwing storage falls back seamlessly to in-memory store
+  const brokenStorage = createThrowingStorage();
+  resetPassport({ storage: brokenStorage });
+  const earned = earnStamp({
+    estate: 'Jungpana',
+    flush: 'first',
+    source: 'scan_exact',
+    confidence: 0.8,
+    teas,
+    storage: brokenStorage,
+    now: new Date('2026-12-04T12:00:00Z'),
+  });
+  assert.equal(earned.isNew, true);
+  assert.equal(hasStamp('Jungpana', { storage: brokenStorage }), true);
+
+  resetPassport({ storage: brokenStorage });
+  assert.equal(hasStamp('Jungpana', { storage: brokenStorage }), false);
+  assert.deepEqual(getPassport({ storage: brokenStorage }), {});
+});
+
+test('Progress counter supports N != 10 and rotation angle is deterministic in -8..+8', () => {
+  const storage = createMemoryStorage();
+  const teas = loadTeas();
+  resetPassport({ storage });
+
+  earnStamp({
+    estate: 'Castleton',
+    flush: 'first',
+    source: 'scan_exact',
+    confidence: 0.8,
+    teas,
+    storage,
+  });
+
+  const threeEstates = ['Castleton', 'Goomtee', 'Thurbo'];
+  assert.deepEqual(getProgress(threeEstates, { storage }), { collected: 1, total: 3 });
+
+  const twelveEstates = [
+    ...getUniqueEstates(teas),
+    'Avongrove',
+    'Okayti',
+  ];
+  assert.deepEqual(getProgress(twelveEstates, { storage }), { collected: 1, total: 12 });
+
+  assert.equal(getEstateFlushesInCatalog('Castleton', teas).length, 2);
+  assert.equal(getEstateFlushesInCatalog('Singell', teas).length, 1);
+
+  for (const name of twelveEstates) {
+    const degA = getStampRotationDeg(name);
+    const degB = getStampRotationDeg(name);
+    assert.equal(degA, degB);
+    assert.equal(degA >= -8 && degA <= 8, true);
+  }
+  assert.equal(formatStampDisplayDate('2026-12-04'), '04.12.2026');
+});
