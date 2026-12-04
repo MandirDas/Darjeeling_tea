@@ -79,3 +79,28 @@ export const GLOSSARY_TERMS = [
     definition: 'Slow-growing small-leaf Camellia sinensis var. sinensis heritage bushes in hill gardens.',
   },
 ];
+
+export function resolveConfigurableUrl(rawUrl) {
+  const clean = String(rawUrl || '').trim();
+  if (!clean) return '';
+  return /^https?:\/\//i.test(clean) ? clean : '';
+}
+
+const configuredTeaBoardUrl = resolveConfigurableUrl(
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env.VITE_TEA_BOARD_URL
+    : ''
+);
+
+export const GI_EXPLAINER_CONTENT = {
+  kicker: 'Sustainable Tourism',
+  title: 'Darjeeling GI Protection',
+  summary:
+    'The Geographical Indication (GI) seal protects Darjeeling tea as a regional hill craft — tying packs back to registered gardens and sustaining mountain communities.',
+  pillars: [
+    'Protects regional identity & hand-plucked orthodox leaf',
+    'Connects visitors to registered gardens across valley altitudes',
+  ],
+  teaBoardUrl: configuredTeaBoardUrl,
+  linkLabel: 'Tea Board GI Information ↗',
+};

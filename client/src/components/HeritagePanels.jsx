@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import teaSprigImg from '../assets/share/tea-sprig.png';
 import { FLUSH_EXPLAINER, GLOSSARY_TERMS } from '../config/content.js';
 import { SPEECH_LANGUAGES } from '../lib/speech.js';
-import { formatFlush, isUnverified } from '../utils/format.js';
+import { formatFlush, getEstateMapUrl, isUnverified } from '../utils/format.js';
 import { buildFlushExplainerRows, filterValidStoryEstates } from '../utils/heritage.js';
 
 export function FlushExplainerCard({ id = 'flush-explainer' }) {
@@ -168,6 +168,19 @@ export function StoriesView({
                       Explore lots &rarr;
                     </button>
                   )}
+                  {(() => {
+                    const visitUrl = getEstateMapUrl(item.primaryRow);
+                    return visitUrl ? (
+                      <a
+                        href={visitUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="btn btn-ghost btn-sm"
+                      >
+                        Visit this estate ↗
+                      </a>
+                    ) : null;
+                  })()}
                 </div>
               </article>
             );

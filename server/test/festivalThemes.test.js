@@ -4,7 +4,13 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { formatPlaceType, getVerifiedPlaces, isVerifiedPlace } from '../../client/src/utils/places.js';
-import { BUY_LOCAL_CONTENT, FLUSH_EXPLAINER, GLOSSARY_TERMS } from '../../client/src/config/content.js';
+import {
+  BUY_LOCAL_CONTENT,
+  FLUSH_EXPLAINER,
+  GI_EXPLAINER_CONTENT,
+  GLOSSARY_TERMS,
+  resolveConfigurableUrl,
+} from '../../client/src/config/content.js';
 import {
   buildFlushExplainerRows,
   buildStorySpeechText,
@@ -155,4 +161,23 @@ test('Glossary has 6-8 terms with concise definitions and verification comment',
     'utf8'
   );
   assert.match(contentSource, /source-verification|verify/i);
+});
+
+test('GI explainer hides link when unset and validates configured external URLs', () => {
+  assert.equal(GI_EXPLAINER_CONTENT.title, 'Darjeeling GI Protection');
+  assert.equal(GI_EXPLAINER_CONTENT.teaBoardUrl, '');
+  assert.equal(resolveConfigurableUrl(''), '');
+  assert.equal(resolveConfigurableUrl('javascript:alert(1)'), '');
+  assert.equal(
+    resolveConfigurableUrl('https://www.teaboard.gov.in/'),
+    'https://www.teaboard.gov.in/'
+  );
+
+  const testDir = path.dirname(fileURLToPath(import.meta.url));
+  const cuesSource = fs.readFileSync(
+    path.resolve(testDir, '..', '..', 'client', 'src', 'components', 'TeaResultCard.jsx'),
+    'utf8'
+  );
+  assert.match(cuesSource, /What we could see on this pack/);
+  assert.match(cuesSource, /Based on what is visible in the photo\. This is not proof of authenticity\./);
 });

@@ -6184,3 +6184,37 @@ h3,
     gap: 3px;
   }
 }
+
+.gi-explainer-card {
+  display: grid;
+  gap: 10px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(238, 244, 240, 0.92), rgba(250, 245, 233, 0.96));
+  border: 1px solid rgba(31, 77, 58, 0.14);
+}
+
+.gi-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.gi-seal-frame {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(31, 77, 58, 0.08);
+  flex-shrink: 0;
+}
+
+.gi-pillars-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gi-link-row {
+  margin-top: 2px;
+}

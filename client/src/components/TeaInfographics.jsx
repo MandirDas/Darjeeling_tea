@@ -902,7 +902,7 @@ export function EstateOriginInfographic({
               <path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z" />
               <circle cx="12" cy="11" r="2.2" />
             </svg>
-            <span>View {tea.estate} on Google Maps ↗</span>
+            <span>Visit this estate ↗</span>
           </a>
         </div>
       )}

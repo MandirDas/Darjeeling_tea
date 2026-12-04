@@ -51,7 +51,7 @@ export function AuthenticityCues({ cues }) {
       <div className="cues-head-row">
         <div>
           <span className="cues-kicker">Packet Stamp Check</span>
-          <h3 className="section-heading">Authenticity cues</h3>
+          <h3 className="section-heading">What we could see on this pack</h3>
         </div>
         <span className="cues-stamp-tag" aria-hidden="true">GI INSPECT</span>
       </div>

@@ -22,6 +22,7 @@ import {
 import { buildStorySpeechText } from '../utils/heritage.js';
 import { BuyLocalCard, WhereToBuySection } from './CommunityPanels.jsx';
 import { FlushExplainerCard, GlossaryAccordion, StoriesView } from './HeritagePanels.jsx';
+import { GIExplainerCard } from './TourismPanels.jsx';
 import SeasonBadge from './SeasonBadge.jsx';
 import TeaResultCard from './TeaResultCard.jsx';
 
@@ -281,7 +282,7 @@ export default function DiscoverTab({
                   rel="noreferrer"
                   className="btn btn-secondary btn-sm map-btn"
                 >
-                  View Estate on Map ↗
+                  Visit this estate ↗
                 </a>
               </div>
             )}
@@ -540,6 +541,7 @@ export default function DiscoverTab({
         ))
       )}
 
+      <GIExplainerCard id="gi-explainer" />
       <WhereToBuySection places={places} id="discover-places" />
       <BuyLocalCard id="discover-buy-local" />
         </>
