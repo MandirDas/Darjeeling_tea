@@ -63,7 +63,7 @@ export default function ShareCardModal({
         newStampRecord,
       });
     }
-    return tea ? `${tea.estate || ''}::${tea.flush || ''}::${teas.length}` : '';
+    return tea ? `${tea?.estate || ''}::${tea?.flush || ''}::${teas.length}` : '';
   }, [isPassportMode, mode, teas.length, passport, newStampRecord, tea]);
 
   const appUrl = useMemo(() => resolveAppUrl(), []);
@@ -198,7 +198,11 @@ export default function ShareCardModal({
         className="share-modal-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label={`Share ${formatValue(tea.estate)} tasting card`}
+        aria-label={
+          isPassportMode
+            ? modalTitle
+            : `Share ${formatValue(tea?.estate)} tasting card`
+        }
       >
         <div className="share-modal-head">
           <div>
@@ -221,13 +225,19 @@ export default function ShareCardModal({
 
         <div className="share-preview-frame">
           {rendering ? (
-            <div className="share-preview-loading">Rendering 1080×1350 tea card...</div>
+            <div className="share-preview-loading">
+              Rendering 1080×1350 {isPassportMode ? 'passport card' : 'tea card'}...
+            </div>
           ) : renderError ? (
             <p className="status-banner error">{renderError}</p>
           ) : (
             <img
               src={previewUrl}
-              alt={`${formatValue(tea.estate)} shareable tea card preview`}
+              alt={
+                isPassportMode
+                  ? `${modalTitle} preview`
+                  : `${formatValue(tea?.estate)} shareable tea card preview`
+              }
               className="share-preview-img"
             />
           )}

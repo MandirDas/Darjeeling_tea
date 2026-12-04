@@ -384,7 +384,7 @@ test('Passport share card captions and fallback work when Share API is unavailab
   assert.match(decodeURIComponent(result.whatsappUrl), /chiya\.example\.app/);
 });
 
-test('ShareCardModal avoids inline default object props that retrigger Canvas effect', () => {
+test('ShareCardModal avoids inline default object props and unguarded tea property reads', () => {
   const testDir = path.dirname(fileURLToPath(import.meta.url));
   const modalSrc = fs.readFileSync(
     path.resolve(testDir, '..', '..', 'client', 'src', 'components', 'ShareCardModal.jsx'),
@@ -392,6 +392,7 @@ test('ShareCardModal avoids inline default object props that retrigger Canvas ef
   );
   assert.equal(/passport\s*=\s*\{\}/.test(modalSrc), false);
   assert.equal(/teas\s*=\s*\[\]/.test(modalSrc), false);
+  assert.equal(/[^a-zA-Z0-9_?]tea\.estate/.test(modalSrc), false);
   assert.match(modalSrc, /EMPTY_PASSPORT/);
   assert.match(modalSrc, /renderDependencyKey/);
 });
