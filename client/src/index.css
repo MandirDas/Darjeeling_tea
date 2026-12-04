@@ -5800,3 +5800,174 @@ h3,
     opacity: 1;
   }
 }
+
+/* =========================================================
+   GHUM FESTIVAL THEMES — COMMUNITIES, HERITAGE, TOURISM
+   ========================================================= */
+.community-buy-card {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(250, 245, 233, 0.96), rgba(242, 235, 217, 0.84));
+  border: 1px solid rgba(31, 77, 58, 0.14);
+  box-shadow: 0 6px 20px rgba(31, 77, 58, 0.06);
+}
+
+.community-buy-card.is-compact {
+  grid-template-columns: 92px minmax(0, 1fr);
+  padding: 14px;
+}
+
+.community-buy-media {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--cream);
+  border: 1px solid rgba(31, 77, 58, 0.1);
+}
+
+.community-buy-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.community-buy-body {
+  display: grid;
+  gap: 6px;
+}
+
+.community-kicker {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--teal);
+}
+
+.community-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.community-copy {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.community-marks-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.community-mark-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: rgba(31, 77, 58, 0.08);
+  color: var(--forest);
+}
+
+.community-disclaimer {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  line-height: 1.38;
+  color: var(--muted);
+  font-style: italic;
+}
+
+.where-to-buy-card {
+  display: grid;
+  gap: 12px;
+  border-radius: 22px;
+}
+
+.where-to-buy-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.places-list {
+  display: grid;
+  gap: 10px;
+}
+
+.place-row-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: var(--cream);
+  border: 1px solid rgba(31, 77, 58, 0.12);
+}
+
+.place-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.place-name {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.place-type-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: rgba(217, 142, 4, 0.14);
+  color: #7c4d03;
+}
+
+.place-area {
+  margin: 3px 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.place-estate-tag {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--forest);
+}
+
+.place-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 520px) {
+  .community-buy-card,
+  .community-buy-card.is-compact {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 12px;
+  }
+}

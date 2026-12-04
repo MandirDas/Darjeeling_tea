@@ -19,6 +19,7 @@ import {
   isUnverified,
 } from '../utils/format.js';
 import BrewTimer from './BrewTimer.jsx';
+import { WhereToBuySection } from './CommunityPanels.jsx';
 import SeasonBadge from './SeasonBadge.jsx';
 import ShareCardModal from './ShareCardModal.jsx';
 import TeaChatBox from './TeaChatBox.jsx';
@@ -168,6 +169,7 @@ function FeedbackSheet({ tea }) {
 export default function TeaResultCard({
   tea,
   teas = [],
+  places = [],
   confidence = null,
   sourceLabel = null,
   demo = false,
@@ -657,6 +659,9 @@ export default function TeaResultCard({
         <div className="cascade-item" style={{ '--cascade-i': 6 }}>
           <AuthenticityCues cues={overrideTea ? null : authenticityCues} />
         </div>
+
+        {/* Verified Local Counters & Shops for this Estate (hidden if empty) */}
+        <WhereToBuySection places={places} estate={activeTea.estate} />
 
         <footer className="sources-row cascade-item" style={{ '--cascade-i': 7 }}>
           <span className="field-label">Verified Sources</span>

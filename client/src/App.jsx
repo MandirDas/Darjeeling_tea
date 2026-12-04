@@ -73,6 +73,7 @@ const NAV_TABS = [
 export default function App() {
   const [activeTab, setActiveTab] = useState('scan');
   const [teas, setTeas] = useState([]);
+  const [places, setPlaces] = useState([]);
   const [demoMode, setDemoMode] = useState(false);
   const [bootError, setBootError] = useState('');
   const [savedKeys, setSavedKeys] = useState(() => loadBookmarks());
@@ -104,9 +105,10 @@ export default function App() {
     let active = true;
     async function loadInitial() {
       try {
-        const [healthRes, teasRes] = await Promise.all([
+        const [healthRes, teasRes, placesRes] = await Promise.all([
           fetch('/api/health'),
           fetch('/api/teas'),
+          fetch('/api/places').catch(() => null),
         ]);
         if (healthRes.ok) {
           const health = await healthRes.json();
@@ -117,6 +119,10 @@ export default function App() {
           if (active) setTeas(data.teas || []);
         } else if (active) {
           setBootError('Could not load local tea catalog from server.');
+        }
+        if (placesRes?.ok) {
+          const placeData = await placesRes.json();
+          if (active) setPlaces(placeData.places || []);
         }
       } catch {
         if (active) setBootError('Server is unreachable. Start the dev server with npm run dev.');
@@ -170,6 +176,7 @@ export default function App() {
             <TeaResultCard
               tea={drawerTeaItem.tea}
               teas={teas}
+              places={places}
               sourceLabel={drawerTeaItem.sourceLabel}
               isSaved={savedKeys.includes(getTeaKey(drawerTeaItem.tea))}
               onToggleBookmark={handleToggleBookmark}
@@ -183,6 +190,7 @@ export default function App() {
             {activeTab === 'scan' && (
               <ScanTab
                 teas={teas}
+                places={places}
                 demoMode={demoMode}
                 savedKeys={savedKeys}
                 onToggleBookmark={handleToggleBookmark}
@@ -192,6 +200,7 @@ export default function App() {
             {activeTab === 'discover' && (
               <DiscoverTab
                 teas={teas}
+                places={places}
                 savedKeys={savedKeys}
                 onToggleBookmark={handleToggleBookmark}
               />

@@ -13,6 +13,7 @@ import {
   isUnverified,
   toRating,
 } from '../utils/format.js';
+import { BuyLocalCard, WhereToBuySection } from './CommunityPanels.jsx';
 import SeasonBadge from './SeasonBadge.jsx';
 import TeaResultCard from './TeaResultCard.jsx';
 
@@ -44,7 +45,7 @@ function EstateThumb({ src, alt }) {
   );
 }
 
-export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
+export default function DiscoverTab({ teas, places = [], savedKeys, onToggleBookmark }) {
   const [query, setQuery] = useState('');
   const [flushFilter, setFlushFilter] = useState('all');
   const [strengthFilter, setStrengthFilter] = useState('all');
@@ -78,6 +79,7 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
         <TeaResultCard
           tea={selectedTea}
           teas={teas}
+          places={places}
           sourceLabel="Garden Atlas"
           isSaved={savedSet.has(getTeaKey(selectedTea))}
           onToggleBookmark={onToggleBookmark}
@@ -226,6 +228,8 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
             })}
           </div>
 
+          <WhereToBuySection places={places} estate={activeEstateGroup.estate} />
+
           <footer className="sources-row estate-detail-sources">
             <span className="field-label">Verified Sources</span>
             {activeEstateGroup.sources.length > 0 ? (
@@ -370,6 +374,9 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
           </button>
         ))
       )}
+
+      <WhereToBuySection places={places} id="discover-places" />
+      <BuyLocalCard id="discover-buy-local" />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import tasteMatcherImg from '../assets/brand/taste-matcher.png';
 import { stopSpeech } from '../lib/speech.js';
 import { formatFlush, getTeaKey } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
+import { BuyLocalCard } from './CommunityPanels.jsx';
 import { DarjeelingRailwayBanner } from './TeaInfographics.jsx';
 import TeaResultCard, { AuthenticityCues } from './TeaResultCard.jsx';
 
@@ -38,6 +39,7 @@ const SAMPLE_PACKETS = [
 
 export default function ScanTab({
   teas,
+  places = [],
   demoMode,
   savedKeys = [],
   onToggleBookmark = null,
@@ -246,6 +248,7 @@ export default function ScanTab({
         <TeaResultCard
           tea={activeTea}
           teas={teas}
+          places={places}
           confidence={manualTea ? null : scanResult?.extraction?.confidence ?? null}
           sourceLabel={manualTea ? 'Manual selection' : null}
           demo={!manualTea && Boolean(scanResult?.demo)}
@@ -604,6 +607,8 @@ export default function ScanTab({
           </div>
         )}
       </section>
+
+      <BuyLocalCard compact id="home-buy-local" />
 
       {onOpenChatbot && (
         <button

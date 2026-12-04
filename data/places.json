@@ -1,0 +1,24 @@
+[
+  {
+    "id": "sample-chowrasta-shop",
+    "name": "SAMPLE — Chowrasta Heritage Tea Counter (Placeholder)",
+    "type": "shop",
+    "area": "Chowrasta / Mall Road, Darjeeling",
+    "estate": null,
+    "mapUrl": "https://www.google.com/maps/search/?api=1&query=Chowrasta+Darjeeling",
+    "website": "",
+    "verified": false,
+    "addedOn": "2026-04-01"
+  },
+  {
+    "id": "sample-estate-counter",
+    "name": "SAMPLE — Estate Tasting Counter (Placeholder)",
+    "type": "estate_counter",
+    "area": "Kurseong Valley, Darjeeling",
+    "estate": "Makaibari",
+    "mapUrl": "https://www.google.com/maps/search/?api=1&query=Makaibari+Tea+Estate+Darjeeling",
+    "website": "",
+    "verified": false,
+    "addedOn": "2026-04-01"
+  }
+]

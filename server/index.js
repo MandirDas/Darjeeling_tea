@@ -9,6 +9,7 @@ import {
   translateTeaFields,
 } from './lib/gemini.js';
 import { loadTeas, matchTea, recommendTeas } from './lib/teas.js';
+import { loadVerifiedPlaces } from './lib/places.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -74,6 +75,15 @@ export function createApp({
       res.json({ teas, estates });
     } catch (error) {
       res.status(500).json({ error: error.message || 'Failed to load teas dataset' });
+    }
+  });
+
+  app.get('/api/places', (_req, res) => {
+    try {
+      const places = loadVerifiedPlaces();
+      res.json({ places });
+    } catch (error) {
+      res.status(500).json({ error: error.message || 'Failed to load community places dataset' });
     }
   });
 
