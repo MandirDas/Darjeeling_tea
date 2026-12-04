@@ -10,6 +10,11 @@ import {
   resolveEstateStory,
 } from '../../client/src/utils/flushGuide.js';
 import { buildEstateGroups } from '../../client/src/utils/discover.js';
+import {
+  buildCompareInsights,
+  formatLotOptionLabel,
+  getCuratedMatchups,
+} from '../../client/src/utils/compare.js';
 import { chatAboutTea } from '../lib/gemini.js';
 import { loadTeas } from '../lib/teas.js';
 
@@ -140,4 +145,24 @@ test('chatAboutTea produces structured infographic headline and visual steps in 
   assert.equal(pairReply.intent, 'pairing');
   assert.equal(pairReply.steps.length, 3);
   assert.equal(pairReply.visualCard.steps.length, 3);
+});
+
+test('compare helpers generate non-flush-only matchups and compute visual insights', () => {
+  const diskTeas = loadTeas();
+  const matchups = getCuratedMatchups(diskTeas);
+  assert.ok(matchups.length >= 3);
+  assert.ok(matchups.some((m) => m.id === 'altitude-contrast'));
+  assert.ok(matchups.some((m) => m.id === 'tea-styles'));
+
+  const altMatchup = matchups.find((m) => m.id === 'altitude-contrast');
+  const teaA = diskTeas[altMatchup.indexA];
+  const teaB = diskTeas[altMatchup.indexB];
+  assert.match(formatLotOptionLabel(teaB), /Glenburn/);
+
+  const insights = buildCompareInsights(teaA, teaB, diskTeas);
+  assert.equal(insights.higherTea, 'A'); // Happy Valley (2103m) > Glenburn (~245-975m)
+  assert.ok(insights.brewA.temp);
+  assert.ok(insights.brewB.temp);
+  assert.ok(insights.swatchA);
+  assert.ok(insights.swatchB);
 });

@@ -166,7 +166,13 @@ export default function App() {
             onToggleBookmark={handleToggleBookmark}
           />
         )}
-        {activeTab === 'compare' && <CompareTab teas={teas} />}
+        {activeTab === 'compare' && (
+          <CompareTab
+            teas={teas}
+            savedKeys={savedKeys}
+            onToggleBookmark={handleToggleBookmark}
+          />
+        )}
         {activeTab === 'saved' && (
           <SavedTab
             teas={teas}
