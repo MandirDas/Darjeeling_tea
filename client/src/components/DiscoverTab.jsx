@@ -60,6 +60,7 @@ export default function DiscoverTab({
   savedKeys,
   onToggleBookmark,
   initialSubView = 'gardens',
+  initialEstate = '',
   targetAnchor = '',
   subViewNonce = 0,
 }) {
@@ -84,7 +85,7 @@ export default function DiscoverTab({
   useEffect(() => {
     if (subViewNonce > 0) {
       setSubView(initialSubView || 'gardens');
-      setSelectedEstateName('');
+      setSelectedEstateName(initialEstate || '');
       setSelectedTea(null);
       if (targetAnchor) {
         requestAnimationFrame(() => {
@@ -95,7 +96,7 @@ export default function DiscoverTab({
         });
       }
     }
-  }, [initialSubView, targetAnchor, subViewNonce]);
+  }, [initialSubView, initialEstate, targetAnchor, subViewNonce]);
 
   useEffect(() => () => {
     stopSpeech();

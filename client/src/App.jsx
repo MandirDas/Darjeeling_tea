@@ -80,25 +80,43 @@ export default function App() {
   const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
   const [chatDrawerOpts, setChatDrawerOpts] = useState({ initialQuery: '', startWithQuiz: false });
   const [drawerTeaItem, setDrawerTeaItem] = useState(null);
-  const [discoverNav, setDiscoverNav] = useState({ view: 'gardens', anchor: '', nonce: 0 });
+  const [passportVersion, setPassportVersion] = useState(0);
+  const [discoverNav, setDiscoverNav] = useState({
+    view: 'gardens',
+    estate: '',
+    anchor: '',
+    nonce: 0,
+  });
+
+  function handleOpenEstateInDiscover(estateName) {
+    setDrawerTeaItem(null);
+    setChatDrawerOpen(false);
+    setDiscoverNav({
+      view: 'gardens',
+      estate: estateName || '',
+      anchor: '',
+      nonce: Date.now(),
+    });
+    setActiveTab('discover');
+  }
 
   function handleNavigateTheme(target) {
     setChatDrawerOpen(false);
     setDrawerTeaItem(null);
 
     if (target === 'heritage') {
-      setDiscoverNav({ view: 'stories', anchor: 'discover-stories', nonce: Date.now() });
+      setDiscoverNav({ view: 'stories', estate: '', anchor: 'discover-stories', nonce: Date.now() });
       setActiveTab('discover');
       return;
     }
     if (target === 'communities') {
       const targetAnchor = places.length > 0 ? 'discover-places' : 'discover-buy-local';
-      setDiscoverNav({ view: 'gardens', anchor: targetAnchor, nonce: Date.now() });
+      setDiscoverNav({ view: 'gardens', estate: '', anchor: targetAnchor, nonce: Date.now() });
       setActiveTab('discover');
       return;
     }
     if (target === 'tourism') {
-      setDiscoverNav({ view: 'gardens', anchor: 'gi-explainer', nonce: Date.now() });
+      setDiscoverNav({ view: 'gardens', estate: '', anchor: 'gi-explainer', nonce: Date.now() });
       setActiveTab('discover');
       return;
     }
@@ -228,6 +246,7 @@ export default function App() {
                 onToggleBookmark={handleToggleBookmark}
                 onOpenChatbot={openHomepageChatbot}
                 onNavigateTheme={handleNavigateTheme}
+                onPassportUpdate={() => setPassportVersion((v) => v + 1)}
               />
             )}
             {activeTab === 'discover' && (
@@ -237,6 +256,7 @@ export default function App() {
                 savedKeys={savedKeys}
                 onToggleBookmark={handleToggleBookmark}
                 initialSubView={discoverNav.view}
+                initialEstate={discoverNav.estate}
                 targetAnchor={discoverNav.anchor}
                 subViewNonce={discoverNav.nonce}
               />
@@ -258,9 +278,13 @@ export default function App() {
             {activeTab === 'saved' && (
               <SavedTab
                 teas={teas}
+                places={places}
                 savedKeys={savedKeys}
+                passportVersion={passportVersion}
+                onPassportUpdate={() => setPassportVersion((v) => v + 1)}
                 onToggleBookmark={handleToggleBookmark}
                 onExploreEstates={() => setActiveTab('discover')}
+                onOpenEstate={handleOpenEstateInDiscover}
               />
             )}
           </>

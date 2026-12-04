@@ -9,13 +9,18 @@ import {
   toRating,
 } from '../utils/format.js';
 import SeasonBadge from './SeasonBadge.jsx';
+import TeaPassport from './TeaPassport.jsx';
 import TeaResultCard from './TeaResultCard.jsx';
 
 export default function SavedTab({
   teas = [],
+  places = [],
   savedKeys = [],
+  passportVersion = 0,
+  onPassportUpdate = null,
   onToggleBookmark = null,
   onExploreEstates = null,
+  onOpenEstate = null,
 }) {
   const [selectedTea, setSelectedTea] = useState(null);
 
@@ -42,6 +47,7 @@ export default function SavedTab({
         <TeaResultCard
           tea={selectedTea}
           teas={teas}
+          places={places}
           sourceLabel="Saved Tea"
           isSaved={savedSet.has(getTeaKey(selectedTea))}
           onToggleBookmark={onToggleBookmark}
@@ -53,6 +59,13 @@ export default function SavedTab({
 
   return (
     <div className="tab-stack">
+      <TeaPassport
+        teas={teas}
+        passportVersion={passportVersion}
+        onPassportUpdate={onPassportUpdate}
+        onOpenEstate={onOpenEstate}
+      />
+
       <section className="card">
         <div className="atlas-head-row">
           <div>
