@@ -15,6 +15,13 @@ import {
   PASSPORT_STORAGE_KEY,
   resetPassport,
 } from '../../client/src/lib/passport.js';
+import {
+  buildPassportShareCaption,
+  buildPassportShareFileName,
+  generateQrMatrix,
+  preparePassportShareSlots,
+} from '../../client/src/lib/passportShare.js';
+import { executeShareFlow } from '../../client/src/lib/shareCard.js';
 import { loadTeas } from '../lib/teas.js';
 
 function createMemoryStorage() {
@@ -317,4 +324,62 @@ test('Estate SVG stamp artwork uses dynamic estate props, --stamp-red, and grit 
     assert.match(src, /StampFrameSVG/);
     assert.equal(/\b(Makaibari|Castleton|Margaret's Hope|Jungpana|Thurbo|Goomtee|Happy Valley|Singell|Glenburn|Badamtam)\b/.test(src.replace(/export default function \w+/, '')), false);
   }
+});
+
+test('Passport share slots cap at 10 with +N more overflow and offline QR generation', () => {
+  const teas = loadTeas();
+  const twelveEstates = [...getUniqueEstates(teas), 'Avongrove', 'Okayti'];
+  const summary = preparePassportShareSlots(twelveEstates, {
+    castleton: { estate: 'Castleton', firstDate: '2026-12-04', flushes: ['first'] },
+  });
+
+  assert.equal(summary.visibleEstates.length, 10);
+  assert.equal(summary.overflowCount, 2);
+  assert.equal(summary.overflowLabel, '+2 more');
+  assert.equal(summary.collected, 1);
+  assert.equal(summary.total, 12);
+  assert.equal(summary.counterLabel, '1 of 12');
+
+  const qr = generateQrMatrix('https://darjeeling-tea-ai.vercel.app');
+  assert.equal(qr.size >= 21, true);
+  assert.equal(qr.data.length, qr.size * qr.size);
+  assert.equal(qr.data.some(Boolean), true);
+});
+
+test('Passport share card captions and fallback work when Share API is unavailable', async () => {
+  const caption = buildPassportShareCaption({
+    mode: 'new_stamp',
+    estate: 'Castleton',
+    date: '2026-12-04',
+    collected: 3,
+    total: 10,
+    appUrl: 'https://chiya.example.app',
+  });
+  assert.match(caption, /Castleton/);
+  assert.match(caption, /3 of 10/);
+  assert.match(caption, /chiya\.example\.app/);
+  assert.equal(
+    buildPassportShareFileName({ mode: 'new_stamp', estate: "Margaret's Hope" }),
+    'margaret-s-hope-tea-stamp.png'
+  );
+  assert.equal(buildPassportShareFileName({ mode: 'passport' }), 'darjeeling-tea-passport.png');
+
+  let downloaded = null;
+  const fakeBlob = { size: 64, type: 'image/png' };
+  const result = await executeShareFlow({
+    blob: fakeBlob,
+    fileName: buildPassportShareFileName({ mode: 'passport' }),
+    title: 'Tea Passport',
+    caption,
+    nav: {},
+    createFile: (blob, name) => ({ blob, name }),
+    downloadFn: (blob, name) => {
+      downloaded = { blob, name };
+    },
+  });
+
+  assert.equal(result.method, 'fallback');
+  assert.deepEqual(downloaded, { blob: fakeBlob, name: 'darjeeling-tea-passport.png' });
+  assert.match(result.whatsappUrl, /^https:\/\/wa\.me\/\?text=/);
+  assert.match(decodeURIComponent(result.whatsappUrl), /chiya\.example\.app/);
 });

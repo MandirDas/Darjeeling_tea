@@ -21,6 +21,7 @@ export default function SavedTab({
   onToggleBookmark = null,
   onExploreEstates = null,
   onOpenEstate = null,
+  onSharePassport = null,
 }) {
   const [selectedTea, setSelectedTea] = useState(null);
 
@@ -64,6 +65,7 @@ export default function SavedTab({
         passportVersion={passportVersion}
         onPassportUpdate={onPassportUpdate}
         onOpenEstate={onOpenEstate}
+        onSharePassport={onSharePassport}
       />
 
       <section className="card">

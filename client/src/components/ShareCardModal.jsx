@@ -1,4 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
+import { getProgress } from '../lib/passport.js';
+import {
+  buildPassportShareCaption,
+  buildPassportShareFileName,
+  renderPassportCardPng,
+} from '../lib/passportShare.js';
 import { SHARE_CARD_ASSETS } from '../lib/shareAssets.js';
 import {
   buildShareCaption,
@@ -22,7 +28,15 @@ function triggerBrowserDownload(blob, fileName) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export default function ShareCardModal({ tea, teas = [], onClose }) {
+export default function ShareCardModal({
+  mode = 'tea',
+  tea = null,
+  teas = [],
+  passport = {},
+  progress = null,
+  newStampRecord = null,
+  onClose,
+}) {
   const [blob, setBlob] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [rendering, setRendering] = useState(true);
@@ -31,13 +45,38 @@ export default function ShareCardModal({ tea, teas = [], onClose }) {
   const [statusMsg, setStatusMsg] = useState('');
   const [whatsappUrl, setWhatsappUrl] = useState('');
 
+  const isPassportMode = mode === 'passport' || mode === 'new_stamp';
+  const resolvedProgress = useMemo(
+    () => progress || getProgress(teas),
+    [progress, teas]
+  );
+
   const appUrl = useMemo(() => resolveAppUrl(), []);
-  const fileName = useMemo(() => buildShareFileName(tea), [tea]);
-  const caption = useMemo(() => buildShareCaption(tea, appUrl), [tea, appUrl]);
+  const fileName = useMemo(
+    () =>
+      isPassportMode
+        ? buildPassportShareFileName({ mode, estate: newStampRecord?.estate || '' })
+        : buildShareFileName(tea),
+    [isPassportMode, mode, newStampRecord, tea]
+  );
+  const caption = useMemo(
+    () =>
+      isPassportMode
+        ? buildPassportShareCaption({
+            mode,
+            estate: newStampRecord?.estate || '',
+            date: newStampRecord?.firstDate || '',
+            collected: resolvedProgress.collected,
+            total: resolvedProgress.total,
+            appUrl,
+          })
+        : buildShareCaption(tea, appUrl),
+    [isPassportMode, mode, newStampRecord, resolvedProgress, tea, appUrl]
+  );
   const defaultWhatsappUrl = useMemo(() => buildWhatsAppShareUrl(caption), [caption]);
 
   useEffect(() => {
-    if (!tea) return undefined;
+    if (!isPassportMode && !tea) return undefined;
     let active = true;
     let createdUrl = '';
 
@@ -47,7 +86,18 @@ export default function ShareCardModal({ tea, teas = [], onClose }) {
     setWhatsappUrl('');
     setBlob(null);
 
-    renderTeaCardPng(tea, appUrl, SHARE_CARD_ASSETS, teas)
+    const renderPromise = isPassportMode
+      ? renderPassportCardPng({
+          mode,
+          estates: teas,
+          passport,
+          newStampRecord,
+          appUrl,
+          providedAssets: SHARE_CARD_ASSETS,
+        })
+      : renderTeaCardPng(tea, appUrl, SHARE_CARD_ASSETS, teas);
+
+    renderPromise
       .then((res) => {
         if (!active) return;
         createdUrl = URL.createObjectURL(res.blob);
@@ -65,7 +115,7 @@ export default function ShareCardModal({ tea, teas = [], onClose }) {
       active = false;
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
-  }, [tea, teas, appUrl]);
+  }, [isPassportMode, mode, tea, teas, passport, newStampRecord, appUrl]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -75,7 +125,21 @@ export default function ShareCardModal({ tea, teas = [], onClose }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
 
-  if (!tea) return null;
+  if (!isPassportMode && !tea) return null;
+
+  const shareTitle =
+    mode === 'new_stamp' && newStampRecord?.estate
+      ? `New Tea Stamp: ${newStampRecord.estate} — Chiya`
+      : mode === 'passport'
+        ? 'Darjeeling Tea Passport — Chiya'
+        : `${formatValue(tea?.estate)} — Chiya`;
+
+  const modalTitle =
+    mode === 'new_stamp'
+      ? 'Share New Stamp'
+      : mode === 'passport'
+        ? 'Share Tea Passport'
+        : 'Shareable Tea Card';
 
   async function handleShareClick() {
     if (!blob || sharing) return;
@@ -85,7 +149,7 @@ export default function ShareCardModal({ tea, teas = [], onClose }) {
       const outcome = await executeShareFlow({
         blob,
         fileName,
-        title: `${formatValue(tea.estate)} — Chiya`,
+        title: shareTitle,
         caption,
         downloadFn: triggerBrowserDownload,
       });
@@ -93,7 +157,7 @@ export default function ShareCardModal({ tea, teas = [], onClose }) {
         setStatusMsg('Shared via your device share sheet.');
       } else if (outcome.method === 'fallback') {
         setWhatsappUrl(outcome.whatsappUrl);
-        setStatusMsg('Card PNG downloaded. You can also share the tasting summary on WhatsApp:');
+        setStatusMsg('Card PNG downloaded. You can also share the summary on WhatsApp:');
       }
     } finally {
       setSharing(false);
@@ -123,8 +187,12 @@ export default function ShareCardModal({ tea, teas = [], onClose }) {
       >
         <div className="share-modal-head">
           <div>
-            <h3 className="section-heading">Shareable Tea Card</h3>
-            <p className="share-modal-sub">1080×1350 grounded poster · no scanned photo included</p>
+            <h3 className="section-heading">{modalTitle}</h3>
+            <p className="share-modal-sub">
+              {isPassportMode
+                ? '1080×1350 grounded poster · no user photos'
+                : '1080×1350 grounded poster · no scanned photo included'}
+            </p>
           </div>
           <button
             type="button"

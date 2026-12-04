@@ -6,7 +6,9 @@ import DiscoverTab from './components/DiscoverTab.jsx';
 import RecommendTab from './components/RecommendTab.jsx';
 import SavedTab from './components/SavedTab.jsx';
 import ScanTab from './components/ScanTab.jsx';
+import ShareCardModal from './components/ShareCardModal.jsx';
 import TeaResultCard from './components/TeaResultCard.jsx';
+import { getPassport, getProgress } from './lib/passport.js';
 import { stopSpeech } from './lib/speech.js';
 import { loadBookmarks, persistBookmarks, toggleBookmarkKey } from './utils/bookmarks.js';
 import { getTeaKey, isUnverified } from './utils/format.js';
@@ -81,6 +83,7 @@ export default function App() {
   const [chatDrawerOpts, setChatDrawerOpts] = useState({ initialQuery: '', startWithQuiz: false });
   const [drawerTeaItem, setDrawerTeaItem] = useState(null);
   const [passportVersion, setPassportVersion] = useState(0);
+  const [passportShareModal, setPassportShareModal] = useState(null);
   const [discoverNav, setDiscoverNav] = useState({
     view: 'gardens',
     estate: '',
@@ -247,6 +250,14 @@ export default function App() {
                 onOpenChatbot={openHomepageChatbot}
                 onNavigateTheme={handleNavigateTheme}
                 onPassportUpdate={() => setPassportVersion((v) => v + 1)}
+                onShareNewStamp={(stampRec) =>
+                  setPassportShareModal({
+                    mode: 'new_stamp',
+                    passport: getPassport(),
+                    progress: getProgress(teas),
+                    newStampRecord: stampRec,
+                  })
+                }
               />
             )}
             {activeTab === 'discover' && (
@@ -285,6 +296,13 @@ export default function App() {
                 onToggleBookmark={handleToggleBookmark}
                 onExploreEstates={() => setActiveTab('discover')}
                 onOpenEstate={handleOpenEstateInDiscover}
+                onSharePassport={(pp, prog) =>
+                  setPassportShareModal({
+                    mode: 'passport',
+                    passport: pp,
+                    progress: prog,
+                  })
+                }
               />
             )}
           </>
@@ -316,6 +334,17 @@ export default function App() {
             />
           </div>
         </div>
+      )}
+
+      {passportShareModal && (
+        <ShareCardModal
+          mode={passportShareModal.mode}
+          teas={teas}
+          passport={passportShareModal.passport}
+          progress={passportShareModal.progress}
+          newStampRecord={passportShareModal.newStampRecord}
+          onClose={() => setPassportShareModal(null)}
+        />
       )}
 
       <nav className="bottom-nav" aria-label="Main navigation">

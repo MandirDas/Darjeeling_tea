@@ -107,7 +107,7 @@ export async function executeShareFlow({
   return { method: 'fallback', whatsappUrl };
 }
 
-function loadImage(src) {
+export function loadImage(src) {
   return new Promise((resolve) => {
     if (!src || typeof Image === 'undefined') {
       resolve(null);
@@ -120,7 +120,7 @@ function loadImage(src) {
   });
 }
 
-function drawContainedImage(ctx, img, cx, cy, maxW, maxH) {
+export function drawContainedImage(ctx, img, cx, cy, maxW, maxH) {
   if (!img || !img.width || !img.height) return false;
   const scale = Math.min(maxW / img.width, maxH / img.height);
   const w = img.width * scale;
@@ -129,7 +129,7 @@ function drawContainedImage(ctx, img, cx, cy, maxW, maxH) {
   return true;
 }
 
-function drawFeatheredImage(
+export function drawFeatheredImage(
   ctx,
   img,
   dx,
@@ -183,7 +183,7 @@ function drawFeatheredImage(
   return true;
 }
 
-function fitSingleStringLine(ctx, rawText, maxWidth) {
+export function fitSingleStringLine(ctx, rawText, maxWidth) {
   let clean = String(rawText || '').replace(/\s+/g, ' ').trim();
   if (!clean) return '';
   if (ctx.measureText(clean).width <= maxWidth) return clean;
@@ -193,7 +193,7 @@ function fitSingleStringLine(ctx, rawText, maxWidth) {
   return `${clean}…`;
 }
 
-function drawRoundedRect(ctx, x, y, w, h, r) {
+export function drawRoundedRect(ctx, x, y, w, h, r) {
   const radius = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + radius, y);
