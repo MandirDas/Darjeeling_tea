@@ -361,6 +361,40 @@ function drawFallbackQr(ctx, cx, cy, color) {
   ctx.fillRect(x + 17, y + 17, 6, 6);
 }
 
+export async function waitForFontsSafe(timeoutMs = 800) {
+  if (typeof document === 'undefined' || !document.fonts?.ready) return;
+  try {
+    await Promise.race([
+      document.fonts.ready,
+      new Promise((resolve) => setTimeout(resolve, timeoutMs)),
+    ]);
+  } catch {
+    // Proceed cleanly with system fallback fonts if font promise fails
+  }
+}
+
+export async function canvasToPngBlob(canvas) {
+  const blob = await new Promise((resolve) => {
+    if (typeof canvas?.toBlob !== 'function') {
+      resolve(null);
+      return;
+    }
+    try {
+      canvas.toBlob((result) => resolve(result || null), 'image/png');
+    } catch {
+      resolve(null);
+    }
+  });
+  if (blob) return blob;
+
+  if (typeof canvas?.toDataURL === 'function') {
+    const dataUrl = canvas.toDataURL('image/png');
+    const res = await fetch(dataUrl);
+    if (res.ok) return res.blob();
+  }
+  throw new Error('Could not export PNG from canvas.');
+}
+
 export async function renderTeaCardPng(
   tea,
   appUrl = resolveAppUrl(),
@@ -371,13 +405,7 @@ export async function renderTeaCardPng(
     throw new Error('Canvas rendering is only available in a browser environment.');
   }
 
-  if (document.fonts && document.fonts.ready) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      // Proceed cleanly with system fallback fonts if font promise fails
-    }
-  }
+  await waitForFontsSafe();
 
   const assetUrls = providedAssets || {};
   const [
@@ -902,15 +930,7 @@ export async function renderTeaCardPng(
   ctx.lineTo(CARD_WIDTH - 64, footerY - 8);
   ctx.stroke();
 
-  const blob = await new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (result) => {
-        if (result) resolve(result);
-        else reject(new Error('Could not export PNG from canvas.'));
-      },
-      'image/png'
-    );
-  });
+  const blob = await canvasToPngBlob(canvas);
 
   return {
     blob,

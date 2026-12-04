@@ -8,6 +8,7 @@ import {
 } from './passport.js';
 import {
   APP_NAME,
+  canvasToPngBlob,
   CARD_HEIGHT,
   CARD_WIDTH,
   drawContainedImage,
@@ -15,6 +16,7 @@ import {
   drawRoundedRect,
   loadImage,
   resolveAppUrl,
+  waitForFontsSafe,
 } from './shareCard.js';
 
 const STAMP_SHAPES = {
@@ -32,7 +34,11 @@ const STAMP_SHAPES = {
 
 export function generateQrMatrix(value) {
   const text = String(value || resolveAppUrl());
-  const qr = QRCode.create(text, { errorCorrectionLevel: 'M' });
+  const qrApi = QRCode && typeof QRCode.create === 'function' ? QRCode : QRCode?.default;
+  if (!qrApi || typeof qrApi.create !== 'function') {
+    throw new Error('QR code generator unavailable.');
+  }
+  const qr = qrApi.create(text, { errorCorrectionLevel: 'M' });
   const size = qr.modules.size;
   const data = Array.from(qr.modules.data, (v) => Boolean(v));
   return { size, data };
@@ -430,13 +436,7 @@ export async function renderPassportCardPng({
   if (typeof document === 'undefined') {
     throw new Error('Canvas rendering is only available in a browser environment.');
   }
-  if (document.fonts && document.fonts.ready) {
-    try {
-      await document.fonts.ready;
-    } catch {
-      // Fallback cleanly to default font stack
-    }
-  }
+  await waitForFontsSafe();
 
   const assets = providedAssets || {};
   const [logoImg, peaksImg, hillTopImg, leafImg] = await Promise.all([
@@ -664,15 +664,7 @@ export async function renderPassportCardPng({
 
   drawQrMatrix(ctx, appUrl || resolveAppUrl(), CARD_WIDTH - 190, footerY - 46, 108);
 
-  const blob = await new Promise((resolve, reject) => {
-    canvas.toBlob(
-      (result) => {
-        if (result) resolve(result);
-        else reject(new Error('Could not export passport share card PNG.'));
-      },
-      'image/png'
-    );
-  });
+  const blob = await canvasToPngBlob(canvas);
 
   return { blob, width: CARD_WIDTH, height: CARD_HEIGHT };
 }

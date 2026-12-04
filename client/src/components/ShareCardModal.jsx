@@ -16,6 +16,9 @@ import {
 } from '../lib/shareCard.js';
 import { formatValue } from '../utils/format.js';
 
+const EMPTY_PASSPORT = {};
+const EMPTY_TEAS = [];
+
 function triggerBrowserDownload(blob, fileName) {
   if (!blob || typeof document === 'undefined') return;
   const url = URL.createObjectURL(blob);
@@ -31,8 +34,8 @@ function triggerBrowserDownload(blob, fileName) {
 export default function ShareCardModal({
   mode = 'tea',
   tea = null,
-  teas = [],
-  passport = {},
+  teas = EMPTY_TEAS,
+  passport = EMPTY_PASSPORT,
   progress = null,
   newStampRecord = null,
   onClose,
@@ -50,6 +53,18 @@ export default function ShareCardModal({
     () => progress || getProgress(teas),
     [progress, teas]
   );
+
+  const renderDependencyKey = useMemo(() => {
+    if (isPassportMode) {
+      return JSON.stringify({
+        mode,
+        estateCount: teas.length,
+        passport,
+        newStampRecord,
+      });
+    }
+    return tea ? `${tea.estate || ''}::${tea.flush || ''}::${teas.length}` : '';
+  }, [isPassportMode, mode, teas.length, passport, newStampRecord, tea]);
 
   const appUrl = useMemo(() => resolveAppUrl(), []);
   const fileName = useMemo(
@@ -115,7 +130,7 @@ export default function ShareCardModal({
       active = false;
       if (createdUrl) URL.revokeObjectURL(createdUrl);
     };
-  }, [isPassportMode, mode, tea, teas, passport, newStampRecord, appUrl]);
+  }, [isPassportMode, renderDependencyKey, appUrl]);
 
   useEffect(() => {
     const onKeyDown = (e) => {

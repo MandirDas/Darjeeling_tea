@@ -79,6 +79,9 @@ export default function TeaPassport({
         <div>
           <span className="community-kicker">Ghum Festival &apos;26 Collector</span>
           <h2 className="card-title">Tea Passport</h2>
+          <p className="card-subtitle compact-sub">
+            Scan real tea packet photos on the Scan tab to collect estate stamps.
+          </p>
         </div>
 
         <div className="passport-header-badges">
