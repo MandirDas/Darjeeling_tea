@@ -1,4 +1,4 @@
-import { isUnverified } from './format.js';
+import { isUnverified, parseNumericRange } from './format.js';
 
 /**
  * Documented Darjeeling estate altitude ranges (meters ASL) from Tea Board / garden records.
@@ -247,5 +247,30 @@ export function cleanDomainLabel(url) {
   } catch {
     return 'Source';
   }
+}
+
+/**
+ * Computes total leaf weight for 1-6 cups only when raw grams_per_cup is present & verified.
+ */
+export function calculateCupLeafGrams(gramsPerCup, cups = 1) {
+  const count = Math.round(Number(cups));
+  if (!Number.isFinite(count) || count < 1 || count > 6) return null;
+  if (isUnverified(gramsPerCup)) return null;
+
+  const parsed = parseNumericRange(gramsPerCup);
+  if (!parsed || !Number.isFinite(parsed.min) || parsed.min <= 0) return null;
+
+  const roundOne = (n) => Math.round(n * 10) / 10;
+  const fmt = (n) => (Number.isInteger(n) ? String(n) : String(roundOne(n)));
+  const minGrams = roundOne(parsed.min * count);
+  const maxGrams = roundOne((Number.isFinite(parsed.max) ? parsed.max : parsed.min) * count);
+
+  return {
+    cups: count,
+    minGrams,
+    maxGrams,
+    label: minGrams === maxGrams ? `${fmt(minGrams)} g` : `${fmt(minGrams)}–${fmt(maxGrams)} g`,
+    perCupLabel: `${String(gramsPerCup).trim()} g/cup`,
+  };
 }
 

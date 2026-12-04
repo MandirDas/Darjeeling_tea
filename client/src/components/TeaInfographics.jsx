@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import himalayaPeaksImg from '../assets/share/himalaya-peaks.png';
 import iconCupImg from '../assets/share/icon-cup.png';
 import iconLeafImg from '../assets/share/icon-leaf.png';
@@ -7,6 +7,7 @@ import iconTimeImg from '../assets/share/icon-time.png';
 import iconVerifiedImg from '../assets/share/icon-verified.png';
 import teaHillTopImg from '../assets/share/tea-hill-top.png';
 import {
+  calculateCupLeafGrams,
   extractHeritageFacts,
   getEffectiveBrewSpecs,
   getStandardFlushProfile,
@@ -662,6 +663,13 @@ export function TasteBalanceInfographic({
 
 export function BrewingInfographicGrid({ tea, brewTimerNode }) {
   const specs = getEffectiveBrewSpecs(tea);
+  const [cups, setCups] = useState(1);
+
+  useEffect(() => {
+    setCups(1);
+  }, [tea?.estate, tea?.flush, tea?.grams_per_cup]);
+
+  const cupCalc = calculateCupLeafGrams(tea?.grams_per_cup, cups);
 
   return (
     <section className="brew-box">
@@ -713,6 +721,30 @@ export function BrewingInfographicGrid({ tea, brewTimerNode }) {
             ? `Values marked Est. follow standard ${specs.guideLabel}; others are printed for this lot.`
             : `Pack metrics unlisted · Showing standard ${specs.guideLabel} (${specs.milkLabel.toLowerCase()}).`}
         </p>
+      )}
+
+      {cupCalc && (
+        <div className="cup-calc-box" aria-label="Cup leaf calculator">
+          <div className="cup-calc-head">
+            <span className="field-label">Cup Calculator ({cupCalc.perCupLabel})</span>
+            <strong className="cup-calc-result">
+              {cupCalc.cups} {cupCalc.cups === 1 ? 'cup' : 'cups'} · {cupCalc.label} loose leaf
+            </strong>
+          </div>
+          <div className="cup-calc-pills" role="group" aria-label="Select number of cups">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <button
+                key={n}
+                type="button"
+                className={`cup-calc-pill ${cups === n ? 'active' : ''}`}
+                aria-pressed={cups === n}
+                onClick={() => setCups(n)}
+              >
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {brewTimerNode}

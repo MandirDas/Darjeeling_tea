@@ -17,6 +17,7 @@ import {
   filterValidStoryEstates,
   isValidEstateStory,
 } from '../../client/src/utils/heritage.js';
+import { calculateCupLeafGrams } from '../../client/src/utils/flushGuide.js';
 import { DEFAULT_PLACES_PATH, loadVerifiedPlaces } from '../lib/places.js';
 import { createApp } from '../index.js';
 
@@ -180,4 +181,32 @@ test('GI explainer hides link when unset and validates configured external URLs'
   );
   assert.match(cuesSource, /What we could see on this pack/);
   assert.match(cuesSource, /Based on what is visible in the photo\. This is not proof of authenticity\./);
+});
+
+test('calculateCupLeafGrams computes 1-6 cups only when verified grams_per_cup exists', () => {
+  assert.equal(calculateCupLeafGrams('UNVERIFIED', 2), null);
+  assert.equal(calculateCupLeafGrams('', 2), null);
+  assert.equal(calculateCupLeafGrams('2.5', 0), null);
+  assert.equal(calculateCupLeafGrams('2.5', 7), null);
+
+  const single = calculateCupLeafGrams('2.5', 1);
+  assert.equal(single.label, '2.5 g');
+  const four = calculateCupLeafGrams('2.5', 4);
+  assert.equal(four.label, '10 g');
+  const sixRange = calculateCupLeafGrams('2-2.5', 6);
+  assert.equal(sixRange.label, '12–15 g');
+});
+
+test('buildStorySpeechText supports English, Hindi, Bengali, and Nepali scripts', () => {
+  const sampleItem = {
+    estate: "Margaret's Hope",
+    story: 'Established in 1864 in Kurseong Valley.',
+    primaryRow: { estate: "Margaret's Hope", flush: 'first' },
+  };
+  for (const lang of ['English', 'Hindi', 'Bengali', 'Nepali']) {
+    const script = buildStorySpeechText(sampleItem, lang, {
+      estate_story: `${lang} translated story.`,
+    });
+    assert.match(script, new RegExp(`${lang} translated story\\.`));
+  }
 });
