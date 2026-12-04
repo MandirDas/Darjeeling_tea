@@ -492,8 +492,8 @@ export async function renderPassportCardPng({
   }
 
   ctx.fillStyle = '#FAF5E9';
-  ctx.font = `700 40px ${serifFont}`;
-  ctx.fillText('Darjeeling Tea AI', 156, 86);
+  ctx.font = `700 46px ${serifFont}`;
+  ctx.fillText(APP_NAME, 156, 88);
   ctx.fillStyle = '#F7E8C9';
   ctx.font = `500 22px ${sansFont}`;
   ctx.fillText('Tea Passport · Ghum Festival 2026', 156, 120);
