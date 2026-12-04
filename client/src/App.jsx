@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import chiyaLogo from './assets/brand/chiya-logo.png';
+import ChiyaSommelier from './components/ChiyaSommelier.jsx';
 import CompareTab from './components/CompareTab.jsx';
 import DiscoverTab from './components/DiscoverTab.jsx';
 import RecommendTab from './components/RecommendTab.jsx';
 import SavedTab from './components/SavedTab.jsx';
 import ScanTab from './components/ScanTab.jsx';
+import TeaResultCard from './components/TeaResultCard.jsx';
 import { stopSpeech } from './lib/speech.js';
 import { loadBookmarks, persistBookmarks, toggleBookmarkKey } from './utils/bookmarks.js';
+import { getTeaKey } from './utils/format.js';
 
 function NavIcon({ id }) {
   const common = {
@@ -39,8 +42,8 @@ function NavIcon({ id }) {
   if (id === 'recommend') {
     return (
       <svg {...common}>
-        <path d="M12 3l1.7 4.3L18 9l-4.3 1.7L12 15l-1.7-4.3L6 9l4.3-1.7z" />
-        <path d="M5 17l.8 1.8L7.5 19.5l-1.7.7L5 22l-.8-1.8-1.7-.7 1.7-.7z" />
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+        <path d="M12 7l.9 2.1L15 10l-2.1.9L12 13l-.9-2.1L9 10l2.1-.9z" />
       </svg>
     );
   }
@@ -62,7 +65,7 @@ function NavIcon({ id }) {
 const NAV_TABS = [
   { id: 'scan', label: 'Scan' },
   { id: 'discover', label: 'Discover' },
-  { id: 'recommend', label: 'Recommend' },
+  { id: 'recommend', label: 'Chiya AI' },
   { id: 'compare', label: 'Compare' },
   { id: 'saved', label: 'Saved' },
 ];
@@ -73,6 +76,17 @@ export default function App() {
   const [demoMode, setDemoMode] = useState(false);
   const [bootError, setBootError] = useState('');
   const [savedKeys, setSavedKeys] = useState(() => loadBookmarks());
+  const [chatDrawerOpen, setChatDrawerOpen] = useState(false);
+  const [chatDrawerOpts, setChatDrawerOpts] = useState({ initialQuery: '', startWithQuiz: false });
+  const [drawerTeaItem, setDrawerTeaItem] = useState(null);
+
+  function openHomepageChatbot(opts = {}) {
+    setChatDrawerOpts({
+      initialQuery: opts.initialQuery || '',
+      startWithQuiz: Boolean(opts.startWithQuiz),
+    });
+    setChatDrawerOpen(true);
+  }
 
   function handleToggleBookmark(tea) {
     setSavedKeys((prev) => {
@@ -144,44 +158,96 @@ export default function App() {
           </div>
         )}
 
-        {activeTab === 'scan' && (
-          <ScanTab
-            teas={teas}
-            demoMode={demoMode}
-            savedKeys={savedKeys}
-            onToggleBookmark={handleToggleBookmark}
-          />
-        )}
-        {activeTab === 'discover' && (
-          <DiscoverTab
-            teas={teas}
-            savedKeys={savedKeys}
-            onToggleBookmark={handleToggleBookmark}
-          />
-        )}
-        {activeTab === 'recommend' && (
-          <RecommendTab
-            teas={teas}
-            savedKeys={savedKeys}
-            onToggleBookmark={handleToggleBookmark}
-          />
-        )}
-        {activeTab === 'compare' && (
-          <CompareTab
-            teas={teas}
-            savedKeys={savedKeys}
-            onToggleBookmark={handleToggleBookmark}
-          />
-        )}
-        {activeTab === 'saved' && (
-          <SavedTab
-            teas={teas}
-            savedKeys={savedKeys}
-            onToggleBookmark={handleToggleBookmark}
-            onExploreEstates={() => setActiveTab('discover')}
-          />
+        {drawerTeaItem?.tea ? (
+          <div className="tab-stack">
+            <button
+              type="button"
+              className="btn btn-secondary back-btn"
+              onClick={() => setDrawerTeaItem(null)}
+            >
+              &larr; Back to {activeTab === 'scan' ? 'Home' : 'Atlas'}
+            </button>
+            <TeaResultCard
+              tea={drawerTeaItem.tea}
+              teas={teas}
+              sourceLabel={drawerTeaItem.sourceLabel}
+              isSaved={savedKeys.includes(getTeaKey(drawerTeaItem.tea))}
+              onToggleBookmark={handleToggleBookmark}
+              onSelectTea={(nextTea) =>
+                setDrawerTeaItem({ tea: nextTea, sourceLabel: 'Chiya Chatbot' })
+              }
+            />
+          </div>
+        ) : (
+          <>
+            {activeTab === 'scan' && (
+              <ScanTab
+                teas={teas}
+                demoMode={demoMode}
+                savedKeys={savedKeys}
+                onToggleBookmark={handleToggleBookmark}
+                onOpenChatbot={openHomepageChatbot}
+              />
+            )}
+            {activeTab === 'discover' && (
+              <DiscoverTab
+                teas={teas}
+                savedKeys={savedKeys}
+                onToggleBookmark={handleToggleBookmark}
+              />
+            )}
+            {activeTab === 'recommend' && (
+              <RecommendTab
+                teas={teas}
+                savedKeys={savedKeys}
+                onToggleBookmark={handleToggleBookmark}
+              />
+            )}
+            {activeTab === 'compare' && (
+              <CompareTab
+                teas={teas}
+                savedKeys={savedKeys}
+                onToggleBookmark={handleToggleBookmark}
+              />
+            )}
+            {activeTab === 'saved' && (
+              <SavedTab
+                teas={teas}
+                savedKeys={savedKeys}
+                onToggleBookmark={handleToggleBookmark}
+                onExploreEstates={() => setActiveTab('discover')}
+              />
+            )}
+          </>
         )}
       </main>
+
+      {/* Homepage Bottom-Sheet Chatbot Drawer */}
+      {chatDrawerOpen && (
+        <div
+          className="chiya-drawer-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setChatDrawerOpen(false);
+          }}
+        >
+          <div className="chiya-drawer-sheet">
+            <ChiyaSommelier
+              teas={teas}
+              savedKeys={savedKeys}
+              onToggleBookmark={handleToggleBookmark}
+              mode="drawer"
+              initialQuery={chatDrawerOpts.initialQuery}
+              startWithQuiz={chatDrawerOpts.startWithQuiz}
+              onClose={() => setChatDrawerOpen(false)}
+              onSelectTea={(nextTea, sourceLabel = 'Chiya Chatbot') => {
+                setChatDrawerOpen(false);
+                setDrawerTeaItem({ tea: nextTea, sourceLabel });
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       <nav className="bottom-nav" aria-label="Main navigation">
         {NAV_TABS.map((tab) => (
@@ -189,7 +255,11 @@ export default function App() {
             key={tab.id}
             type="button"
             className={`bottom-nav-btn ${activeTab === tab.id ? 'active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => {
+              setDrawerTeaItem(null);
+              setChatDrawerOpen(false);
+              setActiveTab(tab.id);
+            }}
           >
             <span className="bottom-nav-pill">
               <NavIcon id={tab.id} />

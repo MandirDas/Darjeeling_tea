@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import brewPourImg from '../assets/brand/brew-pour.png';
 import brewRitualImg from '../assets/brand/brew-ritual.png';
 import pairingPlateImg from '../assets/brand/pairing-plate.png';
+import tasteMatcherImg from '../assets/brand/taste-matcher.png';
 import himalayaPeaksImg from '../assets/share/himalaya-peaks.png';
 import iconCupImg from '../assets/share/icon-cup.png';
 import iconLeafImg from '../assets/share/icon-leaf.png';
@@ -66,7 +67,7 @@ function StepBadgeIcon({ name }) {
   return <img src={teaSprigImg} alt="" className="chat-step-img-icon" aria-hidden="true" />;
 }
 
-function ChatStepRail({ steps }) {
+export function ChatStepRail({ steps }) {
   if (!Array.isArray(steps) || steps.length === 0) return null;
   return (
     <div className="chat-step-rail" aria-label="Visual step breakdown">
@@ -83,7 +84,7 @@ function ChatStepRail({ steps }) {
   );
 }
 
-function ChatVisualCard({ card, allTeas = [] }) {
+export function ChatVisualCard({ card, allTeas = [] }) {
   if (!card || !card.type) return null;
 
   if (card.type === 'brew') {
@@ -226,6 +227,27 @@ function ChatVisualCard({ card, allTeas = [] }) {
             <span className="chat-vc-sub">
               {formatFlush(card.flush)}
               {elevInfo.elevation ? ` · ${elevInfo.isRef ? '~' : ''}${elevInfo.elevation} m ASL` : ''}
+            </span>
+          </div>
+        </div>
+        <ChatStepRail steps={card.steps} />
+      </div>
+    );
+  }
+
+  if (card.type === 'recommend') {
+    return (
+      <div className="chat-visual-card chat-visual-rec-flight" aria-label="Curated tasting flight summary">
+        <div className="chat-vc-hero-banner is-pairing">
+          <img
+            src={tasteMatcherImg}
+            alt="Three porcelain Darjeeling tasting cups from spring to autumn"
+            className="chat-vc-hero-art is-flight"
+          />
+          <div className="chat-vc-hero-copy">
+            <span className="chat-vc-title">{card.headline || 'Curated Tea Matches'}</span>
+            <span className="chat-vc-sub">
+              {card.sub || 'Grounded picks matched from 30 verified garden lots'}
             </span>
           </div>
         </div>

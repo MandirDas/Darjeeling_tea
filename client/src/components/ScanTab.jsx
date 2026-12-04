@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
+import chiyaGuideImg from '../assets/brand/chiya-guide.png';
 import scanHeroImg from '../assets/brand/scan-hero.png';
+import tasteMatcherImg from '../assets/brand/taste-matcher.png';
 import { stopSpeech } from '../lib/speech.js';
 import { formatFlush, getTeaKey } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
@@ -33,7 +35,13 @@ const SAMPLE_PACKETS = [
   },
 ];
 
-export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookmark = null }) {
+export default function ScanTab({
+  teas,
+  demoMode,
+  savedKeys = [],
+  onToggleBookmark = null,
+  onOpenChatbot = null,
+}) {
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
   const backInputRef = useRef(null);
@@ -455,6 +463,49 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
           </div>
         </div>
 
+        {onOpenChatbot && (
+          <div className="home-chat-card" aria-label="Chiya Chatbot and Tea Matcher">
+            <div className="home-chat-visuals" aria-hidden="true">
+              <img src={chiyaGuideImg} alt="" className="home-chat-avatar" />
+              <img src={tasteMatcherImg} alt="" className="home-chat-flight" />
+            </div>
+            <div className="home-chat-body">
+              <div className="home-chat-head">
+                <h3 className="home-chat-title">Ask Chiya Chatbot</h3>
+                <span className="home-chat-badge">Recommend + Q&amp;A</span>
+              </div>
+              <p className="home-chat-sub">
+                Get personalised tea matches, brew temperatures, or pairings without a packet.
+              </p>
+              <div className="home-chat-pills">
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => onOpenChatbot({})}
+                >
+                  Open Chatbot
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => onOpenChatbot({ startWithQuiz: true })}
+                >
+                  ✨ Taste Quiz
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() =>
+                    onOpenChatbot({ initialQuery: 'Recommend a mild floral morning tea' })
+                  }
+                >
+                  Morning Picks
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         <div className="manual-toggle-row">
           <button
             type="button"
@@ -503,6 +554,18 @@ export default function ScanTab({ teas, demoMode, savedKeys = [], onToggleBookma
           </div>
         )}
       </section>
+
+      {onOpenChatbot && (
+        <button
+          type="button"
+          className="floating-chiya-fab"
+          aria-label="Open Chiya Chatbot assistant"
+          onClick={() => onOpenChatbot({})}
+        >
+          <img src={chiyaGuideImg} alt="" className="fab-guide-img" aria-hidden="true" />
+          <span className="fab-guide-label">Ask Chiya</span>
+        </button>
+      )}
     </div>
   );
 }

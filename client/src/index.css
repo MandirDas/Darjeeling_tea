@@ -5293,3 +5293,340 @@ h3,
 .duel-brew-val.is-ref {
   opacity: 0.86;
 }
+
+/* =========================================================
+   Unified Chiya Sommelier, Recommend Merge & Homepage Chatbot
+   ========================================================= */
+
+.home-chat-card {
+  margin-top: 1.05rem;
+  border-radius: 16px;
+  padding: 0.88rem 0.92rem;
+  background: linear-gradient(135deg, #f3f7ef 0%, #faf6ea 100%);
+  border: 1px solid rgba(31, 77, 58, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.home-chat-visuals {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.home-chat-avatar {
+  width: 56px;
+  height: 58px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.home-chat-flight {
+  height: 54px;
+  width: auto;
+  max-width: 140px;
+  object-fit: contain;
+  opacity: 0.94;
+}
+
+.home-chat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.home-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.home-chat-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  color: var(--tea-green);
+}
+
+.home-chat-badge {
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(217, 142, 4, 0.16);
+  color: #7d4e00;
+  white-space: nowrap;
+}
+
+.home-chat-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.38;
+}
+
+.home-chat-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.18rem;
+}
+
+/* Floating Homepage Chatbot Bubble */
+.floating-chiya-fab {
+  position: fixed;
+  right: 14px;
+  bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.34rem 0.78rem 0.34rem 0.38rem;
+  border-radius: 999px;
+  border: 1.5px solid rgba(31, 77, 58, 0.25);
+  background: rgba(255, 253, 247, 0.96);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 22px rgba(22, 59, 44, 0.2);
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.floating-chiya-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(22, 59, 44, 0.25);
+}
+
+.fab-guide-img {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+}
+
+.fab-guide-label {
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--tea-green);
+}
+
+/* Homepage Chatbot Bottom Sheet Drawer */
+.chiya-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(18, 38, 29, 0.52);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0.65rem 0.5rem calc(0.65rem + env(safe-area-inset-bottom, 0px));
+}
+
+.chiya-drawer-sheet {
+  width: 100%;
+  max-width: 560px;
+  max-height: 86vh;
+  overflow-y: auto;
+  border-radius: 22px;
+  background: #ffffff;
+  border: 1px solid rgba(31, 77, 58, 0.14);
+  box-shadow: 0 18px 48px rgba(15, 36, 27, 0.3);
+  padding: 1rem;
+}
+
+/* Shared Sommelier UI (Tab + Drawer) */
+.sommelier-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.72rem;
+}
+
+.sommelier-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sommelier-brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.62rem;
+  min-width: 0;
+}
+
+.sommelier-avatar-img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.sommelier-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  color: var(--tea-green);
+  line-height: 1.15;
+}
+
+.sommelier-sub {
+  margin: 0.1rem 0 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.sommelier-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.sommelier-close-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.sommelier-welcome-card {
+  border-radius: 14px;
+  padding: 0.75rem 0.85rem;
+  background: linear-gradient(180deg, #faf7ee 0%, #f1f6ed 100%);
+  border: 1px solid rgba(31, 77, 58, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.42rem;
+}
+
+.sommelier-welcome-art {
+  width: 175px;
+  height: auto;
+  object-fit: contain;
+}
+
+.sommelier-welcome-copy {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.chat-q-chip.is-active {
+  background: var(--tea-green);
+  border-color: var(--tea-green);
+  color: #ffffff;
+}
+
+.chat-vc-hero-art.is-flight {
+  width: 82px;
+  height: 48px;
+}
+
+/* Inline Taste Matchmaker Quiz inside Chatbot */
+.sommelier-quiz-box {
+  border-radius: 14px;
+  padding: 0.82rem;
+  background: #f5f9f2;
+  border: 1.5px solid rgba(31, 77, 58, 0.16);
+}
+
+.sommelier-quiz-prog {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.sommelier-quiz-q {
+  margin: 0 0 0.55rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  color: var(--tea-green);
+}
+
+.sommelier-quiz-opts {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.42rem;
+}
+
+.sommelier-opt-card {
+  padding: 0.55rem 0.7rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+/* Recommendation Pick Cards inside Chatbot Bubbles */
+.sommelier-picks-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.45rem;
+}
+
+.sommelier-pick-card {
+  position: relative;
+  border-radius: 14px;
+  padding: 0.72rem 0.78rem;
+  background: #ffffff;
+  border: 1px solid rgba(31, 77, 58, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sommelier-pick-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-right: 2.3rem;
+}
+
+.sommelier-pick-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.sommelier-pick-name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  color: var(--tea-green);
+}
+
+.sommelier-pick-sub {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.sommelier-pick-flavors {
+  margin: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.86rem;
+  color: var(--tea-green);
+}
+
+.sommelier-pick-reason {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.sommelier-open-btn {
+  align-self: flex-start;
+  margin-top: 0.15rem;
+}

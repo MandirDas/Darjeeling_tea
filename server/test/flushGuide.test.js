@@ -166,3 +166,29 @@ test('compare helpers generate non-flush-only matchups and compute visual insigh
   assert.ok(insights.swatchA);
   assert.ok(insights.swatchB);
 });
+
+test('chatAboutTea supports tea=null homepage & unified recommendation mode cleanly', async () => {
+  const diskTeas = loadTeas();
+  const globalRec = await chatAboutTea({
+    tea: null,
+    question: 'Recommend a mild floral morning tea without milk',
+    catalog: diskTeas,
+    demoMode: true,
+    log: () => {},
+  });
+  assert.equal(globalRec.intent, 'recommend');
+  assert.equal(globalRec.suggestedTeas.length, 3);
+  assert.equal(globalRec.visualCard.type, 'recommend');
+  assert.match(globalRec.reply, /Recommended from our verified Darjeeling atlas/i);
+
+  const globalBrew = await chatAboutTea({
+    tea: null,
+    question: 'How should I brew first vs second flush Darjeeling?',
+    catalog: diskTeas,
+    demoMode: true,
+    log: () => {},
+  });
+  assert.equal(globalBrew.intent, 'brew');
+  assert.equal(globalBrew.steps.length, 3);
+  assert.equal(globalBrew.visualCard.type, 'brew');
+});

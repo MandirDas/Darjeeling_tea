@@ -690,6 +690,31 @@ function parseStructuredChatReply(rawText, fallbackIntent) {
 }
 
 function buildFallbackChatSteps(intent, tea, isMissing) {
+  if (!tea) {
+    if (intent === 'brew') {
+      return [
+        { icon: 'temp', label: '1st Flush', value: '85–90°C · 2.5–3m' },
+        { icon: 'time', label: '2nd Flush', value: '90–95°C · 3–4m' },
+        { icon: 'cup', label: 'White / Tea', value: '80–85°C · Plain' },
+      ];
+    }
+    if (intent === 'pairing') {
+      return [
+        { icon: 'food', label: '1st Flush', value: 'Shortbread & citrus' },
+        { icon: 'spark', label: '2nd Flush', value: 'Warm scones & almond' },
+        { icon: 'cup', label: 'Serving', value: 'Plain or light milk' },
+      ];
+    }
+    if (intent === 'origin') {
+      return [
+        { icon: 'mountain', label: 'Altitude', value: '245–2,103 m ASL' },
+        { icon: 'spark', label: 'Atlas', value: '10 heritage estates' },
+        { icon: 'leaf', label: 'Harvests', value: 'Spring, Summer, Autumn' },
+      ];
+    }
+    return [];
+  }
+
   const flush = String(tea?.flush || '').toLowerCase();
   const teaType = String(tea?.tea_type || '').toLowerCase();
   const isDelicate = flush === 'first' || teaType.includes('white') || teaType.includes('moonlight');
@@ -755,7 +780,7 @@ function buildFallbackChatSteps(intent, tea, isMissing) {
 }
 
 function buildChatVisualCard({ intent, tea, suggestedTeas = [], highlights = [], headline = '', steps = [] }) {
-  if (!tea || typeof tea !== 'object') return null;
+  const safeTea = tea && typeof tea === 'object' ? tea : null;
 
   const isMissing = (v) =>
     v === null ||
@@ -766,19 +791,35 @@ function buildChatVisualCard({ intent, tea, suggestedTeas = [], highlights = [],
   const cleanList = (arr) =>
     Array.isArray(arr) ? arr.filter((x) => !isMissing(x)) : [];
 
-  const resolvedSteps = steps.length > 0 ? steps : buildFallbackChatSteps(intent, tea, isMissing);
+  const resolvedSteps = steps.length > 0 ? steps : buildFallbackChatSteps(intent, safeTea, isMissing);
 
   if (intent === 'brew') {
+    if (!safeTea) {
+      return {
+        type: 'brew',
+        isGeneral: true,
+        headline: headline || 'Darjeeling Steep Cheat Sheet',
+        estate: 'Darjeeling Tea Atlas',
+        flush: 'first',
+        tea_type: 'Black Tea',
+        brew_temp_c: '85-95',
+        brew_time_min: '2.5-4',
+        grams_per_cup: '2-2.5',
+        milk_recommended: 'no',
+        steps: resolvedSteps,
+        highlights,
+      };
+    }
     return {
       type: 'brew',
-      headline: headline || `Steep Ritual · ${tea.estate}`,
-      estate: tea.estate,
-      flush: tea.flush,
-      tea_type: tea.tea_type,
-      brew_temp_c: tea.brew_temp_c,
-      brew_time_min: tea.brew_time_min,
-      grams_per_cup: tea.grams_per_cup,
-      milk_recommended: tea.milk_recommended,
+      headline: headline || `Steep Ritual · ${safeTea.estate}`,
+      estate: safeTea.estate,
+      flush: safeTea.flush,
+      tea_type: safeTea.tea_type,
+      brew_temp_c: safeTea.brew_temp_c,
+      brew_time_min: safeTea.brew_time_min,
+      grams_per_cup: safeTea.grams_per_cup,
+      milk_recommended: safeTea.milk_recommended,
       steps: resolvedSteps,
       highlights,
     };
@@ -787,30 +828,30 @@ function buildChatVisualCard({ intent, tea, suggestedTeas = [], highlights = [],
   if (intent === 'pairing') {
     return {
       type: 'pairing',
-      headline: headline || `Serving & Pairings · ${tea.estate}`,
-      estate: tea.estate,
-      flush: tea.flush,
-      tea_type: tea.tea_type,
-      milk_recommended: tea.milk_recommended,
-      best_time_of_day: tea.best_time_of_day,
-      best_for: cleanList(tea.best_for),
+      headline: headline || (safeTea ? `Serving & Pairings · ${safeTea.estate}` : 'Darjeeling Tea Pairings'),
+      estate: safeTea?.estate || 'Darjeeling',
+      flush: safeTea?.flush || 'first',
+      tea_type: safeTea?.tea_type || 'Black Tea',
+      milk_recommended: safeTea?.milk_recommended || 'no',
+      best_time_of_day: safeTea?.best_time_of_day || 'UNVERIFIED',
+      best_for: safeTea ? cleanList(safeTea.best_for) : [],
       steps: resolvedSteps,
       highlights,
     };
   }
 
-  if (intent === 'taste') {
+  if (intent === 'taste' && safeTea) {
     return {
       type: 'taste',
-      headline: headline || `Cup Character · ${tea.estate}`,
-      estate: tea.estate,
-      flush: tea.flush,
-      liquor_color: tea.liquor_color,
-      aroma: tea.aroma,
-      strength_1to5: tea.strength_1to5,
-      astringency_1to5: tea.astringency_1to5,
-      caffeine_level: tea.caffeine_level,
-      flavor_notes: cleanList(tea.flavor_notes),
+      headline: headline || `Cup Character · ${safeTea.estate}`,
+      estate: safeTea.estate,
+      flush: safeTea.flush,
+      liquor_color: safeTea.liquor_color,
+      aroma: safeTea.aroma,
+      strength_1to5: safeTea.strength_1to5,
+      astringency_1to5: safeTea.astringency_1to5,
+      caffeine_level: safeTea.caffeine_level,
+      flavor_notes: cleanList(safeTea.flavor_notes),
       steps: resolvedSteps,
       highlights,
     };
@@ -819,11 +860,11 @@ function buildChatVisualCard({ intent, tea, suggestedTeas = [], highlights = [],
   if (intent === 'origin') {
     return {
       type: 'origin',
-      headline: headline || `${tea.estate} Terroir`,
-      estate: tea.estate,
-      flush: tea.flush,
-      elevation_m: tea.elevation_m,
-      best_for: cleanList(tea.best_for),
+      headline: headline || (safeTea ? `${safeTea.estate} Terroir` : 'Darjeeling Tea Atlas'),
+      estate: safeTea?.estate || 'Darjeeling',
+      flush: safeTea?.flush || 'first',
+      elevation_m: safeTea?.elevation_m || '245-2103',
+      best_for: safeTea ? cleanList(safeTea.best_for) : [],
       steps: resolvedSteps,
       highlights,
     };
@@ -832,8 +873,8 @@ function buildChatVisualCard({ intent, tea, suggestedTeas = [], highlights = [],
   if (intent === 'recommend' && suggestedTeas.length > 0) {
     return {
       type: 'recommend',
-      headline: headline || `Similar Catalog Picks`,
-      estate: tea.estate,
+      headline: headline || (safeTea ? 'Similar Catalog Picks' : 'Personalised Tea Picks'),
+      estate: safeTea?.estate || 'Catalog Matchmaker',
       highlights,
     };
   }
@@ -857,35 +898,71 @@ function compactCatalogEntry(t) {
 function pickSuggestedTeas(tea, question, catalog, memory) {
   if (!Array.isArray(catalog) || catalog.length === 0) return [];
   const q = String(question || '').toLowerCase();
-  const wantsRec = /(recommend|suggest|similar|alternative|stronger|bolder|milder|lighter|milk|other|instead|fit|taste)/i.test(
+  const isGlobal = !tea || typeof tea !== 'object';
+  const explicitRecVerb = /(recommend|suggest|similar|alternative|stronger|bolder|milder|lighter|other|instead|fit|find|pick|best|which tea)/i.test(
     q
   );
+  const styleKeyword = /(milk|white tea|oolong|muscatel|floral|first flush|second flush|autumn|relax|focus|morning|evening)/i.test(
+    q
+  );
+  const brewOrPairQuestion = /\b(brew|steep|temp|temperature|boil|kettle|pair|pairing|pairings|food|eat|snack|biscuit|dessert|scone)\b/i.test(
+    q
+  );
+  if (brewOrPairQuestion && !explicitRecVerb) return [];
+  const wantsRec =
+    explicitRecVerb || (isGlobal && styleKeyword) || (!brewOrPairQuestion && /\bmilk\b/i.test(q));
   if (!wantsRec) return [];
 
-  const others = catalog.filter(
-    (item) => !(item.estate === tea.estate && item.flush === tea.flush)
-  );
+  const others = tea
+    ? catalog.filter((item) => !(item.estate === tea.estate && item.flush === tea.flush))
+    : catalog;
   if (others.length === 0) return [];
 
+  // Optional direct style narrowing for global queries ("white tea", "first flush", "muscatel")
+  let pool = others;
+  if (/\bwhite\b/i.test(q)) {
+    const sub = pool.filter((t) => String(t.tea_type || '').toLowerCase().includes('white'));
+    if (sub.length > 0) pool = sub;
+  } else if (/\boolong\b/i.test(q)) {
+    const sub = pool.filter((t) => String(t.tea_type || '').toLowerCase().includes('oolong'));
+    if (sub.length > 0) pool = sub;
+  } else if (/\b(first|1st|spring)\b/i.test(q)) {
+    const sub = pool.filter((t) => String(t.flush || '').toLowerCase() === 'first');
+    if (sub.length > 0) pool = sub;
+  } else if (/\b(second|2nd|summer|muscatel)\b/i.test(q)) {
+    const sub = pool.filter((t) => String(t.flush || '').toLowerCase() === 'second');
+    if (sub.length > 0) pool = sub;
+  } else if (/\b(autumn|autumnal)\b/i.test(q)) {
+    const sub = pool.filter((t) => String(t.flush || '').toLowerCase() === 'autumn');
+    if (sub.length > 0) pool = sub;
+  }
+
   const prefs = {
-    strength: /(stronger|bolder|richer|full)/i.test(q)
+    strength: /(stronger|bolder|richer|full|bold)/i.test(q)
       ? 'bold'
-      : /(milder|lighter|gentle|delicate)/i.test(q)
+      : /(milder|lighter|gentle|delicate|mild|floral|smooth)/i.test(q)
         ? 'mild'
         : memory?.tasteProfile?.strength || 'mild',
-    time: /(evening|afternoon)/i.test(q)
+    time: /(evening|afternoon|unwind)/i.test(q)
       ? 'evening'
-      : /(morning)/i.test(q)
+      : /(morning|wake)/i.test(q)
         ? 'morning'
         : memory?.tasteProfile?.time || 'morning',
-    milk: /(with milk|\bmilk\b)/i.test(q) && !/without milk|no milk/i.test(q)
+    milk: /(with milk|\bmilk\b)/i.test(q) && !/without milk|no milk|plain/i.test(q)
       ? 'yes'
       : memory?.tasteProfile?.milk || 'no',
-    bestFor: memory?.tasteProfile?.bestFor || '',
+    bestFor: /(relax|calm|sooth)/i.test(q)
+      ? 'relaxation'
+      : /(focus|alert|clarity)/i.test(q)
+        ? 'focus'
+        : /(refresh|energy|uplift)/i.test(q)
+          ? 'refreshment'
+          : memory?.tasteProfile?.bestFor || '',
   };
 
-  return recommendTeas(prefs, others)
-    .slice(0, 2)
+  const count = isGlobal ? 3 : 2;
+  return recommendTeas(prefs, pool)
+    .slice(0, count)
     .map((r) => r.tea);
 }
 
@@ -901,11 +978,52 @@ function buildDemoChatReply(tea, question, suggestedTeas, memory, intent) {
     return {
       intent: 'general',
       headline: '',
-      reply: 'I can only answer questions about this Darjeeling tea and general tea serving tips.',
+      reply: 'I can only answer questions about Darjeeling tea recommendations, estates, and brewing tips.',
       steps: [],
       highlights: [],
     };
   }
+  if (!tea) {
+    if (suggestedTeas.length > 0) {
+      const names = suggestedTeas.map((s) => `${s.estate} (${s.flush} flush)`).join(', ');
+      const prefNote = memory?.tasteProfile?.strength
+        ? `Matched to your ${memory.tasteProfile.strength} taste profile:`
+        : 'Recommended from our verified Darjeeling atlas:';
+      return {
+        intent: 'recommend',
+        headline: 'Curated For Your Cup',
+        reply: `${prefNote} explore ${names}. Tap any card below for tasting gauges & steep timer.`,
+        steps: [],
+        highlights: suggestedTeas.map((s) => `${s.estate} · ${s.flush}`),
+      };
+    }
+    if (intent === 'pairing') {
+      return {
+        intent: 'pairing',
+        headline: 'Darjeeling Pairing Guide',
+        reply: 'General suggestion: Match floral First Flush with citrus biscuits or shortbread, and fuller Second Flush muscatel with warm scones or nuts.',
+        steps: buildFallbackChatSteps('pairing', null, isMissing),
+        highlights: ['Citrus shortbread', 'Warm scones', 'Serve warm plain'],
+      };
+    }
+    if (intent === 'origin') {
+      return {
+        intent: 'origin',
+        headline: 'Darjeeling Garden Atlas',
+        reply: 'Our verified catalog spans 10 heritage gardens across slopes from ~245 m (Glenburn) up to 2,103 m (Happy Valley).',
+        steps: buildFallbackChatSteps('origin', null, isMissing),
+        highlights: ['10 heritage estates', '30 verified lots', 'Spring to Autumn'],
+      };
+    }
+    return {
+      intent: 'brew',
+      headline: 'Darjeeling Brew Guide',
+      reply: 'General suggestion: Steep delicate First Flush at ~85–90°C for 2.5–3 min plain, and Second Flush muscatel at ~90–95°C for 3–4 min.',
+      steps: buildFallbackChatSteps('brew', null, isMissing),
+      highlights: ['85–90°C Spring', '90–95°C Summer', '2–2.5g loose leaf'],
+    };
+  }
+
   if (intent === 'pairing' || /\b(pair|pairing|pairings|food|eat|snack|biscuit|dessert|serve|serving|cold|iced)\b/i.test(q)) {
     return {
       intent: 'pairing',
@@ -977,11 +1095,11 @@ function buildDemoChatReply(tea, question, suggestedTeas, memory, intent) {
 }
 
 /**
- * Grounded Q&A about a matched tea row with optional catalog recommendations and user memory.
+ * Grounded Q&A about a matched tea row or global Darjeeling catalog recommendations + user memory.
  * Caps conversation history to the last 4 messages.
  */
 export async function chatAboutTea({
-  tea,
+  tea = null,
   question,
   history = [],
   catalog = [],
@@ -1002,14 +1120,9 @@ export async function chatAboutTea({
     err.status = 400;
     throw err;
   }
-  if (!tea || typeof tea !== 'object') {
-    const err = new Error('Missing matched tea details for chat context.');
-    err.code = 'MISSING_TEA';
-    err.status = 400;
-    throw err;
-  }
+  const safeTea = tea && typeof tea === 'object' ? tea : null;
 
-  const suggestedTeas = pickSuggestedTeas(tea, cleanQuestion, catalog, memory);
+  const suggestedTeas = pickSuggestedTeas(safeTea, cleanQuestion, catalog, memory);
   const safeMemory = {
     tasteProfile: memory?.tasteProfile || null,
     savedTeas: Array.isArray(memory?.savedTeas) ? memory.savedTeas.slice(0, 10) : [],
@@ -1018,16 +1131,16 @@ export async function chatAboutTea({
   const fallbackIntent = detectChatIntent(cleanQuestion, suggestedTeas);
 
   if (demoMode) {
-    const demoStructured = buildDemoChatReply(tea, cleanQuestion, suggestedTeas, safeMemory, fallbackIntent);
+    const demoStructured = buildDemoChatReply(safeTea, cleanQuestion, suggestedTeas, safeMemory, fallbackIntent);
     const visualCard = buildChatVisualCard({
       intent: demoStructured.intent,
-      tea,
+      tea: safeTea,
       suggestedTeas,
       highlights: demoStructured.highlights,
       headline: demoStructured.headline,
       steps: demoStructured.steps,
     });
-    log(`[chat] DEMO_MODE=true estate=${JSON.stringify(tea.estate)} suggestions=${suggestedTeas.length}`);
+    log(`[chat] DEMO_MODE=true estate=${JSON.stringify(safeTea?.estate || 'GLOBAL')} suggestions=${suggestedTeas.length}`);
     return {
       reply: demoStructured.reply,
       intent: demoStructured.intent,
@@ -1055,7 +1168,7 @@ export async function chatAboutTea({
   const catalogSnippet =
     Array.isArray(catalog) && catalog.length > 0
       ? `\nVerified catalog summary (for comparisons/recommendations only):\n${JSON.stringify(
-          catalog.slice(0, 20).map(compactCatalogEntry)
+          catalog.slice(0, safeTea ? 20 : 25).map(compactCatalogEntry)
         )}`
       : '';
 
@@ -1063,13 +1176,17 @@ export async function chatAboutTea({
     ? `\nUser memory (remembered preferences & saved teas):\n${JSON.stringify(safeMemory)}`
     : '';
 
+  const teaContextLine = safeTea
+    ? `Matched tea row JSON:\n${JSON.stringify(safeTea)}`
+    : 'No single tea scanned yet — help the visitor discover the right tea from the Darjeeling catalog summary or answer general Darjeeling tea questions.';
+
   const contents = [
     ...cappedHistory,
     {
       role: 'user',
       parts: [
         {
-          text: `Matched tea row JSON:\n${JSON.stringify(tea)}${memorySnippet}${catalogSnippet}\n\nQuestion: ${cleanQuestion}`,
+          text: `${teaContextLine}${memorySnippet}${catalogSnippet}\n\nQuestion: ${cleanQuestion}`,
         },
       ],
     },
@@ -1098,14 +1215,14 @@ export async function chatAboutTea({
   const structured = parseStructuredChatReply(text, fallbackIntent);
   const visualCard = buildChatVisualCard({
     intent: structured.intent,
-    tea,
+    tea: safeTea,
     suggestedTeas,
     highlights: structured.highlights,
     headline: structured.headline,
     steps: structured.steps,
   });
 
-  log(`[chat] success model=${modelUsed} elapsed=${elapsedMs}ms estate=${JSON.stringify(tea.estate)}`);
+  log(`[chat] success model=${modelUsed} elapsed=${elapsedMs}ms estate=${JSON.stringify(safeTea?.estate || 'GLOBAL')}`);
   return {
     reply: structured.reply,
     intent: structured.intent,
