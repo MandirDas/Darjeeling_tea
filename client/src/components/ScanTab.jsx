@@ -1,8 +1,9 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import chiyaGuideImg from '../assets/brand/chiya-guide.png';
 import chiyaLogoImg from '../assets/brand/chiya-logo.png';
 import scanHeroImg from '../assets/brand/scan-hero.png';
 import tasteMatcherImg from '../assets/brand/taste-matcher.png';
+import { earnStamp } from '../lib/passport.js';
 import { stopSpeech } from '../lib/speech.js';
 import { formatFlush, getTeaKey } from '../utils/format.js';
 import { compressImage } from '../utils/image.js';
@@ -46,6 +47,8 @@ export default function ScanTab({
   onToggleBookmark = null,
   onOpenChatbot = null,
   onNavigateTheme = null,
+  onPassportUpdate = null,
+  onShareNewStamp = null,
 }) {
   const cameraInputRef = useRef(null);
   const galleryInputRef = useRef(null);
@@ -57,6 +60,11 @@ export default function ScanTab({
   const [scanningPreview, setScanningPreview] = useState('');
   const [error, setError] = useState('');
   const [scanResult, setScanResult] = useState(null);
+  const [partialConfirmedTea, setPartialConfirmedTea] = useState(null);
+  const [lastScanIsSample, setLastScanIsSample] = useState(false);
+  const [stampToast, setStampToast] = useState(null);
+  const [alreadyStampedNote, setAlreadyStampedNote] = useState(false);
+  const toastTimerRef = useRef(null);
 
   const [showManual, setShowManual] = useState(false);
   const [selectedEstate, setSelectedEstate] = useState('');
@@ -73,11 +81,48 @@ export default function ScanTab({
     [teas, selectedEstate]
   );
 
-  async function submitScanPayload(payload) {
+  useEffect(() => () => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+  }, []);
+
+  function applyStampFeedback(stampOutcome) {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    if (!stampOutcome?.earned || !stampOutcome?.record) {
+      setStampToast(null);
+      setAlreadyStampedNote(false);
+      return;
+    }
+
+    onPassportUpdate?.();
+
+    if (stampOutcome.isNew) {
+      setAlreadyStampedNote(false);
+      setStampToast(stampOutcome.record);
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(45);
+        } catch {
+          // Ignore vibrate errors on restricted browsers
+        }
+      }
+      toastTimerRef.current = setTimeout(() => {
+        setStampToast(null);
+      }, 6500);
+    } else {
+      setStampToast(null);
+      setAlreadyStampedNote(true);
+    }
+  }
+
+  async function submitScanPayload(payload, { isSample = false } = {}) {
     stopSpeech();
     setLoading(true);
     setError('');
     setManualTea(null);
+    setPartialConfirmedTea(null);
+    setStampToast(null);
+    setAlreadyStampedNote(false);
+    setLastScanIsSample(Boolean(isSample));
     try {
       const res = await fetch('/api/scan', {
         method: 'POST',
@@ -94,6 +139,18 @@ export default function ScanTab({
       }
       if (data.matchedEstate) {
         setSelectedEstate(data.matchedEstate);
+      }
+      if (data.matchType === 'exact' && data.tea?.estate) {
+        const outcome = earnStamp({
+          estate: data.tea.estate,
+          flush: data.tea.flush,
+          source: 'scan_exact',
+          confidence: data.extraction?.confidence,
+          demoMode: Boolean(demoMode || data.demo),
+          isSample: Boolean(isSample),
+          teas,
+        });
+        applyStampFeedback(outcome);
       }
     } catch (err) {
       setError(err.message || 'Scan failed. Please pick your tea manually below.');
@@ -154,7 +211,7 @@ export default function ScanTab({
     setFrontImage(null);
     setBackImage(null);
     setScanningPreview(scanHeroImg);
-    await submitScanPayload({ images: [] });
+    await submitScanPayload({ images: [] }, { isSample: false });
   }
 
   async function handleSampleTap(sample) {
@@ -163,6 +220,9 @@ export default function ScanTab({
     setError('');
     setScanResult(null);
     setManualTea(null);
+    setPartialConfirmedTea(null);
+    setStampToast(null);
+    setAlreadyStampedNote(false);
     setBackImage(null);
     setScanningPreview(sample.src);
     setLoading(true);
@@ -174,9 +234,12 @@ export default function ScanTab({
       const file = new File([blob], `${sample.id}.jpg`, { type: sample.mimeType });
       const compressed = await compressImage(file);
       setFrontImage(compressed);
-      await submitScanPayload({
-        images: [{ imageBase64: compressed.base64, mimeType: compressed.mimeType }],
-      });
+      await submitScanPayload(
+        {
+          images: [{ imageBase64: compressed.base64, mimeType: compressed.mimeType }],
+        },
+        { isSample: true }
+      );
     } catch (err) {
       setError(err.message || 'Could not scan sample packet.');
       setShowManual(true);
@@ -187,6 +250,9 @@ export default function ScanTab({
 
   function handleEstateChange(estate) {
     setSelectedEstate(estate);
+    setPartialConfirmedTea(null);
+    setStampToast(null);
+    setAlreadyStampedNote(false);
     const matches = teas.filter((t) => t.estate === estate);
     if (matches.length === 1) {
       setSelectedFlush(matches[0].flush);
@@ -201,6 +267,9 @@ export default function ScanTab({
     const targetEstate = estateOverride || selectedEstate;
     setSelectedEstate(targetEstate);
     setSelectedFlush(flush);
+    setPartialConfirmedTea(null);
+    setStampToast(null);
+    setAlreadyStampedNote(false);
     const found = teas.find((t) => t.estate === targetEstate && t.flush === flush);
     if (found) {
       setManualTea(found);
@@ -208,12 +277,37 @@ export default function ScanTab({
     }
   }
 
-  const activeTea = manualTea || (scanResult?.matchType === 'exact' ? scanResult.tea : null);
+  function handlePartialFlushConfirm(flush) {
+    const targetEstate = scanResult?.matchedEstate || '';
+    const found = teas.find((t) => t.estate === targetEstate && t.flush === flush);
+    if (!found) return;
+    setSelectedEstate(found.estate);
+    setSelectedFlush(flush);
+    setManualTea(null);
+    setPartialConfirmedTea(found);
+    setError('');
+    const outcome = earnStamp({
+      estate: found.estate,
+      flush,
+      source: 'scan_partial_confirmed',
+      demoMode: Boolean(demoMode || scanResult?.demo),
+      isSample: Boolean(lastScanIsSample),
+      teas,
+    });
+    applyStampFeedback(outcome);
+  }
+
+  const activeTea =
+    manualTea || partialConfirmedTea || (scanResult?.matchType === 'exact' ? scanResult.tea : null);
 
   function handleScanAnother() {
     stopSpeech();
     setScanResult(null);
     setManualTea(null);
+    setPartialConfirmedTea(null);
+    setLastScanIsSample(false);
+    setStampToast(null);
+    setAlreadyStampedNote(false);
     setFrontImage(null);
     setBackImage(null);
     setSelectedFlush('');
@@ -239,13 +333,54 @@ export default function ScanTab({
               onClick={() => {
                 setShowManual(true);
                 setManualTea(null);
+                setPartialConfirmedTea(null);
                 setScanResult(null);
+                setStampToast(null);
+                setAlreadyStampedNote(false);
               }}
             >
               Pick manually
             </button>
           )}
         </div>
+
+        {stampToast && (
+          <div className="passport-stamp-toast stamp-press-anim" role="status" aria-live="polite">
+            <span className="passport-toast-mark" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="12" cy="12" r="9" strokeDasharray="3 1.5" />
+                <path d="M8.5 12.2l2.3 2.3 4.8-4.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <div className="passport-toast-body">
+              <strong className="passport-toast-title">New stamp: {stampToast.estate}</strong>
+              <span className="passport-toast-sub">Added to your Tea Passport</span>
+            </div>
+            {onShareNewStamp && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm passport-toast-share"
+                onClick={() => onShareNewStamp(stampToast)}
+              >
+                Share
+              </button>
+            )}
+            <button
+              type="button"
+              className="passport-toast-close"
+              aria-label="Dismiss stamp notification"
+              onClick={() => setStampToast(null)}
+            >
+              ✕
+            </button>
+          </div>
+        )}
+
+        {alreadyStampedNote && !stampToast && (
+          <p className="passport-already-note" role="status">
+            Already in your passport
+          </p>
+        )}
 
         <TeaResultCard
           tea={activeTea}
@@ -260,6 +395,9 @@ export default function ScanTab({
           showFeedback={!manualTea && Boolean(scanResult)}
           onSelectTea={(nextTea) => {
             setManualTea(nextTea);
+            setPartialConfirmedTea(null);
+            setStampToast(null);
+            setAlreadyStampedNote(false);
             setSelectedEstate(nextTea.estate || '');
             setSelectedFlush(nextTea.flush || '');
           }}
@@ -479,7 +617,7 @@ export default function ScanTab({
                   key={flush}
                   type="button"
                   className="btn btn-chip"
-                  onClick={() => handleFlushPick(flush, scanResult.matchedEstate)}
+                  onClick={() => handlePartialFlushConfirm(flush)}
                 >
                   {formatFlush(flush)}
                 </button>

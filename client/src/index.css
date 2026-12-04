@@ -8,6 +8,7 @@
   --tea-green-soft: #2b664d;
   --tea-amber: #d98e04;
   --tea-amber-soft: #f7e8c9;
+  --stamp-red: #c8372d;
   --text-main: #222222;
   --text-muted: #5a625b;
   --border: #ddd5c4;
@@ -6541,4 +6542,91 @@ h3,
   .home-garden-tagline {
     font-size: 0.88rem;
   }
+}
+
+/* =========================================================
+   TEA PASSPORT SCAN TOAST & PRESS ANIMATION
+   ========================================================= */
+@keyframes passportStampPress {
+  0% {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.stamp-press-anim {
+  animation: passportStampPress 450ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-press-anim {
+    animation: none !important;
+  }
+}
+
+.passport-stamp-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fffdf8, #f7ecdc);
+  border: 1.5px solid rgba(200, 55, 45, 0.35);
+  box-shadow: 0 8px 22px rgba(200, 55, 45, 0.14);
+}
+
+.passport-toast-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(200, 55, 45, 0.1);
+  color: var(--stamp-red);
+  flex-shrink: 0;
+}
+
+.passport-toast-body {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.passport-toast-title {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  color: var(--stamp-red);
+}
+
+.passport-toast-sub {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.passport-toast-close {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  padding: 4px 6px;
+  cursor: pointer;
+  border-radius: 999px;
+}
+
+.passport-already-note {
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  align-self: flex-start;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--tea-green-soft);
+  background: var(--surface-sage);
+  border: 1px solid var(--sage-border);
 }

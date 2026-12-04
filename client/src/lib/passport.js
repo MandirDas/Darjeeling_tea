@@ -219,23 +219,23 @@ export function earnStamp({
   const existing = key ? current[key] || null : null;
 
   if (!VALID_SOURCES.has(source)) {
-    return { isNew: false, record: existing };
+    return { isNew: false, earned: false, record: existing };
   }
 
   const demoAllowed = isDemoOverrideEnabled(search);
   if ((demoMode || isSample) && !demoAllowed) {
-    return { isNew: false, record: existing };
+    return { isNew: false, earned: false, record: existing };
   }
 
   if (!key || !Array.isArray(teas)) {
-    return { isNew: false, record: existing };
+    return { isNew: false, earned: false, record: existing };
   }
 
   const matchingRows = teas.filter(
     (row) => row && !isUnverified(row.estate) && normalizeText(row.estate) === key
   );
   if (matchingRows.length === 0) {
-    return { isNew: false, record: existing };
+    return { isNew: false, earned: false, record: existing };
   }
 
   const canonicalEstate = String(matchingRows[0].estate).trim();
@@ -244,15 +244,15 @@ export function earnStamp({
   if (source === 'scan_exact') {
     const confNum = Number(confidence);
     if (!Number.isFinite(confNum) || confNum < 0.5) {
-      return { isNew: false, record: existing };
+      return { isNew: false, earned: false, record: existing };
     }
   } else if (source === 'scan_partial_confirmed') {
     if (!normFlush) {
-      return { isNew: false, record: existing };
+      return { isNew: false, earned: false, record: existing };
     }
     const flushRow = matchingRows.find((row) => normalizeText(row.flush) === normFlush);
     if (!flushRow) {
-      return { isNew: false, record: existing };
+      return { isNew: false, earned: false, record: existing };
     }
   }
 
@@ -273,7 +273,7 @@ export function earnStamp({
     };
     const nextMap = { ...current, [key]: updated };
     writeStore(nextMap, storage);
-    return { isNew: false, record: updated };
+    return { isNew: false, earned: true, record: updated };
   }
 
   const created = {
@@ -283,5 +283,5 @@ export function earnStamp({
   };
   const nextMap = { ...current, [key]: created };
   writeStore(nextMap, storage);
-  return { isNew: true, record: created };
+  return { isNew: true, earned: true, record: created };
 }
