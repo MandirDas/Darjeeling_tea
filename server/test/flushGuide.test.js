@@ -1,12 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  cleanDomainLabel,
   DARJEELING_ESTATE_ELEVATIONS,
+  extractHeritageFacts,
   getEffectiveBrewSpecs,
   getStandardFlushProfile,
   resolveEstateElevation,
   resolveEstateStory,
 } from '../../client/src/utils/flushGuide.js';
+import { buildEstateGroups } from '../../client/src/utils/discover.js';
+import { chatAboutTea } from '../lib/gemini.js';
 import { loadTeas } from '../lib/teas.js';
 
 test('getStandardFlushProfile tailors reference defaults to flush and tea_type', () => {
@@ -84,4 +88,56 @@ test('resolveEstateElevation and resolveEstateStory use catalog siblings and gar
   const storyFallback = resolveEstateStory(jungpanaFirst, diskTeas);
   assert.equal(storyFallback.isRef, true);
   assert.match(storyFallback.story, /Jungpana/i);
+});
+
+test('extractHeritageFacts, cleanDomainLabel, and Discover displayElevation work across catalog', () => {
+  const facts = extractHeritageFacts(
+    'Originally established as Bara Ringtong in 1864 in the Kurseong Valley.',
+    "Margaret's Hope"
+  );
+  assert.deepEqual(
+    facts.map((f) => f.label),
+    ['Est. 1864', 'Kurseong Valley']
+  );
+
+  assert.equal(cleanDomainLabel('https://in.teabox.com/products/castleton-spring'), 'in.teabox.com');
+  assert.equal(cleanDomainLabel('https://www.goldentipstea.in/products/x'), 'goldentipstea.in');
+
+  const diskTeas = loadTeas();
+  const groups = buildEstateGroups(diskTeas);
+  for (const g of groups) {
+    assert.ok(g.displayElevation, `Expected displayElevation for ${g.estate}`);
+  }
+  const makaibari = groups.find((g) => g.estate === 'Makaibari');
+  assert.equal(makaibari.elevationIsRef, true);
+  assert.equal(makaibari.displayElevation, DARJEELING_ESTATE_ELEVATIONS.Makaibari);
+});
+
+test('chatAboutTea produces structured infographic headline and visual steps in DEMO_MODE', async () => {
+  const diskTeas = loadTeas();
+  const badamtamFirst = diskTeas.find(
+    (t) => t.estate === 'Badamtam' && t.flush === 'first' && t.tea_type === 'Black Tea'
+  );
+  const brewReply = await chatAboutTea({
+    tea: badamtamFirst,
+    question: 'How should I brew this?',
+    catalog: diskTeas,
+    demoMode: true,
+  });
+  assert.equal(brewReply.intent, 'brew');
+  assert.ok(brewReply.headline);
+  assert.equal(Array.isArray(brewReply.steps), true);
+  assert.equal(brewReply.steps.length, 3);
+  assert.equal(brewReply.visualCard.type, 'brew');
+  assert.equal(brewReply.visualCard.steps.length, 3);
+
+  const pairReply = await chatAboutTea({
+    tea: badamtamFirst,
+    question: 'What food pairs well?',
+    catalog: diskTeas,
+    demoMode: true,
+  });
+  assert.equal(pairReply.intent, 'pairing');
+  assert.equal(pairReply.steps.length, 3);
+  assert.equal(pairReply.visualCard.steps.length, 3);
 });

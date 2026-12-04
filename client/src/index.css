@@ -4445,3 +4445,376 @@ h3,
   background: #172f25;
   border-color: #365f4d;
 }
+
+/* =========================================================
+   v4 — Topographic Atlas, Heritage Chips & Visual Chatbot
+   ========================================================= */
+
+/* Multi-Contour Topographic Origin Chart */
+.topo-atlas-stage {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #f3f7f0 0%, #faf8f1 100%);
+}
+
+.topo-backdrop-hill {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 52%;
+  object-fit: cover;
+  object-position: bottom center;
+  opacity: 0.24;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.topo-altitude-svg {
+  position: relative;
+  z-index: 1;
+}
+
+.topo-iso-line {
+  stroke: rgba(31, 77, 58, 0.22);
+  stroke-width: 1.1;
+  stroke-dasharray: 4 3;
+}
+
+.topo-iso-line.is-faint {
+  stroke: rgba(31, 77, 58, 0.12);
+  stroke-dasharray: 2 3;
+}
+
+.topo-compass {
+  color: var(--tea-green);
+}
+
+.heritage-facts-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.68rem 0 0.52rem;
+}
+
+.heritage-fact-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.24rem 0.58rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--tea-green);
+  background: rgba(235, 242, 232, 0.85);
+  border: 1px solid rgba(31, 77, 58, 0.14);
+}
+
+.heritage-fact-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--amber);
+}
+
+/* Compact Domain Chips (Replaces raw wrapped URLs) */
+.source-pill-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  margin-top: 0.25rem;
+}
+
+.source-domain-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.22rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--tea-green);
+  background: rgba(235, 242, 232, 0.75);
+  border: 1px solid rgba(31, 77, 58, 0.15);
+  text-decoration: none;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.source-domain-chip:hover {
+  border-color: var(--tea-green);
+  background: #e6efe2;
+}
+
+/* Discover Garden Atlas Topographic List Cards */
+.discover-card {
+  position: relative;
+  overflow: hidden;
+  padding: 0.9rem;
+}
+
+.atlas-card-topo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 62%;
+  height: 78px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.discover-card .discover-head {
+  position: relative;
+  z-index: 1;
+}
+
+.discover-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+}
+
+.discover-title-row .estate-title {
+  margin: 0;
+  font-size: 1.24rem;
+  line-height: 1.15;
+}
+
+.discover-title-row .elevation-pill-badge {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  padding: 0.16rem 0.5rem;
+}
+
+.discover-flush-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.32rem;
+  margin-top: 0.38rem;
+}
+
+.flush-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.48rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: #f5ebd1;
+  color: #6b4704;
+}
+
+.discover-sensory-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+  margin-top: 0.46rem;
+}
+
+.discover-flavor-line {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 0.84rem;
+  color: var(--tea-green);
+  line-height: 1.25;
+}
+
+.atlas-detail-horizon {
+  position: relative;
+}
+
+.atlas-hill-overlay {
+  position: absolute;
+  inset: auto 0 0 0;
+  width: 100%;
+  height: 55%;
+  object-fit: cover;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Discover Harvest Lots — Floating Heart Button */
+.variant-row {
+  position: relative;
+  display: block;
+}
+
+.variant-open-btn {
+  width: 100%;
+  padding: 0.7rem 2.75rem 0.7rem 0.85rem;
+  gap: 0.3rem;
+}
+
+.variant-heart-btn {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--sage-border);
+  background: #ffffff;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  cursor: pointer;
+  z-index: 2;
+  transition: transform 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.variant-heart-btn.saved {
+  background: #fdf2ec;
+  border-color: #d97a54;
+  color: #c24b24;
+}
+
+.variant-flavors-italic {
+  font-family: var(--font-display);
+  font-style: italic;
+  color: var(--tea-green);
+  font-size: 0.84rem;
+}
+
+/* Visual-First Chiya Concierge Chat Infographics */
+.chat-vc-hero-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.72rem;
+  padding-bottom: 0.48rem;
+  border-bottom: 1px solid rgba(31, 77, 58, 0.1);
+}
+
+.chat-vc-hero-art {
+  width: 62px;
+  height: 68px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.chat-vc-hero-art.is-pairing {
+  width: 72px;
+  height: 52px;
+}
+
+.chat-vc-hero-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
+.chat-step-rail {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.36rem;
+  margin-top: 0.48rem;
+}
+
+.chat-step-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.16rem;
+  padding: 0.44rem 0.28rem;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.86);
+  border: 1px solid rgba(31, 77, 58, 0.1);
+}
+
+.chat-step-img-icon {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+.chat-step-svg-icon {
+  color: var(--tea-green);
+}
+
+.chat-step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.05rem;
+  min-width: 0;
+}
+
+.chat-step-label {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.chat-step-val {
+  font-size: 0.71rem;
+  line-height: 1.2;
+  color: var(--tea-green);
+}
+
+.chat-visual-origin-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.chat-headline {
+  margin: 0.25rem 0 0.2rem;
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--tea-green);
+}
+
+/* Dark Card Parity for v4 */
+.result-card-dark .topo-atlas-stage {
+  background: linear-gradient(180deg, #132920 0%, #193328 100%);
+  border-color: #2c5141;
+}
+
+.result-card-dark .topo-backdrop-hill {
+  opacity: 0.16;
+}
+
+.result-card-dark .topo-iso-line {
+  stroke: rgba(168, 193, 177, 0.24);
+}
+
+.result-card-dark .topo-iso-line.is-faint {
+  stroke: rgba(168, 193, 177, 0.13);
+}
+
+.result-card-dark .topo-compass {
+  color: #a8c1b1;
+}
+
+.result-card-dark .heritage-fact-chip,
+.result-card-dark .source-domain-chip {
+  background: #1a3328;
+  border-color: #305847;
+  color: #e6efe7;
+}
+
+.result-card-dark .source-domain-chip:hover {
+  background: #234335;
+}
+
+@media (max-width: 400px) {
+  .chat-step-rail {
+    grid-template-columns: 1fr;
+  }
+
+  .chat-step-tile {
+    flex-direction: row;
+    text-align: left;
+    gap: 0.5rem;
+    padding: 0.4rem 0.55rem;
+  }
+}

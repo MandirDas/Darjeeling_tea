@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
+import brewPourImg from '../assets/brand/brew-pour.png';
 import brewRitualImg from '../assets/brand/brew-ritual.png';
+import pairingPlateImg from '../assets/brand/pairing-plate.png';
 import himalayaPeaksImg from '../assets/share/himalaya-peaks.png';
 import iconCupImg from '../assets/share/icon-cup.png';
 import iconLeafImg from '../assets/share/icon-leaf.png';
 import iconTempImg from '../assets/share/icon-temp.png';
 import iconTimeImg from '../assets/share/icon-time.png';
+import teaSprigImg from '../assets/share/tea-sprig.png';
 import { loadBookmarks } from '../utils/bookmarks.js';
-import { getEffectiveBrewSpecs } from '../utils/flushGuide.js';
+import { getEffectiveBrewSpecs, resolveEstateElevation } from '../utils/flushGuide.js';
 import {
   formatFlush,
   formatList,
@@ -21,11 +24,66 @@ import { clearTeaChat, loadTasteProfile, loadTeaChat, saveTeaChat } from '../uti
 const SUGGESTED_QUESTIONS = [
   { id: 'brew', label: 'How to brew', query: 'How should I brew this?' },
   { id: 'pairing', label: 'Food pairing', query: 'What food pairs well?' },
-  { id: 'taste', label: 'Taste fit', query: 'Does this fit my taste?' },
+  { id: 'taste', label: 'Taste & cup', query: 'What does it taste like?' },
+  { id: 'origin', label: 'Garden origin', query: 'Tell me about the garden origin' },
   { id: 'rec', label: 'Bolder pick', query: 'Recommend a bolder tea' },
 ];
 
-function ChatVisualCard({ card }) {
+const STEP_IMG_ASSETS = {
+  temp: iconTempImg,
+  time: iconTimeImg,
+  leaf: iconLeafImg,
+  cup: iconCupImg,
+};
+
+function StepBadgeIcon({ name }) {
+  const assetSrc = STEP_IMG_ASSETS[name];
+  if (assetSrc) {
+    return <img src={assetSrc} alt="" className="chat-step-img-icon" aria-hidden="true" />;
+  }
+  if (name === 'food') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="chat-step-svg-icon" aria-hidden="true">
+        <circle cx="12" cy="12" r="8" />
+        <path d="M9 10c1.5-2 4.5-2 6 0M8 14h8" />
+      </svg>
+    );
+  }
+  if (name === 'mountain') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="chat-step-svg-icon" aria-hidden="true">
+        <path d="M3 19L10 6l4 7 3-4 4 10H3z" />
+      </svg>
+    );
+  }
+  if (name === 'aroma') {
+    return (
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="chat-step-svg-icon" aria-hidden="true">
+        <path d="M9 4c-1 2 1 3.5 0 6M15 4c-1 2 1 3.5 0 6M4 15c3-2 13-2 16 0" />
+      </svg>
+    );
+  }
+  return <img src={teaSprigImg} alt="" className="chat-step-img-icon" aria-hidden="true" />;
+}
+
+function ChatStepRail({ steps }) {
+  if (!Array.isArray(steps) || steps.length === 0) return null;
+  return (
+    <div className="chat-step-rail" aria-label="Visual step breakdown">
+      {steps.map((step, idx) => (
+        <div key={`${step.label}-${idx}`} className="chat-step-tile">
+          <StepBadgeIcon name={step.icon} />
+          <div className="chat-step-text">
+            <span className="chat-step-label">{step.label}</span>
+            <strong className="chat-step-val">{step.value}</strong>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ChatVisualCard({ card, allTeas = [] }) {
   if (!card || !card.type) return null;
 
   if (card.type === 'brew') {
@@ -41,10 +99,16 @@ function ChatVisualCard({ card }) {
 
     return (
       <div className="chat-visual-card chat-visual-brew" aria-label="Brewing infographic summary">
-        <div className="chat-vc-head">
-          <img src={iconCupImg} alt="" className="chat-vc-head-icon" aria-hidden="true" />
-          <span className="chat-vc-title">Steep Ritual</span>
-          <span className="chat-vc-sub">{milkBadge}</span>
+        <div className="chat-vc-hero-banner">
+          <img
+            src={brewPourImg}
+            alt="Pouring golden Darjeeling tea from kettle"
+            className="chat-vc-hero-art"
+          />
+          <div className="chat-vc-hero-copy">
+            <span className="chat-vc-title">{card.headline || 'Steep Ritual'}</span>
+            <span className="chat-vc-sub">{milkBadge}</span>
+          </div>
         </div>
 
         <div className="chat-brew-metrics">
@@ -65,15 +129,7 @@ function ChatVisualCard({ card }) {
           </div>
         </div>
 
-        <div className="chat-ritual-flow" aria-hidden="true">
-          <span className="ritual-step">1. Warm cup</span>
-          <span className="ritual-arrow">&rarr;</span>
-          <span className="ritual-step">
-            2. Steep {specs.timeIsRef ? `~${specs.time}m` : `${specs.time}m`}
-          </span>
-          <span className="ritual-arrow">&rarr;</span>
-          <span className="ritual-step">3. Strain &amp; sip</span>
-        </div>
+        <ChatStepRail steps={card.steps} />
       </div>
     );
   }
@@ -89,21 +145,25 @@ function ChatVisualCard({ card }) {
 
     return (
       <div className="chat-visual-card chat-visual-pairing" aria-label="Serving and pairing card">
-        <img
-          src={brewRitualImg}
-          alt="Darjeeling tea service & pairing"
-          className="chat-pairing-art"
-        />
-        <div className="chat-pairing-meta">
-          <span className="chat-vc-title">Serving &amp; Pairing</span>
-          <div className="chat-vc-pills">
-            {milkLabel && <span className="chat-vc-pill">{milkLabel}</span>}
-            {timeLabel && <span className="chat-vc-pill">{timeLabel}</span>}
-            {goals.map((g) => (
-              <span key={g} className="chat-vc-pill">{g}</span>
-            ))}
+        <div className="chat-vc-hero-banner is-pairing">
+          <img
+            src={pairingPlateImg}
+            alt="Darjeeling tea with shortbread, citrus, and toasted almonds"
+            className="chat-vc-hero-art is-pairing"
+          />
+          <div className="chat-vc-hero-copy">
+            <span className="chat-vc-title">{card.headline || 'Serving & Pairings'}</span>
+            <div className="chat-vc-pills">
+              {milkLabel && <span className="chat-vc-pill">{milkLabel}</span>}
+              {timeLabel && <span className="chat-vc-pill">{timeLabel}</span>}
+              {goals.map((g) => (
+                <span key={g} className="chat-vc-pill">{g}</span>
+              ))}
+            </div>
           </div>
         </div>
+
+        <ChatStepRail steps={card.steps} />
       </div>
     );
   }
@@ -113,10 +173,15 @@ function ChatVisualCard({ card }) {
     const swatch = hasLiquor ? getLiquorSwatchColor(card.liquor_color) : null;
     const strength = toRating(card.strength_1to5);
     const flavors = formatList(card.flavor_notes).slice(0, 3);
-    if (!hasLiquor && !strength && flavors.length === 0) return null;
+    const hasSteps = Array.isArray(card.steps) && card.steps.length > 0;
+    if (!hasLiquor && !strength && flavors.length === 0 && !hasSteps) return null;
 
     return (
       <div className="chat-visual-card chat-visual-taste" aria-label="Tasting visual card">
+        <div className="chat-vc-head">
+          <img src={iconCupImg} alt="" className="chat-vc-head-icon" aria-hidden="true" />
+          <span className="chat-vc-title">{card.headline || 'Cup Character'}</span>
+        </div>
         {(hasLiquor || strength) && (
           <div className="chat-taste-top">
             {hasLiquor && (
@@ -145,21 +210,26 @@ function ChatVisualCard({ card }) {
             ))}
           </div>
         )}
+        <ChatStepRail steps={card.steps} />
       </div>
     );
   }
 
   if (card.type === 'origin') {
+    const elevInfo = resolveEstateElevation(card, allTeas);
     return (
-      <div className="chat-visual-card chat-visual-origin" aria-label="Garden origin summary">
-        <img src={himalayaPeaksImg} alt="" className="chat-origin-peaks" aria-hidden="true" />
-        <div className="chat-origin-info">
-          <span className="chat-vc-title">{formatValue(card.estate)}</span>
-          <span className="chat-vc-sub">
-            {formatFlush(card.flush)}
-            {!isUnverified(card.elevation_m) ? ` · ${card.elevation_m} m` : ''}
-          </span>
+      <div className="chat-visual-card chat-visual-origin-wrap" aria-label="Garden origin summary">
+        <div className="chat-visual-origin">
+          <img src={himalayaPeaksImg} alt="" className="chat-origin-peaks" aria-hidden="true" />
+          <div className="chat-origin-info">
+            <span className="chat-vc-title">{card.headline || formatValue(card.estate)}</span>
+            <span className="chat-vc-sub">
+              {formatFlush(card.flush)}
+              {elevInfo.elevation ? ` · ${elevInfo.isRef ? '~' : ''}${elevInfo.elevation} m ASL` : ''}
+            </span>
+          </div>
         </div>
+        <ChatStepRail steps={card.steps} />
       </div>
     );
   }
@@ -167,7 +237,7 @@ function ChatVisualCard({ card }) {
   return null;
 }
 
-export default function TeaChatBox({ tea, onSelectTea = null }) {
+export default function TeaChatBox({ tea, teas = [], onSelectTea = null }) {
   const teaKey = useMemo(() => getTeaKey(tea), [tea]);
 
   const [messages, setMessages] = useState(() => loadTeaChat(teaKey));
@@ -227,6 +297,8 @@ export default function TeaChatBox({ tea, onSelectTea = null }) {
         role: 'assistant',
         text: data.reply,
         intent: data.intent || null,
+        headline: data.headline || '',
+        steps: Array.isArray(data.steps) ? data.steps : [],
         highlights: Array.isArray(data.highlights) ? data.highlights : [],
         visualCard: data.visualCard || null,
         suggestedTeas: Array.isArray(data.suggestedTeas) ? data.suggestedTeas : [],
@@ -261,7 +333,7 @@ export default function TeaChatBox({ tea, onSelectTea = null }) {
           <img src={brewRitualImg} alt="" className="chat-head-thumb" aria-hidden="true" />
           <div>
             <h3 className="section-heading">Chiya Concierge</h3>
-            <p className="chat-sub">Brew rituals, pairings &amp; catalog swaps</p>
+            <p className="chat-sub">Visual brew rituals, pairings &amp; swaps</p>
           </div>
         </div>
         {messages.length > 0 && (
@@ -302,7 +374,11 @@ export default function TeaChatBox({ tea, onSelectTea = null }) {
           {messages.map((msg, idx) => (
             <div key={idx} className={`chat-bubble ${msg.role}`}>
               <span className="chat-role">{msg.role === 'user' ? 'You' : 'Chiya Guide'}</span>
-              {msg.visualCard && <ChatVisualCard card={msg.visualCard} />}
+              {msg.visualCard && <ChatVisualCard card={msg.visualCard} allTeas={teas} />}
+              {!msg.visualCard && msg.headline && (
+                <p className="chat-headline">{msg.headline}</p>
+              )}
+              {!msg.visualCard && <ChatStepRail steps={msg.steps} />}
               <p className="chat-text">{msg.text}</p>
 
               {Array.isArray(msg.highlights) && msg.highlights.length > 0 && (

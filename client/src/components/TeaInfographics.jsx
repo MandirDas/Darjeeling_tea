@@ -7,6 +7,7 @@ import iconTimeImg from '../assets/share/icon-time.png';
 import iconVerifiedImg from '../assets/share/icon-verified.png';
 import teaHillTopImg from '../assets/share/tea-hill-top.png';
 import {
+  extractHeritageFacts,
   getEffectiveBrewSpecs,
   getStandardFlushProfile,
   resolveEstateElevation,
@@ -732,36 +733,43 @@ export function EstateOriginInfographic({
   const storyFallback = resolveEstateStory(tea, allTeas);
   const displayedStory =
     story && story !== naLabel ? story : storyFallback.story || naLabel;
+  const heritageFacts = extractHeritageFacts(displayedStory, tea?.estate);
 
-  // Calibrated slope coordinates with generous left padding (x=54..332) so "1,000m"/"1,800m" never clip!
+  // Calibrated slope coordinates across undulating contour strata (x=54..332)
   const mapElevX = (m) => {
     const clamped = Math.max(400, Math.min(2300, m));
     return 54 + ((clamped - 400) / 1900) * 276;
   };
   const mapSlopeY = (m) => {
     const clamped = Math.max(400, Math.min(2300, m));
-    return 78 - ((clamped - 400) / 1900) * 52;
+    return 86 - ((clamped - 400) / 1900) * 56;
   };
 
   return (
     <section className="story-box">
       <div className="story-header">
-        <h3 className="section-heading">Origin &amp; Story</h3>
+        <h3 className="section-heading">Origin &amp; Topography</h3>
         <span className="elevation-pill-badge">
           {elevInfo.elevation
-            ? `${elevInfo.isRef ? '~' : ''}${elevInfo.elevation} m ASL${elevInfo.isRef ? ` (${elevInfo.label})` : ''}`
+            ? `${elevInfo.isRef ? '~' : ''}${elevInfo.elevation} m ASL`
             : `Elevation: ${naLabel}`}
         </span>
       </div>
 
-      {/* Draw full slope chart when elevation is verified; otherwise render serene mountain silhouette horizon */}
+      {/* Multi-contour Himalayan topography profile layered with watercolor ridge silhouette */}
       {elevRange ? (
-        <div className="altitude-chart-wrap" aria-hidden="true">
-          <svg className="altitude-svg" viewBox="0 0 360 102" preserveAspectRatio="xMidYMid meet">
+        <div className="altitude-chart-wrap topo-atlas-stage" aria-hidden="true">
+          <img src={teaHillTopImg} alt="" className="topo-backdrop-hill" />
+          <svg className="altitude-svg topo-altitude-svg" viewBox="0 0 360 116" preserveAspectRatio="xMidYMid meet">
             <defs>
               <linearGradient id={`slope-${uid}`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#2b664d" stopOpacity="0.32" />
-                <stop offset="100%" stopColor="#2b664d" stopOpacity="0.05" />
+                <stop offset="0%" stopColor="#1f4d3a" stopOpacity="0.28" />
+                <stop offset="100%" stopColor="#1f4d3a" stopOpacity="0.03" />
+              </linearGradient>
+              <linearGradient id={`ridge-${uid}`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#4f7c66" stopOpacity="0.6" />
+                <stop offset="60%" stopColor="#1f4d3a" stopOpacity="0.95" />
+                <stop offset="100%" stopColor="#163b2c" stopOpacity="0.85" />
               </linearGradient>
             </defs>
 
@@ -772,7 +780,7 @@ export function EstateOriginInfographic({
               const y = mapSlopeY(mark.m);
               return (
                 <g key={mark.m}>
-                  <line x1="50" y1={y} x2="346" y2={y} className="alt-grid-line" />
+                  <line x1="50" y1={y} x2="344" y2={y} className="alt-grid-line" />
                   <text x="45" y={y + 3} textAnchor="end" className="alt-grid-label">
                     {mark.label}
                   </text>
@@ -780,24 +788,45 @@ export function EstateOriginInfographic({
               );
             })}
 
+            {/* Layered contour strata lines evocative of Darjeeling ridge survey maps */}
             <path
-              d="M52 78 L98 54 L144 62 L196 34 L246 46 L296 22 L346 34 L346 84 L52 84 Z"
+              d="M52 88 C92 78, 128 60, 168 68 C210 76, 250 38, 296 44 C320 47, 336 40, 346 46"
+              fill="none"
+              className="topo-iso-line"
+            />
+            <path
+              d="M52 78 C96 64, 134 50, 178 58 C222 66, 260 32, 304 34 C324 35, 338 30, 346 36"
+              fill="none"
+              className="topo-iso-line is-faint"
+            />
+            <path
+              d="M52 94 C112 88, 180 76, 246 66 C292 59, 326 52, 346 56 L346 96 L52 96 Z"
               fill={`url(#slope-${uid})`}
               opacity="0.45"
             />
+
+            {/* Primary calibrated ridge curve */}
             <path
-              d="M54 78 L330 26 L346 31 L346 84 L54 84 Z"
+              d="M54 86 C115 74, 170 60, 224 48 C272 37, 304 30, 332 28 L346 33 L346 96 L54 96 Z"
               fill={`url(#slope-${uid})`}
             />
             <path
-              d="M54 78 L330 26 L346 31"
+              d="M54 86 C115 74, 170 60, 224 48 C272 37, 304 30, 332 28 L346 33"
               fill="none"
+              stroke={`url(#ridge-${uid})`}
               className="alt-ridge-stroke"
             />
 
-            <text x="58" y="95" className="alt-place-label">Foothills</text>
-            <text x="192" y="95" textAnchor="middle" className="alt-place-label">Mid-Slope</text>
-            <text x="336" y="95" textAnchor="end" className="alt-place-label">Ghum Ridge</text>
+            {/* Mini Cartographic Compass */}
+            <g className="topo-compass" transform="translate(332, 16)" opacity="0.58">
+              <circle cx="0" cy="0" r="8" fill="none" stroke="currentColor" strokeWidth="0.9" />
+              <path d="M0 -5 L1.8 1 L0 -0.5 L-1.8 1 Z" fill="currentColor" />
+              <text x="0" y="-10" textAnchor="middle" fontSize="6" fontWeight="700" fill="currentColor">N</text>
+            </g>
+
+            <text x="58" y="108" className="alt-place-label">Foothills</text>
+            <text x="192" y="108" textAnchor="middle" className="alt-place-label">Valley Slopes</text>
+            <text x="336" y="108" textAnchor="end" className="alt-place-label">Ghum Ridge</text>
 
             {elevRange.isRange ? (
               <g>
@@ -809,11 +838,11 @@ export function EstateOriginInfographic({
                   return (
                     <>
                       <line x1={x1} y1={y1} x2={x2} y2={y2} className="alt-span-band" />
-                      <line x1={x1} y1={y1} x2={x1} y2="83" className="alt-drop-line" />
-                      <line x1={x2} y1={y2} x2={x2} y2="83" className="alt-drop-line" />
+                      <line x1={x1} y1={y1} x2={x1} y2="95" className="alt-drop-line" />
+                      <line x1={x2} y1={y2} x2={x2} y2="95" className="alt-drop-line" />
                       <circle cx={x1} cy={y1} r="4" className="alt-pin-core" />
                       <circle cx={x2} cy={y2} r="4" className="alt-pin-core" />
-                      <text x={(x1 + x2) / 2} y={Math.min(y1, y2) - 8} textAnchor="middle" className="alt-pin-label">
+                      <text x={(x1 + x2) / 2} y={Math.min(y1, y2) - 9} textAnchor="middle" className="alt-pin-label">
                         {elevRange.min}–{elevRange.max}m Zone
                       </text>
                     </>
@@ -827,10 +856,10 @@ export function EstateOriginInfographic({
                   const py = mapSlopeY(elevRange.mid);
                   return (
                     <>
-                      <line x1={px} y1={py} x2={px} y2="83" className="alt-drop-line" />
+                      <line x1={px} y1={py} x2={px} y2="95" className="alt-drop-line" />
                       <circle cx={px} cy={py} r="10" className="alt-pin-pulse" />
                       <circle cx={px} cy={py} r="4.6" className="alt-pin-core" />
-                      <text x={Math.min(305, Math.max(85, px))} y={py - 10} textAnchor="middle" className="alt-pin-label">
+                      <text x={Math.min(295, Math.max(85, px))} y={py - 10} textAnchor="middle" className="alt-pin-label">
                         {elevRange.mid}m
                       </text>
                     </>
@@ -843,6 +872,17 @@ export function EstateOriginInfographic({
       ) : (
         <div className="origin-scenic-strip" aria-hidden="true">
           <img src={himalayaPeaksImg} alt="" className="origin-scenic-img" />
+        </div>
+      )}
+
+      {heritageFacts.length > 0 && (
+        <div className="heritage-facts-row" aria-label="Estate heritage highlights">
+          {heritageFacts.map((fact) => (
+            <span key={fact.label} className="heritage-fact-chip">
+              <span className="heritage-fact-dot" aria-hidden="true" />
+              {fact.label}
+            </span>
+          ))}
         </div>
       )}
 

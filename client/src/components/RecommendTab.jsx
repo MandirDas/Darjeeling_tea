@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { getEffectiveBrewSpecs } from '../utils/flushGuide.js';
 import {
   formatFlush,
   formatList,
@@ -379,6 +380,7 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
           const flavors = formatList(tea.flavor_notes);
           const strength = toRating(tea.strength_1to5);
           const swatch = getLiquorSwatchColor(tea.liquor_color);
+          const brewSpecs = getEffectiveBrewSpecs(tea);
           return (
             <article key={`${tea.estate}-${tea.flush}-${idx}`} className="card rec-pick-card">
               <div className="rec-card-head">
@@ -421,12 +423,12 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
                     {strength}/5
                   </span>
                 )}
-                {!isUnverified(tea.brew_temp_c) && (
-                  <span className="mini-stat-chip">{tea.brew_temp_c}°C</span>
-                )}
-                {!isUnverified(tea.brew_time_min) && (
-                  <span className="mini-stat-chip">{tea.brew_time_min}m</span>
-                )}
+                <span className={`mini-stat-chip ${brewSpecs.tempIsRef ? 'is-ref' : ''}`}>
+                  {brewSpecs.tempIsRef ? `~${brewSpecs.temp}°C` : `${brewSpecs.temp}°C`}
+                </span>
+                <span className={`mini-stat-chip ${brewSpecs.timeIsRef ? 'is-ref' : ''}`}>
+                  {brewSpecs.timeIsRef ? `~${brewSpecs.time}m` : `${brewSpecs.time}m`}
+                </span>
                 <SeasonBadge flush={tea.flush} compact />
               </div>
 
@@ -461,7 +463,7 @@ export default function RecommendTab({ teas = [], savedKeys = [], onToggleBookma
           onOpenTea={(tea, sourceLabel) => setSelectedTeaItem({ tea, sourceLabel })}
         />
 
-        {shareTea && <ShareCardModal tea={shareTea} onClose={() => setShareTea(null)} />}
+        {shareTea && <ShareCardModal tea={shareTea} teas={teas} onClose={() => setShareTea(null)} />}
       </div>
     );
   }

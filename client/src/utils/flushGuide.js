@@ -196,3 +196,56 @@ export function resolveEstateStory(tea, catalog = []) {
   }
   return { story: '', isRef: false };
 }
+
+/**
+ * Extracts crisp visual heritage chips (founded year, valley/subregion, method) from estate text
+ * so origin cards don't rely solely on a text blockquote.
+ */
+export function extractHeritageFacts(story, estate = '') {
+  const facts = [];
+  const text = String(story || '');
+  if (!text || text.toUpperCase() === 'UNVERIFIED') return facts;
+
+  const yearMatch = text.match(/\b(?:established|founded|started|circa|since|in)\s+(?:in\s+)?(1[89]\d{2}|20[0-2]\d)\b/i);
+  if (yearMatch) {
+    facts.push({ kind: 'year', label: `Est. ${yearMatch[1]}` });
+  }
+
+  const valleyPatterns = [
+    { rx: /kurseong/i, label: 'Kurseong Valley' },
+    { rx: /lebong/i, label: 'Lebong Slope' },
+    { rx: /sonada/i, label: 'Sonada Hills' },
+    { rx: /mirik/i, label: 'Mirik Valley' },
+    { rx: /pankhabari/i, label: 'Pankhabari Ridge' },
+    { rx: /darjeeling town/i, label: 'Darjeeling Ridge' },
+  ];
+  const matchedValley = valleyPatterns.find((p) => p.rx.test(text));
+  if (matchedValley) {
+    facts.push({ kind: 'place', label: matchedValley.label });
+  } else if (/singell/i.test(estate)) {
+    facts.push({ kind: 'place', label: 'Kurseong Valley' });
+  }
+
+  if (/biodynamic/i.test(text)) {
+    facts.push({ kind: 'leaf', label: 'Biodynamic Garden' });
+  } else if (/organic/i.test(text)) {
+    facts.push({ kind: 'leaf', label: 'Organic Lot' });
+  } else if (/muscatel/i.test(text)) {
+    facts.push({ kind: 'cup', label: 'Muscatel Reserve' });
+  }
+
+  return facts.slice(0, 3);
+}
+
+/**
+ * Compact domain display ("https://in.teabox.com/products/..." -> "in.teabox.com") for visual source chips.
+ */
+export function cleanDomainLabel(url) {
+  try {
+    const host = new URL(String(url || '')).hostname.replace(/^www\./i, '');
+    return host || 'Source';
+  } catch {
+    return 'Source';
+  }
+}
+

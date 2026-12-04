@@ -28,7 +28,7 @@ export default function SeasonBadge({ flush = null, flushes = null, compact = fa
           </span>
         )}
       </div>
-      {info.helperText && <p className="season-helper-line">{info.helperText}</p>}
+      {!compact && info.helperText && <p className="season-helper-line">{info.helperText}</p>}
     </div>
   );
 }

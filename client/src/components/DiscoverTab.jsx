@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import himalayaPeaksImg from '../assets/share/himalaya-peaks.png';
+import teaHillTopImg from '../assets/share/tea-hill-top.png';
 import teaSprigImg from '../assets/share/tea-sprig.png';
 import { buildEstateGroups } from '../utils/discover.js';
-import { getEffectiveBrewSpecs } from '../utils/flushGuide.js';
+import { cleanDomainLabel, getEffectiveBrewSpecs } from '../utils/flushGuide.js';
 import {
   formatFlush,
   formatList,
@@ -103,15 +104,21 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
         <section className="card discover-detail-card">
           <div className="atlas-detail-horizon" aria-hidden="true">
             <img src={himalayaPeaksImg} alt="" className="atlas-peaks-img" />
+            <img src={teaHillTopImg} alt="" className="atlas-hill-overlay" />
           </div>
 
           <div className="discover-head">
             <EstateThumb src={activeEstateGroup.imageUrl} alt={`${activeEstateGroup.estate} packet`} />
             <div className="discover-head-info">
-              <h2 className="estate-title">{activeEstateGroup.estate}</h2>
-              <p className="elevation-pill-badge inline-elev">
-                {activeEstateGroup.elevation ? `${activeEstateGroup.elevation} m ASL` : 'Elevation unlisted'}
-              </p>
+              <div className="discover-title-row">
+                <h2 className="estate-title">{activeEstateGroup.estate}</h2>
+                {activeEstateGroup.displayElevation && (
+                  <span className="elevation-pill-badge inline-elev">
+                    {activeEstateGroup.elevationIsRef ? '~' : ''}
+                    {activeEstateGroup.displayElevation} m ASL
+                  </span>
+                )}
+              </div>
               <div className="chip-row estate-flushes">
                 {activeEstateGroup.flushes.map((f) => (
                   <span key={f} className="flush-pill">
@@ -123,6 +130,16 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
           </div>
 
           <div className="story-box estate-detail-story">
+            {activeEstateGroup.heritageFacts?.length > 0 && (
+              <div className="heritage-facts-row">
+                {activeEstateGroup.heritageFacts.map((fact) => (
+                  <span key={fact.label} className="heritage-fact-chip">
+                    <span className="heritage-fact-dot" aria-hidden="true" />
+                    {fact.label}
+                  </span>
+                ))}
+              </div>
+            )}
             <blockquote className="estate-story-quote">
               <p className="story-text">
                 {activeEstateGroup.story || 'Verified estate history not available yet.'}
@@ -187,15 +204,17 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
                       <span className={`mini-stat-chip ${brewSpecs.timeIsRef ? 'is-ref' : ''}`}>
                         {brewSpecs.timeIsRef ? `~${brewSpecs.time}m` : `${brewSpecs.time}m`}
                       </span>
+                      <SeasonBadge flush={row.flush} compact />
                     </div>
                     {flavors.length > 0 && (
-                      <span className="variant-meta">{flavors.slice(0, 3).join(', ')}</span>
+                      <span className="variant-meta variant-flavors-italic">
+                        {flavors.slice(0, 3).join(' · ')}
+                      </span>
                     )}
-                    <SeasonBadge flush={row.flush} compact />
                   </button>
                   <button
                     type="button"
-                    className={`bookmark-btn ${isSaved ? 'saved' : ''}`}
+                    className={`variant-heart-btn ${isSaved ? 'saved' : ''}`}
                     aria-pressed={isSaved}
                     aria-label={isSaved ? 'Remove bookmark' : 'Save tea bookmark'}
                     onClick={() => onToggleBookmark(row)}
@@ -208,18 +227,21 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
           </div>
 
           <footer className="sources-row estate-detail-sources">
-            <span className="field-label">Sources: </span>
+            <span className="field-label">Verified Sources</span>
             {activeEstateGroup.sources.length > 0 ? (
-              <span className="source-links">
-                {activeEstateGroup.sources.map((url, idx) => (
-                  <span key={url}>
-                    {idx > 0 ? ', ' : ''}
-                    <a href={url} target="_blank" rel="noreferrer">
-                      {url}
-                    </a>
-                  </span>
+              <div className="source-pill-list">
+                {activeEstateGroup.sources.map((url) => (
+                  <a
+                    key={url}
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="source-domain-chip"
+                  >
+                    {cleanDomainLabel(url)} ↗
+                  </a>
                 ))}
-              </span>
+              </div>
             ) : (
               <span className="muted-inline">Not available</span>
             )}
@@ -296,26 +318,53 @@ export default function DiscoverTab({ teas, savedKeys, onToggleBookmark }) {
             className="card discover-card estate-summary-btn"
             onClick={() => setSelectedEstateName(group.estate)}
           >
+            <svg className="atlas-card-topo" viewBox="0 0 220 90" preserveAspectRatio="none" aria-hidden="true">
+              <path d="M10 85 C55 52, 95 66, 138 36 C170 14, 198 24, 224 8" fill="none" stroke="rgba(31,77,58,0.09)" strokeWidth="1.2" />
+              <path d="M40 92 C86 64, 128 72, 166 44 C190 28, 210 30, 224 20" fill="none" stroke="rgba(217,142,4,0.12)" strokeWidth="1" />
+            </svg>
             <div className="discover-head">
               <EstateThumb src={group.imageUrl} alt={`${group.estate} packet`} />
               <div className="discover-head-info">
-                <div className="story-header">
+                <div className="discover-title-row">
                   <h3 className="estate-title">{group.estate}</h3>
-                  <span className="elevation-pill-badge">
-                    {group.elevation ? `${group.elevation} m` : 'Elev. N/A'}
-                  </span>
+                  {group.displayElevation && (
+                    <span className="elevation-pill-badge">
+                      {group.elevationIsRef ? '~' : ''}
+                      {group.displayElevation} m
+                    </span>
+                  )}
                 </div>
-                <div className="chip-row estate-flushes">
+
+                <div className="discover-flush-strip">
                   {group.flushes.map((f) => (
-                    <span key={f} className="flush-pill">
-                      {formatFlush(f)}
+                    <span key={f} className="flush-mini-pill">
+                      {f.charAt(0).toUpperCase() + f.slice(1)}
                     </span>
                   ))}
+                  <SeasonBadge flushes={group.flushes} compact />
                 </div>
-                <SeasonBadge flushes={group.flushes} />
-                <p className="discover-story one-line-story">
-                  {group.story || 'Verified estate history not available yet.'}
-                </p>
+
+                <div className="discover-sensory-preview">
+                  {group.dominantSwatch && (
+                    <span
+                      className="liquor-swatch"
+                      style={{ backgroundColor: group.dominantSwatch }}
+                      aria-hidden="true"
+                    />
+                  )}
+                  {group.avgStrength && (
+                    <span className="mini-stat-dots" aria-label={`Average strength ${group.avgStrength} of 5`}>
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <span key={n} className={`c-pip ${n <= group.avgStrength ? 'on' : ''}`} />
+                      ))}
+                    </span>
+                  )}
+                  <span className="discover-flavor-line">
+                    {group.topFlavors?.length > 0
+                      ? group.topFlavors.join(' · ')
+                      : group.heritageFacts?.[0]?.label || `${group.rows.length} verified lots`}
+                  </span>
+                </div>
               </div>
             </div>
           </button>

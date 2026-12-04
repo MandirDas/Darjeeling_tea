@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import iconLeafImg from '../assets/share/icon-leaf.png';
 import iconTempImg from '../assets/share/icon-temp.png';
 import iconTimeImg from '../assets/share/icon-time.png';
+import { getEffectiveBrewSpecs } from '../utils/flushGuide.js';
 import {
   formatList,
   formatValue,
@@ -27,33 +28,21 @@ function MiniScoreBar({ value }) {
 }
 
 function CompareBrewCell({ tea }) {
-  const hasTemp = !isUnverified(tea.brew_temp_c);
-  const hasTime = !isUnverified(tea.brew_time_min);
-  const hasGrams = !isUnverified(tea.grams_per_cup);
-
-  if (!hasTemp && !hasTime && !hasGrams) {
-    return <span className="muted-inline">Not available</span>;
-  }
+  const specs = getEffectiveBrewSpecs(tea);
   return (
     <div className="compare-brew-pills">
-      {hasTemp && (
-        <span className="compare-brew-pill">
-          <img src={iconTempImg} alt="" className="compare-mini-icon" aria-hidden="true" />
-          {tea.brew_temp_c}°C
-        </span>
-      )}
-      {hasTime && (
-        <span className="compare-brew-pill">
-          <img src={iconTimeImg} alt="" className="compare-mini-icon" aria-hidden="true" />
-          {tea.brew_time_min}m
-        </span>
-      )}
-      {hasGrams && (
-        <span className="compare-brew-pill">
-          <img src={iconLeafImg} alt="" className="compare-mini-icon" aria-hidden="true" />
-          {tea.grams_per_cup}g
-        </span>
-      )}
+      <span className={`compare-brew-pill ${specs.tempIsRef ? 'is-ref' : ''}`}>
+        <img src={iconTempImg} alt="" className="compare-mini-icon" aria-hidden="true" />
+        {specs.tempIsRef ? `~${specs.temp}°C` : `${specs.temp}°C`}
+      </span>
+      <span className={`compare-brew-pill ${specs.timeIsRef ? 'is-ref' : ''}`}>
+        <img src={iconTimeImg} alt="" className="compare-mini-icon" aria-hidden="true" />
+        {specs.timeIsRef ? `~${specs.time}m` : `${specs.time}m`}
+      </span>
+      <span className={`compare-brew-pill ${specs.gramsIsRef ? 'is-ref' : ''}`}>
+        <img src={iconLeafImg} alt="" className="compare-mini-icon" aria-hidden="true" />
+        {specs.gramsIsRef ? `~${specs.grams}g` : `${specs.grams}g`}
+      </span>
     </div>
   );
 }

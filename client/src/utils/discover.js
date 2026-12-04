@@ -1,4 +1,5 @@
-import { getEstateMapUrl, isUnverified } from './format.js';
+import { DARJEELING_ESTATE_ELEVATIONS, extractHeritageFacts } from './flushGuide.js';
+import { formatList, getEstateMapUrl, getLiquorSwatchColor, isUnverified, toRating } from './format.js';
 
 export function matchesStrengthFilter(strengthVal, strengthFilter) {
   if (!strengthFilter || strengthFilter === 'all') return true;
@@ -11,7 +12,7 @@ export function matchesStrengthFilter(strengthVal, strengthFilter) {
 }
 
 /**
- * Group tea rows into estate cards with flushes, elevation, one-line story, sources, and mapUrl.
+ * Group tea rows into estate cards with flushes, elevation, flavor/strength preview, sources, and mapUrl.
  */
 export function buildEstateGroups(teas, { flush = 'all', strength = 'all', query = '' } = {}) {
   const q = String(query || '').trim().toLowerCase();
@@ -44,8 +45,16 @@ export function buildEstateGroups(teas, { flush = 'all', strength = 'all', query
         flushes: [],
         story: null,
         elevation: null,
+        displayElevation: null,
+        elevationIsRef: false,
         imageUrl: null,
         sources: [],
+        topFlavors: [],
+        strengthSum: 0,
+        strengthCount: 0,
+        avgStrength: null,
+        dominantSwatch: null,
+        heritageFacts: [],
         mapUrl: getEstateMapUrl(tea),
       });
     }
@@ -65,6 +74,20 @@ export function buildEstateGroups(teas, { flush = 'all', strength = 'all', query
     if (!isUnverified(tea.image_url) && !g.imageUrl) {
       g.imageUrl = tea.image_url;
     }
+    for (const note of formatList(tea.flavor_notes)) {
+      const cleanNote = note.trim();
+      if (cleanNote && !g.topFlavors.some((n) => n.toLowerCase() === cleanNote.toLowerCase())) {
+        g.topFlavors.push(cleanNote);
+      }
+    }
+    const rStrength = toRating(tea.strength_1to5);
+    if (rStrength) {
+      g.strengthSum += rStrength;
+      g.strengthCount += 1;
+    }
+    if (!g.dominantSwatch) {
+      g.dominantSwatch = getLiquorSwatchColor(tea.liquor_color);
+    }
     if (
       typeof tea.estate_lat === 'number' &&
       Number.isFinite(tea.estate_lat) &&
@@ -80,6 +103,17 @@ export function buildEstateGroups(teas, { flush = 'all', strength = 'all', query
         }
       }
     }
+  }
+
+  for (const g of groups.values()) {
+    const rangeFallback = DARJEELING_ESTATE_ELEVATIONS[g.estate] || null;
+    g.displayElevation = g.elevation ? String(g.elevation) : rangeFallback;
+    g.elevationIsRef = !g.elevation && Boolean(rangeFallback);
+    g.topFlavors = g.topFlavors.slice(0, 3);
+    g.avgStrength = g.strengthCount > 0 ? Math.round(g.strengthSum / g.strengthCount) : null;
+    g.heritageFacts = extractHeritageFacts(g.story, g.estate);
+    delete g.strengthSum;
+    delete g.strengthCount;
   }
 
   return [...groups.values()];

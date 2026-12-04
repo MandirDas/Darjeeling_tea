@@ -7,7 +7,7 @@ import {
   stopSpeech,
 } from '../lib/speech.js';
 import { loadBookmarks } from '../utils/bookmarks.js';
-import { getEffectiveBrewSpecs, resolveEstateElevation } from '../utils/flushGuide.js';
+import { cleanDomainLabel, getEffectiveBrewSpecs, resolveEstateElevation } from '../utils/flushGuide.js';
 import {
   formatFlush,
   formatList,
@@ -670,25 +670,28 @@ export default function TeaResultCard({
         </div>
 
         <footer className="sources-row cascade-item" style={{ '--cascade-i': 7 }}>
-          <span className="field-label">Sources: </span>
+          <span className="field-label">Verified Sources</span>
           {sources.length > 0 ? (
-            <span className="source-links">
-              {sources.map((url, idx) => (
-                <span key={url}>
-                  {idx > 0 ? ', ' : ''}
-                  <a href={url} target="_blank" rel="noreferrer">
-                    {url}
-                  </a>
-                </span>
+            <div className="source-pill-list">
+              {sources.map((url) => (
+                <a
+                  key={url}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="source-domain-chip"
+                >
+                  {cleanDomainLabel(url)} ↗
+                </a>
               ))}
-            </span>
+            </div>
           ) : (
             <span className="muted-inline">{naLabel}</span>
           )}
         </footer>
       </article>
 
-      <TeaChatBox tea={activeTea} onSelectTea={handleSelectSuggestedTea} />
+      <TeaChatBox tea={activeTea} teas={teas} onSelectTea={handleSelectSuggestedTea} />
 
       {showFeedback && !overrideTea && <FeedbackSheet tea={activeTea} />}
 
