@@ -5640,13 +5640,15 @@ h3,
 .scan-fullscreen-loader {
   position: fixed;
   inset: 0;
-  z-index: 95;
+  width: 100vw;
+  height: 100dvh;
+  z-index: 999;
   background: radial-gradient(circle at 50% 20%, #1f4d3a 0%, #132d22 72%, #0c1f17 100%);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 1.25rem 1rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
-  overflow: hidden;
+  overflow-y: auto;
   animation: loaderFadeIn 0.22s ease-out;
 }
 
@@ -5811,7 +5813,7 @@ h3,
   border-radius: 26px;
 }
 
-.scan-box > * {
+.scan-box > *:not(.scan-topo-bg):not(.scan-fullscreen-loader) {
   position: relative;
   z-index: 1;
 }
